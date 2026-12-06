@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #050606;
+  --color-surface: #111312;
+  --color-surface-elevated: #1A1D1B;
+  --color-line: #282C2A;
+  --color-ink: #F5F3EF;
+  --color-muted: #9EA39E;
+  --color-gold: #C8FF00;
+  --color-ok: #34C77B;
+  --color-danger: #E5584B;
+  --font-display: var(--font-oswald), sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.food-stage {
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--color-gold) 14%, var(--color-surface-elevated)) 0%,
+    var(--color-surface-elevated) 72%
+  );
+}
+
+.glass-chrome {
+  background-color: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-chrome {
+    background-color: var(--color-surface);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-chrome {
+    background-color: var(--color-surface);
+    border-color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,269 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { formatRupees, type Order } from "@/lib/types";
+import {
+  Card,
+  Header,
+  StatusTimeline,
+  TokenTicket,
+} from "@/components";
+
+export function OrderClient({ initialOrder }: { initialOrder: Order }) {
+  const [order, setOrder] = React.useState<Order>(initialOrder);
+  const [retrying, setRetrying] = React.useState(false);
+
+  const menuHref = `/t/${order.theatreSlug}/s/${order.screenNumber}`;
+
+  // Live polling (every 3.5s active, 10s when tab is hidden)
+  React.useEffect(() => {
+    if (order.status === "collected" || order.status === "refunded") {
+      return;
+    }
+
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout>;
+
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { order?: Order };
+          if (!cancelled && data.order) {
+            setOrder(data.order);
+            setRetrying(false);
+          }
+        } else {
+          if (!cancelled) setRetrying(true);
+        }
+      } catch {
+        if (!cancelled) setRetrying(true);
+      }
+
+      if (!cancelled) {
+        const intervalMs =
+          typeof document !== "undefined" && document.hidden ? 10000 : 3500;
+        timerId = setTimeout(poll, intervalMs);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        clearTimeout(timerId);
+        void poll();
+      }
+    };
+
+    timerId = setTimeout(poll, 3500);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timerId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [order.id, order.status]);
+
+  // Simulate kitchen progression (paid -> accepted -> preparing -> ready) for demo
+  React.useEffect(() => {
+    const nextMap: Partial<Record<Order["status"], Order["status"]>> = {
+      paid: "accepted",
+      accepted: "preparing",
+      preparing: "ready",
+      packing: "ready",
+    };
+    const nextStatus = nextMap[order.status];
+    if (!nextStatus) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { order?: Order };
+          if (data.order) setOrder(data.order);
+        }
+      } catch {
+        // Ignore simulation errors
+      }
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [order.id, order.status]);
+
+  if (order.status === "refunded") {
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">
+        <Header title="E-bill" showBack backHref={menuHref} />
+        <main className="flex flex-1 flex-col items-center justify-center px-5 text-center">
+          <div className="grid h-20 w-20 place-items-center rounded-full bg-ok/20 text-4xl font-light text-ok">
+            ✓
+          </div>
+          <h1 className="font-display mt-6 text-3xl font-bold tracking-wide">
+            ORDER REFUNDED
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
+            Order {order.token} was cancelled. {formatRupees(order.totalPaise)}{" "}
+            goes back to your UPI account in 3–5 working days.
+          </p>
+          <Card className="mt-5 w-full max-w-md text-left text-sm text-muted">
+            <div className="flex justify-between py-1">
+              <span>Token</span>
+              <span className="text-ink">{order.token}</span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span>Status</span>
+              <span className="text-ink">Refunded</span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span>UPI ref</span>
+              <span className="text-ink">{order.upiRef ?? "RF829104"}</span>
+            </div>
+          </Card>
+        </main>
+        <div className="mt-auto border-t border-line bg-surface px-5 pb-[22px] pt-3.5">
+          <Link
+            href={menuHref}
+            className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
+          >
+            Order again
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isReady = order.status === "ready";
+  const isCollected = order.status === "collected";
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">
+      <Header
+        title="E-bill"
+        subtitle={`${order.customerName} · Screen ${order.screenNumber} · Seat ${order.seatNumber}`}
+        showBack
+        backHref={menuHref}
+        rightSlot={
+          retrying ? (
+            <span className="text-xs font-semibold text-gold">
+              Reconnecting…
+            </span>
+          ) : null
+        }
+      />
+
+      <main className="flex flex-1 flex-col gap-4 px-5 pb-6 pt-4">
+        <div
+          className={[
+            "rounded-[12px] px-3.5 py-3 text-sm font-semibold",
+            isReady
+              ? "bg-ok text-bg font-bold"
+              : isCollected
+              ? "bg-line text-muted"
+              : "bg-surface-elevated border border-line text-gold",
+          ].join(" ")}
+        >
+          {isReady
+            ? "Packed & Ready to collect. Head to the QR pickup counter"
+            : isCollected
+            ? "Collected. This token cannot be used again."
+            : order.status === "preparing" || order.status === "packing"
+            ? "Kitchen is preparing your snacks"
+            : order.status === "accepted"
+            ? "Order accepted by kitchen"
+            : "Payment received. Waiting for kitchen to accept"}
+        </div>
+
+        <TokenTicket
+          token={order.token}
+          theatreName={order.theatreName}
+          screenNumber={order.screenNumber}
+          movieName={order.movieName}
+          customerName={order.customerName}
+          seatNumber={order.seatNumber}
+          status={order.status}
+        />
+
+        {isCollected ? (
+          <Card className="text-sm text-muted">
+            {order.items.map((item) => (
+              <div key={item.itemId} className="flex justify-between py-1">
+                <span>
+                  {item.quantity} × {item.name}
+                </span>
+                <span>{formatRupees(item.lineTotalPaise)}</span>
+              </div>
+            ))}
+            <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold text-ink">
+              <span>Total paid</span>
+              <span>{formatRupees(order.totalPaise)}</span>
+            </div>
+          </Card>
+        ) : (
+          <StatusTimeline
+            status={order.status}
+            totalPaise={order.totalPaise}
+            upiRef={order.upiRef}
+            token={order.token}
+          />
+        )}
+
+        <details className="rounded-[16px] border border-line bg-surface p-3.5 text-xs text-muted">
+          <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink">
+            <span>GST Tax Invoice · {formatRupees(order.totalPaise)}</span>
+            <span className="text-gold">View details ▾</span>
+          </summary>
+          <div className="mt-3 space-y-1 border-t border-line pt-2.5">
+            <p className="mb-1.5">GSTIN: 29ABCDE1234F1Z5</p>
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span>{formatRupees(order.subtotalPaise)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>CGST (2.5%)</span>
+              <span>{formatRupees(Math.floor(order.taxPaise / 2))}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>SGST (2.5%)</span>
+              <span>{formatRupees(Math.ceil(order.taxPaise / 2))}</span>
+            </div>
+            <div className="flex justify-between font-semibold text-ink pt-1">
+              <span>Total paid</span>
+              <span>{formatRupees(order.totalPaise)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="mt-2 inline-block underline text-gold cursor-pointer"
+            >
+              Print / Save receipt
+            </button>
+          </div>
+        </details>
+      </main>
+
+      <footer className="mt-auto border-t border-line/70 bg-surface/90 px-5 pb-[22px] pt-3.5 text-center backdrop-blur-md">
+        {isCollected ? (
+          <Link
+            href={menuHref}
+            className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
+          >
+            Order again
+          </Link>
+        ) : (
+          <p className="text-sm font-semibold text-ink">
+            {isReady
+              ? "Show this token to the staff to collect"
+              : "Wait for the Ready alert, then come at the interval"}
+          </p>
+        )}
+      </footer>
+    </div>
+  );
+}

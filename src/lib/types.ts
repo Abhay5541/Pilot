@@ -1,0 +1,169 @@
+import { z } from "zod";
+
+export const ORDER_STATUSES = [
+  "pending_payment",
+  "paid",
+  "accepted",
+  "preparing",
+  "packing",
+  "ready",
+  "collected",
+  "cancelled",
+  "refunded",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PICKUP_TIMINGS = ["before_interval", "during_interval"] as const;
+export type PickupTiming = (typeof PICKUP_TIMINGS)[number];
+
+export const MENU_CATEGORIES = [
+  "popcorn",
+  "drinks",
+  "snacks",
+  "combos",
+] as const;
+export type MenuCategory = (typeof MENU_CATEGORIES)[number];
+
+export const ERROR_CODES = [
+  "SOLD_OUT",
+  "ORDERING_CLOSED",
+  "INVALID_QR",
+  "PAYMENT_FAILED",
+  "PAYMENT_PENDING",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/**
+ * Format integer paise (e.g. 15000 = Rs 150) for display.
+ */
+export function formatRupees(paise: number): string {
+  const rupees = paise / 100;
+  return Number.isInteger(rupees)
+    ? `₹${rupees.toLocaleString("en-IN")}`
+    : `₹${rupees.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+}
+
+/**
+ * Map every server ErrorCode to its corresponding route in one place.
+ */
+export function getErrorRoute(code: ErrorCode, orderId?: string): string {
+  switch (code) {
+    case "ORDERING_CLOSED":
+      return "/closed";
+    case "INVALID_QR":
+      return "/invalid";
+    case "PAYMENT_FAILED":
+      return orderId ? `/order/${orderId}/failed` : "/find";
+    case "PAYMENT_PENDING":
+      return orderId ? `/order/${orderId}/pending` : "/find";
+    case "SOLD_OUT":
+      return "#sold-out";
+  }
+}
+
+export interface TheatreConfig {
+  slug: string;
+  name: string;
+  tagline: string;
+  taxRate: number;
+}
+
+export interface ScreenInfo {
+  theatreSlug: string;
+  theatreName: string;
+  screenNumber: number;
+  movieName: string;
+  showTime: string;
+  intervalInMinutes: number;
+  orderingOpen: boolean;
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  category: MenuCategory;
+  pricePaise: number;
+  description?: string;
+  icon: "popcorn" | "cola" | "nachos" | "samosa" | "combo";
+  stockQty: number;
+  inStock: boolean;
+  isCombo?: boolean;
+  savingsPaise?: number;
+}
+
+export interface MenuResponse {
+  screen: ScreenInfo;
+  availableScreens: number[];
+  items: MenuItem[];
+  featuredCombo: MenuItem | null;
+}
+
+export interface OrderLineItem {
+  itemId: string;
+  name: string;
+  quantity: number;
+  unitPricePaise: number;
+  lineTotalPaise: number;
+}
+
+export interface Order {
+  id: string;
+  token: string;
+  theatreSlug: string;
+  theatreName: string;
+  screenNumber: number;
+  movieName: string;
+  customerName: string;
+  seatNumber: string;
+  phone: string;
+  pickupTiming: PickupTiming;
+  items: OrderLineItem[];
+  subtotalPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  status: OrderStatus;
+  upiRef?: string;
+  createdAt: string;
+  updatedAt: string;
+  collectedAt?: string;
+  refundedAt?: string;
+}
+
+export const CreateOrderItemSchema = z.object({
+  itemId: z.string().min(1),
+  quantity: z.number().int().min(1).max(20),
+});
+
+export const CreateOrderSchema = z.object({
+  theatreSlug: z.string().min(1),
+  screenNumber: z.number().int().min(1),
+  customerName: z.string().trim().min(2, "Enter your name"),
+  seatNumber: z.string().trim().min(1, "Enter your seat number"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+]?[0-9\s-]{10,15}$/, "Enter a valid 10-digit mobile number"),
+  pickupTiming: z.enum(PICKUP_TIMINGS),
+  items: z.array(CreateOrderItemSchema).min(1, "Cart cannot be empty"),
+  idempotencyKey: z.string().min(8),
+});
+
+export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;
+
+export const UpdateOrderStatusSchema = z.object({
+  orderId: z.string().min(1),
+  status: z.enum(ORDER_STATUSES),
+});
+
+export type DataResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      error: ErrorCode;
+      message: string;
+      unavailableItemIds?: string[];
+    };
