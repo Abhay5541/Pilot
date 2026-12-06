@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, Header } from "@/components";
+import { AnimatedStateIcon } from "@/components/AnimatedStateIcon";
 import { THEATRE_CONFIG } from "@/lib/data";
 
 export default function OrderingClosedPage() {
@@ -9,20 +10,7 @@ export default function OrderingClosedPage() {
 
       <main className="flex flex-1 flex-col justify-center px-5 py-6">
         <Card className="p-6 text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gold/15 text-gold">
-            <svg
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v5l3 2" strokeLinecap="round" />
-            </svg>
-          </div>
+          <AnimatedStateIcon kind="clock" />
           <h1 className="font-display mt-5 text-3xl font-bold tracking-wide">
             ORDERING CLOSED FOR THIS SHOW
           </h1>

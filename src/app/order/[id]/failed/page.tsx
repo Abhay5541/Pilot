@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getOrder } from "@/lib/data";
 import { formatRupees } from "@/lib/types";
 import { Card, Header } from "@/components";
+import { AnimatedStateIcon } from "@/components/AnimatedStateIcon";
 
 async function FailedLoader({
   params,
@@ -30,9 +31,7 @@ async function FailedLoader({
 
       <main className="flex flex-1 flex-col justify-center px-5 py-6">
         <Card className="border-danger/50 p-6 text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-danger/15 text-3xl font-bold text-danger">
-            !
-          </div>
+          <AnimatedStateIcon kind="error" />
           <h1 className="font-display mt-5 text-3xl font-bold tracking-wide">
             PAYMENT DID NOT GO THROUGH
           </h1>

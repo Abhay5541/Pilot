@@ -1,11 +1,14 @@
 "use client";
 
 import * as React from "react";
+import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import type { Order } from "@/lib/types";
+import { formatRupees } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
 
 export default function StaffUncollectedPage() {
   const [orders, setOrders] = React.useState<Order[]>([]);
+  const [refundTarget, setRefundTarget] = React.useState<Order | null>(null);
 
   React.useEffect(() => {
     void (async () => {
@@ -14,26 +17,30 @@ export default function StaffUncollectedPage() {
         const data = (await res.json()) as { orders: Order[] };
         setOrders(
           (data.orders ?? []).filter(
-            (o) => o.status === "ready" || o.status === "packing"
+            (o) =>
+              o.status === "ready" ||
+              o.status === "packing" ||
+              o.status === "preparing" ||
+              o.status === "accepted" ||
+              o.status === "paid"
           )
         );
       }
     })();
   }, []);
 
-  const handleRefund = async (order: Order) => {
-    const confirmed = window.confirm(
-      `Refund token ${order.token}? This cannot be undone.`
-    );
-    if (!confirmed) return;
+  const confirmRefund = async () => {
+    if (!refundTarget) return;
+    const target = refundTarget;
+    setRefundTarget(null);
 
-    const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
+    const res = await fetch(`/api/orders/${encodeURIComponent(target.id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "refunded" }),
     });
     if (res.ok) {
-      setOrders((curr) => curr.filter((o) => o.id !== order.id));
+      setOrders((curr) => curr.filter((o) => o.id !== target.id));
     }
   };
 
@@ -58,7 +65,8 @@ export default function StaffUncollectedPage() {
                 {order.items.map((i) => `${i.quantity} ${i.name}`).join(" · ")}
               </p>
               <p className="text-xs text-muted">
-                {order.phone} · Screen {order.screenNumber}
+                {order.customerName} · Screen {order.screenNumber} · Seat{" "}
+                {order.seatNumber} · {order.phone}
               </p>
             </div>
             <button
@@ -69,7 +77,7 @@ export default function StaffUncollectedPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleRefund(order)}
+              onClick={() => setRefundTarget(order)}
               className="min-h-[44px] rounded-lg border border-danger/50 px-4 py-2 text-sm font-semibold text-danger cursor-pointer"
             >
               Refund
@@ -77,6 +85,48 @@ export default function StaffUncollectedPage() {
           </article>
         ))}
       </main>
+
+      <AlertDialog.Root
+        open={Boolean(refundTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRefundTarget(null);
+        }}
+      >
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm" />
+          <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-surface p-6 shadow-2xl outline-none">
+            <AlertDialog.Title className="font-display text-2xl font-bold text-ink">
+              Refund token {refundTarget?.token}?
+            </AlertDialog.Title>
+            <AlertDialog.Description className="mt-2 text-sm text-muted">
+              {refundTarget
+                ? `This will cancel ${refundTarget.customerName}'s order and refund ${formatRupees(
+                    refundTarget.totalPaise
+                  )} to their UPI account. This cannot be undone.`
+                : ""}
+            </AlertDialog.Description>
+            <div className="mt-6 flex justify-end gap-2.5">
+              <AlertDialog.Cancel asChild>
+                <button
+                  type="button"
+                  className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-ink cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <button
+                  type="button"
+                  onClick={confirmRefund}
+                  className="min-h-[44px] rounded-xl bg-danger px-4 text-sm font-bold text-bg cursor-pointer"
+                >
+                  Confirm refund
+                </button>
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </div>
   );
 }

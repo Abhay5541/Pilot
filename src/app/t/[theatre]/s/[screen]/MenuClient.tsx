@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   AnimatePresence,
   motion,
@@ -17,6 +18,7 @@ import {
   type MenuResponse,
 } from "@/lib/types";
 import { Button, Card, FoodArt, Header, Stepper, useCart } from "@/components";
+import { RollingRupees } from "@/components/RollingRupees";
 
 const ORDERED_CATEGORIES: readonly ("popular" | MenuCategory | "all")[] = [
   "popular",
@@ -497,7 +499,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               >
                 <span>
                   {totalCount} {totalCount === 1 ? "item" : "items"} ·{" "}
-                  {formatRupees(estimatedSubtotalPaise)}{" "}
+                  <RollingRupees paise={estimatedSubtotalPaise} />{" "}
                   <span className="text-xs font-semibold opacity-75">
                     + taxes
                   </span>
@@ -509,181 +511,201 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         )}
       </AnimatePresence>
 
-      {/* Draggable bottom quick-cart sheet */}
-      <AnimatePresence>
-        {sheetOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSheetOpen(false)}
-            className="fixed inset-0 z-40 flex items-end justify-center bg-bg/85 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", bounce: 0.05, duration: 0.34 }}
-              drag="y"
-              dragConstraints={{ top: 0 }}
-              dragElastic={{ top: 0.08, bottom: 0.45 }}
-              onDragEnd={handleSheetDragEnd}
-              onClick={(e) => e.stopPropagation()}
-              className="glass-chrome w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-3 shadow-2xl"
-            >
-              <div
-                aria-hidden="true"
-                className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-line"
-              />
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold">
-                  Your bag ({totalCount})
-                </h2>
-                <span className="text-xs text-muted">
-                  Screen {screen.screenNumber} · Seat {customerDetails.seatNumber}
-                </span>
-              </div>
-
-              <div className="mt-4 max-h-[45vh] space-y-2.5 overflow-y-auto">
-                {cartItems.map((item) => (
-                  <Card
-                    key={item.id}
-                    tone="elevated"
-                    padding="sm"
-                    className="flex items-center justify-between gap-3"
+      {/* Accessible Radix + Motion draggable quick-cart sheet */}
+      <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+        <AnimatePresence>
+          {sheetOpen && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-40 flex items-end justify-center pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.div
+                    initial={{ y: "100%" }}
+                    animate={{ y: 0 }}
+                    exit={{ y: "100%" }}
+                    transition={{ type: "spring", bounce: 0.05, duration: 0.34 }}
+                    drag="y"
+                    dragConstraints={{ top: 0 }}
+                    dragElastic={{ top: 0.08, bottom: 0.45 }}
+                    onDragEnd={handleSheetDragEnd}
+                    className="glass-chrome pointer-events-auto w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-3 shadow-2xl outline-none"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{item.name}</p>
-                      <p className="text-xs text-muted">
-                        {formatRupees(item.pricePaise)}
-                      </p>
-                    </div>
-                    <Stepper
-                      compact
-                      value={cart[item.id] ?? 0}
-                      itemName={item.name}
-                      onDecrement={() => decrement(item.id)}
-                      onIncrement={() => increment(item.id)}
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-line"
                     />
-                  </Card>
-                ))}
-              </div>
+                    <div className="flex items-center justify-between">
+                      <Dialog.Title className="font-display text-xl font-bold">
+                        Your bag ({totalCount})
+                      </Dialog.Title>
+                      <span className="text-xs text-muted">
+                        Screen {screen.screenNumber} · Seat{" "}
+                        {customerDetails.seatNumber}
+                      </span>
+                    </div>
 
-              <div className="mt-5">
-                <Link
-                  href={cartHref}
-                  className="flex min-h-[52px] w-full items-center justify-between rounded-[14px] bg-gold px-5 font-bold text-bg"
-                >
-                  <span>Checkout · {formatRupees(estimatedSubtotalPaise)}</span>
-                  <span>Continue ›</span>
-                </Link>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                    <div className="mt-4 max-h-[45vh] space-y-2.5 overflow-y-auto">
+                      {cartItems.map((item) => (
+                        <Card
+                          key={item.id}
+                          tone="elevated"
+                          padding="sm"
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">
+                              {item.name}
+                            </p>
+                            <p className="text-xs text-muted">
+                              {formatRupees(item.pricePaise)}
+                            </p>
+                          </div>
+                          <Stepper
+                            compact
+                            value={cart[item.id] ?? 0}
+                            itemName={item.name}
+                            onDecrement={() => decrement(item.id)}
+                            onIncrement={() => increment(item.id)}
+                          />
+                        </Card>
+                      ))}
+                    </div>
 
-      {/* Combo customisation bottom sheet */}
-      <AnimatePresence>
-        {comboSheetOpen && featuredCombo && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setComboSheetOpen(false)}
-            className="fixed inset-0 z-40 flex items-end justify-center bg-bg/85 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", bounce: 0.05, duration: 0.34 }}
-              onClick={(e) => e.stopPropagation()}
-              className="glass-chrome w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-4 shadow-2xl"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-xs font-bold text-gold">
-                    Customise combo
-                  </span>
-                  <h2 className="font-display text-2xl font-bold">
-                    {featuredCombo.name}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setComboSheetOpen(false)}
-                  aria-label="Close"
-                  className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink cursor-pointer"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-4">
-                <div>
-                  <p className="mb-2 text-xs font-semibold text-muted">
-                    1. Choose Popcorn flavour
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["Salted", "Caramel"] as const).map((choice) => (
-                      <button
-                        key={choice}
-                        type="button"
-                        onClick={() => setComboPopcorn(choice)}
-                        className={[
-                          "min-h-[44px] rounded-[12px] border text-sm font-semibold cursor-pointer",
-                          comboPopcorn === choice
-                            ? "border-gold bg-gold/15 text-gold"
-                            : "border-line bg-surface text-ink",
-                        ].join(" ")}
+                    <div className="mt-5">
+                      <Link
+                        href={cartHref}
+                        className="flex min-h-[52px] w-full items-center justify-between rounded-[14px] bg-gold px-5 font-bold text-bg"
                       >
-                        {choice} Large
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                        <span>
+                          Checkout · <RollingRupees paise={estimatedSubtotalPaise} />
+                        </span>
+                        <span>Continue ›</span>
+                      </Link>
+                    </div>
+                  </motion.div>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
 
-                <div>
-                  <p className="mb-2 text-xs font-semibold text-muted">
-                    2. Choose Drink (500 ml)
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["Cola", "Masala Soda"] as const).map((choice) => (
-                      <button
-                        key={choice}
-                        type="button"
-                        onClick={() => setComboDrink(choice)}
-                        className={[
-                          "min-h-[44px] rounded-[12px] border text-sm font-semibold cursor-pointer",
-                          comboDrink === choice
-                            ? "border-gold bg-gold/15 text-gold"
-                            : "border-line bg-surface text-ink",
-                        ].join(" ")}
+      {/* Accessible Radix + Motion combo customisation sheet */}
+      <Dialog.Root open={comboSheetOpen} onOpenChange={setComboSheetOpen}>
+        <AnimatePresence>
+          {comboSheetOpen && featuredCombo && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-40 flex items-end justify-center pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.div
+                    initial={{ y: "100%" }}
+                    animate={{ y: 0 }}
+                    exit={{ y: "100%" }}
+                    transition={{ type: "spring", bounce: 0.05, duration: 0.34 }}
+                    className="glass-chrome pointer-events-auto w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-4 shadow-2xl outline-none"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-bold text-gold">
+                          Customise combo
+                        </span>
+                        <Dialog.Title className="font-display text-2xl font-bold">
+                          {featuredCombo.name}
+                        </Dialog.Title>
+                      </div>
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          aria-label="Close"
+                          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </Dialog.Close>
+                    </div>
+
+                    <div className="mt-4 space-y-4">
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-muted">
+                          1. Choose Popcorn flavour
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(["Salted", "Caramel"] as const).map((choice) => (
+                            <button
+                              key={choice}
+                              type="button"
+                              onClick={() => setComboPopcorn(choice)}
+                              className={[
+                                "min-h-[44px] rounded-[12px] border text-sm font-semibold cursor-pointer",
+                                comboPopcorn === choice
+                                  ? "border-gold bg-gold/15 text-gold"
+                                  : "border-line bg-surface text-ink",
+                              ].join(" ")}
+                            >
+                              {choice} Large
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="mb-2 text-xs font-semibold text-muted">
+                          2. Choose Drink (500 ml)
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(["Cola", "Masala Soda"] as const).map((choice) => (
+                            <button
+                              key={choice}
+                              type="button"
+                              onClick={() => setComboDrink(choice)}
+                              className={[
+                                "min-h-[44px] rounded-[12px] border text-sm font-semibold cursor-pointer",
+                                comboDrink === choice
+                                  ? "border-gold bg-gold/15 text-gold"
+                                  : "border-line bg-surface text-ink",
+                              ].join(" ")}
+                            >
+                              {choice}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-6">
+                      <Button
+                        fullWidth
+                        onClick={() => {
+                          increment(featuredCombo.id);
+                          setComboSheetOpen(false);
+                        }}
                       >
-                        {choice}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                        Add {comboPopcorn} + {comboDrink} ·{" "}
+                        {formatRupees(featuredCombo.pricePaise)}
+                      </Button>
+                    </div>
+                  </motion.div>
+                </Dialog.Content>
               </div>
-
-              <div className="mt-6">
-                <Button
-                  fullWidth
-                  onClick={() => {
-                    increment(featuredCombo.id);
-                    setComboSheetOpen(false);
-                  }}
-                >
-                  Add {comboPopcorn} + {comboDrink} ·{" "}
-                  {formatRupees(featuredCombo.pricePaise)}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
     </div>
   );
 }

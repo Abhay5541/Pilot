@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Header, TokenTicket } from "@/components";
+import { SpotlightShader } from "@/components/SpotlightShader";
+import { LenisScroll } from "@/components/LenisScroll";
 import { THEATRE_CONFIG } from "@/lib/data";
 
 const HOW_IT_WORKS = [
@@ -22,7 +24,10 @@ const HOW_IT_WORKS = [
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col text-ink">
+      <SpotlightShader />
+      <LenisScroll />
+
       <Header
         brandIcon
         title={THEATRE_CONFIG.name}
@@ -51,7 +56,7 @@ export default function HomePage() {
             <span className="inline-block rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-gold">
               Built for Indian Cinemas
             </span>
-            <h2 className="mt-4 font-display text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
+            <h2 className="mt-4 font-display text-5xl font-bold leading-[1.02] tracking-[-0.02em] sm:text-6xl">
               SKIP THE INTERVAL SNACK QUEUE
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
@@ -63,9 +68,9 @@ export default function HomePage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href={`/t/${THEATRE_CONFIG.slug}/s/2`}
-                className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
+                className="group relative inline-flex min-h-[52px] items-center justify-center overflow-hidden rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_24px_-6px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-[0.98]"
               >
-                Try Screen 2 QR Demo ›
+                <span className="relative z-10">Try Screen 2 QR Demo ›</span>
               </Link>
               <Link
                 href="/find"
@@ -90,15 +95,19 @@ export default function HomePage() {
         </section>
 
         <section className="mt-14">
-          <h3 className="font-display text-2xl font-bold tracking-wide">
+          <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">
             HOW IT WORKS
           </h3>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {HOW_IT_WORKS.map((item) => (
               <div
                 key={item.step}
-                className="rounded-[18px] border border-line bg-surface p-5"
+                className="group relative overflow-hidden rounded-[18px] border border-line bg-surface/90 p-5 transition-colors hover:border-gold/50"
               >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                />
                 <span className="font-display text-sm font-bold text-gold">
                   {item.step}
                 </span>
@@ -113,10 +122,10 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mt-10 rounded-[20px] border border-line bg-surface p-6">
+        <section className="mt-10 rounded-[20px] border border-line bg-surface/90 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-2xl font-bold">
+              <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">
                 FOR CINEMA OPERATIONS
               </h3>
               <p className="mt-1 text-sm text-muted">

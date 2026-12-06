@@ -20,6 +20,7 @@ import {
   Stepper,
   useCart,
 } from "@/components";
+import { RollingRupees } from "@/components/RollingRupees";
 
 export function CartClient({ menu }: { menu: MenuResponse }) {
   const router = useRouter();
@@ -416,7 +417,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
               </div>
               <div className="mt-2 flex justify-between border-t border-dashed border-line pt-3 text-[17px] font-bold text-ink">
                 <span>Total</span>
-                <span>{formatRupees(previewTotalPaise)}</span>
+                <RollingRupees paise={previewTotalPaise} />
               </div>
             </Card>
           </>

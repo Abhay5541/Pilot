@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, Header } from "@/components";
+import { AnimatedStateIcon } from "@/components/AnimatedStateIcon";
 import { THEATRE_CONFIG } from "@/lib/data";
 
 export default function InvalidQrPage() {
@@ -9,20 +10,7 @@ export default function InvalidQrPage() {
 
       <main className="flex flex-1 flex-col justify-center px-5 py-6">
         <Card className="p-6 text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gold/15 text-gold">
-            <svg
-              width="30"
-              height="30"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="M3 8a2 2 0 0 0 0 8v2h18v-2a2 2 0 0 1 0-8V6H3z" />
-              <path d="m9 9 6 6m0-6-6 6" strokeLinecap="round" />
-            </svg>
-          </div>
+          <AnimatedStateIcon kind="ticket" />
           <h1 className="font-display mt-5 text-3xl font-bold tracking-wide">
             QR CODE NOT ACTIVE
           </h1>

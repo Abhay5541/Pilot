@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import {
   Card,
@@ -180,15 +181,26 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
             : "Payment received. Waiting for kitchen to accept"}
         </div>
 
-        <TokenTicket
-          token={order.token}
-          theatreName={order.theatreName}
-          screenNumber={order.screenNumber}
-          movieName={order.movieName}
-          customerName={order.customerName}
-          seatNumber={order.seatNumber}
-          status={order.status}
-        />
+        <div className="relative">
+          {isReady && (
+            <motion.div
+              aria-hidden="true"
+              initial={{ scale: 0.9, opacity: 0.7 }}
+              animate={{ scale: 1.06, opacity: 0 }}
+              transition={{ duration: 1.1, ease: "easeOut" }}
+              className="pointer-events-none absolute inset-0 rounded-[24px] border-2 border-ok"
+            />
+          )}
+          <TokenTicket
+            token={order.token}
+            theatreName={order.theatreName}
+            screenNumber={order.screenNumber}
+            movieName={order.movieName}
+            customerName={order.customerName}
+            seatNumber={order.seatNumber}
+            status={order.status}
+          />
+        </div>
 
         {isCollected ? (
           <Card className="text-sm text-muted">
