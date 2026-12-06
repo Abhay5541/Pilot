@@ -260,21 +260,23 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
         </details>
       </main>
 
-      <footer className="mt-auto border-t border-line/70 bg-surface/90 px-5 pb-[22px] pt-3.5 text-center backdrop-blur-md">
-        {isCollected ? (
-          <Link
-            href={menuHref}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
-          >
-            Order again
-          </Link>
-        ) : (
-          <p className="text-sm font-semibold text-ink">
-            {isReady
-              ? "Show this token to the staff to collect"
-              : "Wait for the Ready alert, then come at the interval"}
-          </p>
-        )}
+      <footer className="mt-auto w-full px-4 pb-4">
+        <div className="glass-chrome mx-auto w-full max-w-5xl rounded-[20px] border border-white/10 px-5 py-4 text-center shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]">
+          {isCollected ? (
+            <Link
+              href={menuHref}
+              className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
+            >
+              Order again
+            </Link>
+          ) : (
+            <p className="text-sm font-semibold text-ink">
+              {isReady
+                ? "Show this token to the staff to collect"
+                : "Wait for the Ready alert, then come at the interval"}
+            </p>
+          )}
+        </div>
       </footer>
     </div>
   );

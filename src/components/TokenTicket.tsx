@@ -117,6 +117,7 @@ export function TokenTicket({
   }
 
   const isReady = status === "ready";
+  const ticketColor = isReady ? "var(--color-ok)" : "var(--color-gold)";
 
   return (
     <div style={{ perspective: 900 }}>
@@ -128,64 +129,95 @@ export function TokenTicket({
         transition={{ type: "spring", bounce: 0.25, duration: 0.55 }}
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         className={[
-          "relative overflow-hidden rounded-[22px] px-5 py-[18px] text-center text-bg transition-colors duration-300 shadow-[0_18px_40px_-14px_color-mix(in_srgb,var(--color-gold)_45%,transparent)]",
-          isReady ? "bg-ok shadow-[0_18px_40px_-14px_color-mix(in_srgb,var(--color-ok)_45%,transparent)]" : "bg-gold",
+          "relative text-center text-bg",
+          isReady
+            ? "drop-shadow-[0_18px_24px_color-mix(in_srgb,var(--color-ok)_35%,transparent)]"
+            : "drop-shadow-[0_18px_24px_color-mix(in_srgb,var(--color-gold)_35%,transparent)]",
         ].join(" ")}
       >
-        <motion.div
-          aria-hidden="true"
-          style={{ left: sheenX }}
-          className="pointer-events-none absolute inset-y-0 w-28 -translate-x-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-        />
-
-        <div className="text-[13px] font-semibold">
-          {theatreName} · Screen {screenNumber}
-          {seatNumber ? ` · Seat ${seatNumber}` : ""}
-        </div>
-        <div className="text-[13px] opacity-90">
-          {movieName}
-          {customerName ? ` · ${customerName}` : ""}
-        </div>
-
-        <div className="font-display text-[84px] font-bold tracking-[3px] leading-[1.1] mt-2">
-          {token}
-        </div>
-        <div className="text-xs font-semibold tracking-wider uppercase">
-          {isReady ? "READY FOR PICKUP" : "YOUR TOKEN"}
-        </div>
-
-        {/* Ticket tear-line notches */}
+        {/* Top ticket body */}
         <div
-          aria-hidden="true"
-          className="absolute -left-[11px] top-[168px] w-[22px] h-[22px] rounded-full bg-bg"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -right-[11px] top-[168px] w-[22px] h-[22px] rounded-full bg-bg"
-        />
-        <div
-          aria-hidden="true"
-          className="border-t-2 border-dashed border-bg/45 mt-5 mb-3.5"
-        />
-
-        <svg
-          width="200"
-          height="34"
-          viewBox="0 0 200 34"
-          aria-hidden="true"
-          className="mx-auto"
+          className={[
+            "relative overflow-hidden rounded-t-[22px] px-5 pt-[18px] pb-2 transition-colors duration-300",
+            isReady ? "bg-ok" : "bg-gold",
+          ].join(" ")}
         >
-          {BARCODE_BARS.map((bar) => (
-            <rect
-              key={bar.x}
-              x={bar.x}
-              y={0}
-              width={bar.w}
-              height={34}
-              className="fill-bg"
-            />
-          ))}
-        </svg>
+          <motion.div
+            aria-hidden="true"
+            style={{ left: sheenX }}
+            className="pointer-events-none absolute inset-y-0 w-28 -translate-x-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
+
+          <div className="text-[13px] font-semibold">
+            {theatreName} · Screen {screenNumber}
+            {seatNumber ? ` · Seat ${seatNumber}` : ""}
+          </div>
+          <div className="text-[13px] opacity-90">
+            {movieName}
+            {customerName ? ` · ${customerName}` : ""}
+          </div>
+
+          <div className="font-display text-[84px] font-bold tracking-[3px] leading-[1.1] mt-2">
+            {token}
+          </div>
+          <div className="text-xs font-semibold tracking-wider uppercase">
+            {isReady ? "READY FOR PICKUP" : "YOUR TOKEN"}
+          </div>
+        </div>
+
+        {/* True transparent tear-line notches */}
+        <div
+          aria-hidden="true"
+          className="relative flex h-6 w-full items-center"
+        >
+          <div
+            className="h-full w-4 shrink-0"
+            style={{
+              background: `radial-gradient(circle at 0 50%, transparent 10px, ${ticketColor} 10.5px)`,
+            }}
+          />
+          <div
+            className={[
+              "flex h-full flex-1 items-center transition-colors duration-300",
+              isReady ? "bg-ok" : "bg-gold",
+            ].join(" ")}
+          >
+            <div className="w-full border-t-2 border-dashed border-bg/45" />
+          </div>
+          <div
+            className="h-full w-4 shrink-0"
+            style={{
+              background: `radial-gradient(circle at 100% 50%, transparent 10px, ${ticketColor} 10.5px)`,
+            }}
+          />
+        </div>
+
+        {/* Bottom barcode stub */}
+        <div
+          className={[
+            "rounded-b-[22px] px-5 pt-1.5 pb-[18px] transition-colors duration-300",
+            isReady ? "bg-ok" : "bg-gold",
+          ].join(" ")}
+        >
+          <svg
+            width="200"
+            height="34"
+            viewBox="0 0 200 34"
+            aria-hidden="true"
+            className="mx-auto"
+          >
+            {BARCODE_BARS.map((bar) => (
+              <rect
+                key={bar.x}
+                x={bar.x}
+                y={0}
+                width={bar.w}
+                height={34}
+                className="fill-bg"
+              />
+            ))}
+          </svg>
+        </div>
       </motion.div>
     </div>
   );

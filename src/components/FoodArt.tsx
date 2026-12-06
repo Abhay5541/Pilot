@@ -3,9 +3,13 @@ import type { MenuItem } from "@/lib/types";
 
 const IMAGE_MAP: Record<MenuItem["icon"], string> = {
   popcorn: "/images/popcorn.jpg",
+  caramel_popcorn: "/images/caramel-popcorn.jpg",
   cola: "/images/cola.jpg",
+  masala_soda: "/images/masala-soda.jpg",
   nachos: "/images/nachos.jpg",
   samosa: "/images/samosa.jpg",
+  nuggets: "/images/nuggets.jpg",
+  chicken_popcorn: "/images/chicken-popcorn.jpg",
   combo: "/images/combo.jpg",
 };
 
@@ -23,10 +27,7 @@ export function FoodArt({
       aria-hidden="true"
       loading="lazy"
       decoding="async"
-      className={[
-        "h-full w-full rounded-[12px] object-cover",
-        className,
-      ].join(" ")}
+      className={`rounded-[12px] object-cover ${className}`}
     />
   );
 }

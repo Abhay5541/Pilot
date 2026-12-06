@@ -10,7 +10,6 @@ import {
   type DataResult,
   type MenuResponse,
   type Order,
-  type PickupTiming,
 } from "@/lib/types";
 import {
   Button,
@@ -36,8 +35,6 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     setQty,
   } = useCart();
 
-  const [pickupTiming, setPickupTiming] =
-    React.useState<PickupTiming>("before_interval");
   const [customerName, setCustomerName] = React.useState(
     customerDetails.name || ""
   );
@@ -122,7 +119,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
           customerName,
           seatNumber,
           phone,
-          pickupTiming,
+          pickupTiming: "during_interval",
           items: selectedItems.map((item) => ({
             itemId: item.id,
             quantity: cart[item.id],
@@ -160,7 +157,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">
+    <div className="flex min-h-dvh w-full flex-col bg-bg text-ink">
       <Header
         title="Your cart"
         subtitle={`Screen ${screen.screenNumber} · Seat ${seatNumber || "—"}`}
@@ -168,7 +165,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
         backHref={menuHref}
       />
 
-      <main className="flex-1 px-5 pb-28 pt-4">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-28 pt-4">
         <div className="mb-4 flex items-center gap-2 text-xs font-semibold">
           <span className="shrink-0 text-ok">Menu ✓</span>
           <span aria-hidden="true" className="h-px flex-1 bg-ok/50" />
@@ -223,7 +220,10 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
         </AnimatePresence>
 
         {selectedItems.length === 0 ? (
-          <Card className="py-12 text-center">
+          <Card className="py-10 text-center">
+            <div className="food-stage mx-auto mb-4 h-24 w-24 overflow-hidden rounded-[20px] border border-line/60 p-1.5 shadow-lg">
+              <FoodArt icon="combo" className="h-full w-full" />
+            </div>
             <p className="font-display text-2xl font-bold text-ink">
               Your cart is empty
             </p>
@@ -323,42 +323,17 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
               </AnimatePresence>
             </div>
 
-            <div className="mt-5">
-              <p className="mb-2 text-sm font-semibold text-ink">Pickup</p>
-              <div className="grid grid-cols-2 gap-2 rounded-[14px] border border-line bg-surface p-1">
-                {(
-                  [
-                    { key: "before_interval", label: "Before interval" },
-                    { key: "during_interval", label: "During interval" },
-                  ] as const
-                ).map((opt) => {
-                  const active = pickupTiming === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setPickupTiming(opt.key)}
-                      className={[
-                        "relative min-h-[44px] rounded-[11px] px-3 py-2 text-sm font-semibold cursor-pointer transition-colors",
-                        active ? "text-bg" : "text-muted hover:text-ink",
-                      ].join(" ")}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="pickup-pill"
-                          transition={{
-                            type: "spring",
-                            bounce: 0.15,
-                            duration: 0.32,
-                          }}
-                          className="absolute inset-0 rounded-[11px] bg-gold"
-                        />
-                      )}
-                      <span className="relative z-10">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-5 flex items-center justify-between rounded-[14px] border border-line bg-surface px-4 py-3 text-sm">
+              <span className="inline-flex items-center gap-2 font-semibold text-ink">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" strokeLinecap="round" />
+                </svg>
+                Pickup
+              </span>
+              <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold">
+                During interval
+              </span>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -369,14 +344,25 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                 >
                   Name
                 </label>
-                <input
-                  id="customer-name"
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Rahul Sharma"
-                  className="mt-1.5 h-[50px] w-full rounded-[12px] border border-line bg-surface px-3.5 text-base text-ink outline-none focus:border-gold"
-                />
+                <div className="group relative mt-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 20a8 8 0 0 1 16 0" />
+                    </svg>
+                  </span>
+                  <input
+                    id="customer-name"
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Rahul Sharma"
+                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
+                  />
+                </div>
               </div>
 
               <div>
@@ -386,14 +372,26 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                 >
                   Seat number
                 </label>
-                <input
-                  id="customer-seat"
-                  type="text"
-                  value={seatNumber}
-                  onChange={(e) => setSeatNumber(e.target.value)}
-                  placeholder="J-12"
-                  className="mt-1.5 h-[50px] w-full rounded-[12px] border border-line bg-surface px-3.5 text-base uppercase text-ink outline-none focus:border-gold"
-                />
+                <div className="group relative mt-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4" />
+                      <path d="M4 11a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5H4v-5z" />
+                      <path d="M6 16v3M18 16v3" />
+                    </svg>
+                  </span>
+                  <input
+                    id="customer-seat"
+                    type="text"
+                    value={seatNumber}
+                    onChange={(e) => setSeatNumber(e.target.value)}
+                    placeholder="J-12"
+                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base uppercase text-ink outline-none focus:border-gold"
+                  />
+                </div>
               </div>
             </div>
 
@@ -404,14 +402,24 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
               >
                 Phone number for your e-bill
               </label>
-              <input
-                id="customer-phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+91 98765 43210"
-                className="mt-1.5 h-[50px] w-full rounded-[12px] border border-line bg-surface px-3.5 text-base text-ink outline-none focus:border-gold"
-              />
+              <div className="group relative mt-1.5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z" />
+                  </svg>
+                </span>
+                <input
+                  id="customer-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
+                />
+              </div>
             </div>
 
             <Card className="mt-4">
@@ -427,22 +435,31 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                 <span>Total</span>
                 <RollingRupees paise={previewTotalPaise} />
               </div>
+              <p className="mt-2.5 flex items-center gap-1.5 text-xs text-muted">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 text-ok" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Instant UPI checkout · Token issued immediately after payment
+              </p>
             </Card>
           </>
         )}
       </main>
 
       {selectedItems.length > 0 && (
-        <div className="glass-chrome fixed inset-x-0 bottom-0 z-30 mx-auto max-w-5xl border-t border-white/10 px-5 pb-[22px] pt-3.5">
-          <Button
-            fullWidth
-            disabled={submitting || soldOutIds.length > 0}
-            onClick={handleCheckout}
-          >
-            {submitting
-              ? "Creating order..."
-              : `Pay ${formatRupees(previewTotalPaise)} with UPI`}
-          </Button>
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full px-4 pb-4">
+          <div className="glass-chrome pointer-events-auto mx-auto w-full max-w-5xl rounded-[20px] border border-white/10 p-2.5 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.75)]">
+            <Button
+              fullWidth
+              disabled={submitting || soldOutIds.length > 0}
+              onClick={handleCheckout}
+            >
+              {submitting
+                ? "Creating order..."
+                : `Pay ${formatRupees(previewTotalPaise)} with UPI`}
+            </Button>
+          </div>
         </div>
       )}
     </div>

@@ -256,7 +256,7 @@ export default function StaffBoardPage() {
         </div>
       </div>
 
-      <main className="grid gap-4 p-4 lg:grid-cols-[1fr_1fr_1fr_250px]">
+      <main className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_260px]">
         <section>
           <h2 className="mb-3 font-display text-lg font-bold">
             NEW / ACCEPT{" "}

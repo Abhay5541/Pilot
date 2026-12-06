@@ -22,7 +22,7 @@ void main() {
   vec2 uv = gl_FragCoord.xy / u_res.xy;
   vec2 center = vec2(0.72 + sin(u_time * 0.25) * 0.06, 0.72 + cos(u_time * 0.2) * 0.05);
   float d = distance(uv * vec2(u_res.x / u_res.y, 1.0), center * vec2(u_res.x / u_res.y, 1.0));
-  float glow = exp(-d * 3.4) * 0.14;
+  float glow = exp(-d * 3.0) * 0.24;
   float grain = (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.025;
 
   vec3 base = vec3(0.02, 0.024, 0.024);

@@ -2,11 +2,11 @@
 
 @theme {
   --color-bg: #050606;
-  --color-surface: #111312;
-  --color-surface-elevated: #1A1D1B;
-  --color-line: #282C2A;
+  --color-surface: #181B1A;
+  --color-surface-elevated: #232826;
+  --color-line: #323835;
   --color-ink: #F5F3EF;
-  --color-muted: #9EA39E;
+  --color-muted: #B2B8B2;
   --color-gold: #C8FF00;
   --color-ok: #34C77B;
   --color-danger: #E5584B;

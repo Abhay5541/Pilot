@@ -3,34 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import { formatRupees, getErrorRoute, type Order } from "@/lib/types";
 import { Button, Card, Header, useCart } from "@/components";
-
-const UPI_PROVIDERS = [
-  {
-    name: "Google Pay",
-    short: "GPay",
-    badgeClass: "bg-ink text-bg",
-  },
-  {
-    name: "PhonePe",
-    short: "Pe",
-    badgeClass: "bg-gold/20 text-gold border border-gold/40",
-  },
-  {
-    name: "Paytm",
-    short: "Pay",
-    badgeClass: "bg-ok/20 text-ok border border-ok/40",
-  },
-] as const;
 
 export function PayClient({ order }: { order: Order }) {
   const router = useRouter();
   const { clearCart } = useCart();
 
-  const [provider, setProvider] = React.useState<string>("Google Pay");
-  const [upiId, setUpiId] = React.useState("");
   const [secondsLeft, setSecondsLeft] = React.useState(300);
   const [paying, setPaying] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -97,7 +76,7 @@ export function PayClient({ order }: { order: Order }) {
         backHref={`/t/${order.theatreSlug}/s/${order.screenNumber}/cart`}
       />
 
-      <main className="flex-1 px-5 pb-8 pt-4">
+      <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-4">
         <div className="mb-4 flex items-center gap-2 text-xs font-semibold">
           <span className="shrink-0 text-ok">Menu ✓</span>
           <span aria-hidden="true" className="h-px flex-1 bg-ok/50" />
@@ -107,12 +86,9 @@ export function PayClient({ order }: { order: Order }) {
             Pay
           </span>
         </div>
-        <Card className="py-5 text-center">
-          <p className="text-xs font-semibold text-muted">Amount to pay</p>
-          <p className="font-display mt-1 text-6xl font-bold text-gold">
-            {formatRupees(order.totalPaise)}
-          </p>
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-surface-elevated px-3 py-1 text-xs font-semibold text-muted">
+
+        <div className="mb-4 flex justify-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-muted">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <circle
                 cx="12"
@@ -137,71 +113,100 @@ export function PayClient({ order }: { order: Order }) {
             </svg>
             <span>Order held for {mm}:{ss} min</span>
           </div>
-        </Card>
+        </div>
 
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-[12px] border border-danger bg-danger/15 p-3 text-sm text-ink"
+            className="mb-4 rounded-[12px] border border-danger bg-danger/15 p-3 text-sm text-ink"
           >
             {error}
           </div>
         )}
 
-        <h2 className="mt-5 mb-2.5 text-sm font-semibold text-ink">
-          Pay using
-        </h2>
-        <div className="grid grid-cols-3 gap-2.5">
-          {UPI_PROVIDERS.map((item) => {
-            const selected = provider === item.name;
-            return (
-              <motion.button
-                key={item.name}
-                type="button"
-                whileTap={{ scale: 0.96 }}
-                onClick={() => setProvider(item.name)}
-                className={[
-                  "relative rounded-[16px] border bg-surface px-2 py-4 text-sm font-semibold cursor-pointer",
-                  selected ? "border-gold" : "border-line",
-                ].join(" ")}
+        {/* Itemized Bill Summary */}
+        <Card className="overflow-hidden p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-gold">
+                Order bill
+              </p>
+              <h2 className="mt-0.5 font-display text-xl font-bold text-ink">
+                {order.theatreName}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {order.movieName} · Screen {order.screenNumber} · Seat{" "}
+                {order.seatNumber}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-surface-elevated px-2.5 py-1 text-[11px] font-semibold text-gold">
+              During interval
+            </span>
+          </div>
+
+          <div className="my-4 border-t border-dashed border-line" />
+
+          <ul className="space-y-2.5 text-sm">
+            {order.items.map((item) => (
+              <li
+                key={item.itemId}
+                className="flex items-baseline justify-between gap-3"
               >
-                {selected && (
-                  <motion.span
-                    layoutId="upi-ring"
-                    transition={{ type: "spring", bounce: 0.15, duration: 0.3 }}
-                    className="pointer-events-none absolute inset-0 rounded-[16px] ring-2 ring-gold/60"
-                  />
-                )}
-                <span
-                  className={[
-                    "mx-auto mb-2.5 grid h-11 w-11 place-items-center rounded-full text-xs font-bold",
-                    item.badgeClass,
-                  ].join(" ")}
-                >
-                  {item.short}
+                <span className="text-ink">
+                  <span className="font-semibold text-gold">
+                    {item.quantity}×
+                  </span>{" "}
+                  {item.name}
                 </span>
-                <span className="block text-xs">{item.name}</span>
-              </motion.button>
-            );
-          })}
-        </div>
+                <span className="shrink-0 font-semibold text-ink">
+                  {formatRupees(item.lineTotalPaise)}
+                </span>
+              </li>
+            ))}
+          </ul>
 
-        <label
-          htmlFor="upi-id"
-          className="mt-5 block text-sm font-semibold text-ink"
-        >
-          Or enter UPI ID
-        </label>
-        <input
-          id="upi-id"
-          type="text"
-          value={upiId}
-          onChange={(e) => setUpiId(e.target.value)}
-          placeholder="name@bank"
-          className="mt-1.5 h-[50px] w-full rounded-[12px] border border-line bg-surface px-4 text-base text-ink outline-none focus:border-gold"
-        />
+          <div className="my-4 border-t border-dashed border-line" />
 
-        <div className="mt-6">
+          <div className="space-y-1.5 text-sm">
+            <div className="flex justify-between text-muted">
+              <span>Subtotal</span>
+              <span>{formatRupees(order.subtotalPaise)}</span>
+            </div>
+            <div className="flex justify-between text-muted">
+              <span>Taxes (5%)</span>
+              <span>{formatRupees(order.taxPaise)}</span>
+            </div>
+            <div className="flex items-baseline justify-between pt-2 text-base font-bold text-ink">
+              <span>Total to pay</span>
+              <span className="font-display text-3xl font-bold text-gold">
+                {formatRupees(order.totalPaise)}
+              </span>
+            </div>
+          </div>
+
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              className="shrink-0 text-ok"
+              aria-hidden="true"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path
+                d="m9 12 2 2 4-4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            E-bill &amp; pickup token for {order.customerName} ({order.phone})
+          </p>
+        </Card>
+
+        <div className="mt-5">
           {secondsLeft === 0 ? (
             <Card className="border-danger text-center">
               <p className="font-display text-xl font-bold text-danger">
@@ -226,7 +231,9 @@ export function PayClient({ order }: { order: Order }) {
               disabled={paying}
               onClick={() => handlePay("success")}
             >
-              {paying ? "Confirming UPI..." : `Pay securely with ${provider}`}
+              {paying
+                ? "Confirming payment..."
+                : `Pay securely · ${formatRupees(order.totalPaise)}`}
             </Button>
           )}
         </div>
@@ -266,19 +273,21 @@ export function PayClient({ order }: { order: Order }) {
         </details>
       </main>
 
-      <footer className="glass-chrome mt-auto border-t border-white/10 px-5 py-4 text-center text-xs text-muted">
-        <p>Your token is issued only after payment is confirmed</p>
-        <p className="mt-1.5 flex justify-center gap-3">
-          <Link href="/terms" className="underline hover:text-ink">
-            Terms
-          </Link>
-          <Link href="/privacy" className="underline hover:text-ink">
-            Privacy
-          </Link>
-          <Link href="/refund-policy" className="underline hover:text-ink">
-            Refunds
-          </Link>
-        </p>
+      <footer className="mt-auto w-full px-4 pb-4">
+        <div className="glass-chrome mx-auto w-full max-w-5xl rounded-[20px] border border-white/10 px-5 py-4 text-center text-xs text-muted shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]">
+          <p>Your token is issued only after payment is confirmed</p>
+          <p className="mt-1.5 flex justify-center gap-3">
+            <Link href="/terms" className="underline hover:text-ink">
+              Terms
+            </Link>
+            <Link href="/privacy" className="underline hover:text-ink">
+              Privacy
+            </Link>
+            <Link href="/refund-policy" className="underline hover:text-ink">
+              Refunds
+            </Link>
+          </p>
+        </div>
       </footer>
     </div>
   );

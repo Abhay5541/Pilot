@@ -40,7 +40,7 @@ async function FailedLoader({
             it automatically in 3–5 working days.
           </p>
 
-          <div className="mt-5 rounded-[14px] border border-line bg-surface-elevated p-3.5 text-left text-sm text-muted">
+          <div className="mt-5 border-t border-line/70 pt-4 text-left text-sm text-muted">
             {order.items.map((item) => (
               <div key={item.itemId} className="flex justify-between py-1">
                 <span>

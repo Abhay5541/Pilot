@@ -88,9 +88,19 @@ export interface MenuItem {
   category: MenuCategory;
   pricePaise: number;
   description?: string;
-  icon: "popcorn" | "cola" | "nachos" | "samosa" | "combo";
+  icon:
+    | "popcorn"
+    | "caramel_popcorn"
+    | "cola"
+    | "masala_soda"
+    | "nachos"
+    | "samosa"
+    | "nuggets"
+    | "chicken_popcorn"
+    | "combo";
   stockQty: number;
   inStock: boolean;
+  isVeg?: boolean;
   isCombo?: boolean;
   savingsPaise?: number;
 }

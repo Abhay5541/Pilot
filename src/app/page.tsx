@@ -24,40 +24,20 @@ const HOW_IT_WORKS = [
 
 export default function HomePage() {
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col text-ink">
+    <div className="relative flex min-h-dvh w-full flex-col text-ink">
       <SpotlightShader />
       <LenisScroll />
 
-      <Header
-        brandIcon
-        title={THEATRE_CONFIG.name}
-        subtitle="In-Seat QR Snack Ordering"
-        rightSlot={
-          <div className="flex items-center gap-2">
-            <Link
-              href="/find"
-              className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-ink hover:border-gold/60"
-            >
-              Find order
-            </Link>
-            <Link
-              href={`/t/${THEATRE_CONFIG.slug}/s/2`}
-              className="inline-flex min-h-[44px] items-center rounded-full bg-gold px-4 text-xs font-bold text-bg"
-            >
-              Live demo
-            </Link>
-          </div>
-        }
-      />
+      <Header brandIcon title={THEATRE_CONFIG.name} />
 
-      <main className="flex-1 px-5 pb-14 pt-8">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-14 pt-8">
         <section className="grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
           <div>
             <span className="inline-block rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-gold">
               Built for Indian Cinemas
             </span>
             <h2 className="mt-4 font-display text-5xl font-bold leading-[1.02] tracking-[-0.02em] sm:text-6xl">
-              SKIP THE INTERVAL SNACK QUEUE
+              MORE MOVIE. LESS WAITING.
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
               Moviegoers scan the QR code in their auditorium, order snacks from
@@ -70,11 +50,11 @@ export default function HomePage() {
                 href={`/t/${THEATRE_CONFIG.slug}/s/2`}
                 className="group relative inline-flex min-h-[52px] items-center justify-center overflow-hidden rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_24px_-6px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-[0.98]"
               >
-                <span className="relative z-10">Try Screen 2 QR Demo ›</span>
+                <span className="relative z-10">Order snacks ›</span>
               </Link>
               <Link
                 href="/find"
-                className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] border border-line bg-surface px-6 text-base font-semibold text-ink hover:border-gold/60"
+                className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] bg-ink px-6 text-base font-semibold text-bg transition-transform hover:brightness-95 active:scale-[0.98]"
               >
                 Find my order
               </Link>
@@ -102,7 +82,7 @@ export default function HomePage() {
             {HOW_IT_WORKS.map((item) => (
               <div
                 key={item.step}
-                className="group relative overflow-hidden rounded-[18px] border border-line bg-surface/90 p-5 transition-colors hover:border-gold/50"
+                className="glass-chrome group relative overflow-hidden rounded-[18px] border border-white/10 p-5 transition-colors hover:border-gold/50"
               >
                 <div
                   aria-hidden="true"
@@ -122,7 +102,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mt-10 rounded-[20px] border border-line bg-surface/90 p-6">
+        <section className="glass-chrome mt-10 rounded-[20px] border border-white/10 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">
@@ -151,13 +131,10 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-surface/60 px-5 py-6 text-xs text-muted">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p>{THEATRE_CONFIG.name} · In-Seat Interval Snack Ordering</p>
+      <footer className="w-full px-4 pb-4">
+        <div className="glass-chrome mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/10 px-5 py-4 text-xs text-muted shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]">
+          <p>{THEATRE_CONFIG.name}</p>
           <div className="flex flex-wrap gap-4">
-            <Link href="/find" className="hover:text-ink">
-              Find order
-            </Link>
             <Link href="/terms" className="hover:text-ink">
               Terms
             </Link>

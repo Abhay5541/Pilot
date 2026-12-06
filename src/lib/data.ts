@@ -22,7 +22,7 @@ export const THEATRE_CONFIG: TheatreConfig = {
   taxRate: 0.05,
 };
 
-const SCREENS: ScreenInfo[] = [
+const INITIAL_SCREENS: ScreenInfo[] = [
   {
     theatreSlug: THEATRE_CONFIG.slug,
     theatreName: THEATRE_CONFIG.name,
@@ -52,7 +52,7 @@ const SCREENS: ScreenInfo[] = [
   },
 ];
 
-const MENU_ITEMS: MenuItem[] = [
+const INITIAL_MENU_ITEMS: MenuItem[] = [
   {
     id: "pop-salted-lg",
     name: "Salted Large",
@@ -69,7 +69,7 @@ const MENU_ITEMS: MenuItem[] = [
     category: "popcorn",
     pricePaise: 24000,
     description: "Warm golden caramel glaze",
-    icon: "popcorn",
+    icon: "caramel_popcorn",
     stockQty: 16,
     inStock: true,
   },
@@ -99,7 +99,7 @@ const MENU_ITEMS: MenuItem[] = [
     category: "drinks",
     pricePaise: 13000,
     description: "Fresh lime & jeera fizz",
-    icon: "cola",
+    icon: "masala_soda",
     stockQty: 18,
     inStock: true,
   },
@@ -122,6 +122,29 @@ const MENU_ITEMS: MenuItem[] = [
     icon: "samosa",
     stockQty: 20,
     inStock: true,
+    isVeg: true,
+  },
+  {
+    id: "snk-chicken-nuggets",
+    name: "Crispy Chicken Nuggets (6 pcs)",
+    category: "snacks",
+    pricePaise: 23000,
+    description: "Golden fried bites with garlic dip",
+    icon: "nuggets",
+    stockQty: 14,
+    inStock: true,
+    isVeg: false,
+  },
+  {
+    id: "snk-peri-chicken-pop",
+    name: "Peri-Peri Chicken Popcorn",
+    category: "snacks",
+    pricePaise: 25000,
+    description: "Spiced tender chicken bites",
+    icon: "chicken_popcorn",
+    stockQty: 12,
+    inStock: true,
+    isVeg: false,
   },
   {
     id: "cmb-pop-cola",
@@ -135,9 +158,45 @@ const MENU_ITEMS: MenuItem[] = [
     isCombo: true,
     savingsPaise: 5000,
   },
+  {
+    id: "cmb-caramel-duet",
+    name: "Caramel Duet Combo",
+    category: "combos",
+    pricePaise: 32000,
+    description: "Caramel Medium + Masala Soda 500 ml",
+    icon: "caramel_popcorn",
+    stockQty: 12,
+    inStock: true,
+    isCombo: true,
+    savingsPaise: 5000,
+  },
+  {
+    id: "cmb-samosa-fizz",
+    name: "Samosa + Cola Duo",
+    category: "combos",
+    pricePaise: 22000,
+    description: "Punjabi Samosa (2 pcs) + Cola 500 ml",
+    icon: "samosa",
+    stockQty: 18,
+    inStock: true,
+    isCombo: true,
+    savingsPaise: 4000,
+  },
+  {
+    id: "cmb-family-feast",
+    name: "Interval Mega Pack",
+    category: "combos",
+    pricePaise: 52000,
+    description: "Cheese Tub + Salted Large + 2 Colas",
+    icon: "combo",
+    stockQty: 10,
+    inStock: true,
+    isCombo: true,
+    savingsPaise: 12000,
+  },
 ];
 
-const ORDERS: Order[] = [
+const INITIAL_ORDERS: Order[] = [
   {
     id: "ord_7f9a2b4c8e1d",
     token: "A-042",
@@ -211,7 +270,7 @@ const ORDERS: Order[] = [
     customerName: "Vikram Rao",
     seatNumber: "D-04",
     phone: "+91 99001 55667",
-    pickupTiming: "before_interval",
+    pickupTiming: "during_interval",
     items: [
       {
         itemId: "snk-samosa-2pc",
@@ -232,8 +291,32 @@ const ORDERS: Order[] = [
   },
 ];
 
-const idempotencyStore = new Map<string, Order>();
-let tokenCounter = 43;
+interface MemoryStore {
+  screens: ScreenInfo[];
+  menuItems: MenuItem[];
+  orders: Order[];
+  idempotencyStore: Map<string, Order>;
+  tokenCounter: number;
+}
+
+const globalForStore = globalThis as typeof globalThis & {
+  __theatreSnacksStore?: MemoryStore;
+};
+
+const store: MemoryStore =
+  globalForStore.__theatreSnacksStore ??
+  (globalForStore.__theatreSnacksStore = {
+    screens: INITIAL_SCREENS,
+    menuItems: INITIAL_MENU_ITEMS,
+    orders: INITIAL_ORDERS,
+    idempotencyStore: new Map<string, Order>(),
+    tokenCounter: 43,
+  });
+
+const SCREENS = store.screens;
+const MENU_ITEMS = store.menuItems;
+const ORDERS = store.orders;
+const idempotencyStore = store.idempotencyStore;
 
 function createPublicOrderId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -365,8 +448,8 @@ export async function createOrder(
   const taxPaise = Math.round(subtotalPaise * THEATRE_CONFIG.taxRate);
   const totalPaise = subtotalPaise + taxPaise;
 
-  const token = `A-${String(tokenCounter).padStart(3, "0")}`;
-  tokenCounter += 1;
+  const token = `A-${String(store.tokenCounter).padStart(3, "0")}`;
+  store.tokenCounter += 1;
 
   const now = new Date().toISOString();
   const order: Order = {
