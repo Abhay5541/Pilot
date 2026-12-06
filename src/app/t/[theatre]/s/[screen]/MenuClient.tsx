@@ -528,9 +528,14 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 <Dialog.Content asChild>
                   <motion.div
                     initial={{ y: "100%" }}
-                    animate={{ y: 0 }}
-                    exit={{ y: "100%" }}
-                    transition={{ type: "spring", bounce: 0.05, duration: 0.34 }}
+                    animate={{
+                      y: 0,
+                      transition: { type: "spring", bounce: 0.04, duration: 0.32 },
+                    }}
+                    exit={{
+                      y: "100%",
+                      transition: { duration: 0.24, ease: "easeIn" },
+                    }}
                     drag="y"
                     dragConstraints={{ top: 0 }}
                     dragElastic={{ top: 0.08, bottom: 0.45 }}
@@ -614,9 +619,14 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 <Dialog.Content asChild>
                   <motion.div
                     initial={{ y: "100%" }}
-                    animate={{ y: 0 }}
-                    exit={{ y: "100%" }}
-                    transition={{ type: "spring", bounce: 0.05, duration: 0.34 }}
+                    animate={{
+                      y: 0,
+                      transition: { type: "spring", bounce: 0.04, duration: 0.32 },
+                    }}
+                    exit={{
+                      y: "100%",
+                      transition: { duration: 0.24, ease: "easeIn" },
+                    }}
                     className="glass-chrome pointer-events-auto w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-4 shadow-2xl outline-none"
                   >
                     <div className="flex items-start justify-between gap-3">

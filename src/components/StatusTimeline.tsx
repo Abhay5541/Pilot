@@ -1,4 +1,7 @@
+"use client";
+
 import * as React from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { formatRupees, type OrderStatus } from "@/lib/types";
 import { Card } from "./Card";
 
@@ -102,25 +105,49 @@ export function StatusTimeline({
         return (
           <div key={step.key} className="flex gap-3.5">
             <div className="flex flex-col items-center">
-              {step.state === "done" ? (
-                <div className="w-[26px] h-[26px] shrink-0 rounded-full bg-ok flex items-center justify-center">
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    strokeWidth="3.5"
-                    aria-hidden="true"
-                    className="stroke-bg"
-                  >
-                    <path d="M5 12l5 5 9-10" />
-                  </svg>
-                </div>
-              ) : step.state === "active" ? (
-                <div className="w-[26px] h-[26px] shrink-0 rounded-full bg-gold" />
-              ) : (
-                <div className="w-[26px] h-[26px] shrink-0 rounded-full border-2 border-line" />
-              )}
+              <div className="relative h-[26px] w-[26px] shrink-0">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {step.state === "done" ? (
+                    <motion.div
+                      key="done"
+                      initial={{ scale: 0.75, opacity: 0, filter: "blur(2px)" }}
+                      animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
+                      exit={{ scale: 0.75, opacity: 0, filter: "blur(2px)" }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-ok"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        strokeWidth="3.5"
+                        aria-hidden="true"
+                        className="stroke-bg"
+                      >
+                        <path d="M5 12l5 5 9-10" />
+                      </svg>
+                    </motion.div>
+                  ) : step.state === "active" ? (
+                    <motion.div
+                      key="active"
+                      initial={{ scale: 0.85, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.85, opacity: 0 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="h-[26px] w-[26px] rounded-full bg-gold"
+                    />
+                  ) : (
+                    <motion.div
+                      key="pending"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="h-[26px] w-[26px] rounded-full border-2 border-line"
+                    />
+                  )}
+                </AnimatePresence>
+              </div>
 
               {!isLast && (
                 <div

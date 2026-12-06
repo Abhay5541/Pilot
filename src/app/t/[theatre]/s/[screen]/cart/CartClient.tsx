@@ -252,9 +252,17 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                       key={item.id}
                       layout
                       initial={{ opacity: 0, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.92, height: 0 }}
-                      transition={{ type: "spring", bounce: 0, duration: 0.28 }}
+                      animate={{
+                        opacity: 1,
+                        scale: 1,
+                        transition: { duration: 0.25, ease: "easeOut" },
+                      }}
+                      exit={{
+                        opacity: 0,
+                        scale: 0.94,
+                        height: 0,
+                        transition: { duration: 0.19, ease: "easeIn" },
+                      }}
                     >
                       <Card
                         padding="sm"
