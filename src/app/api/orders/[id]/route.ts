@@ -26,16 +26,21 @@ export async function PATCH(
     const parsed = UpdateOrderStatusSchema.safeParse({
       orderId: id,
       status: body?.status,
+      refundRequested: body?.refundRequested,
     });
 
-    if (!parsed.success) {
+    if (!parsed.success || (!parsed.data.status && typeof parsed.data.refundRequested !== "boolean")) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "Invalid status" },
+        { error: parsed.success ? "Nothing to update" : parsed.error.issues[0]?.message ?? "Invalid status" },
         { status: 400 }
       );
     }
 
-    const updated = await updateOrderStatus(id, parsed.data.status);
+    const updated = await updateOrderStatus(
+      id,
+      parsed.data.status,
+      parsed.data.refundRequested
+    );
     if (!updated) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }

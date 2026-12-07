@@ -1,0 +1,581 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  RiAlertFill,
+  RiArrowDownSLine,
+  RiArrowUpSLine,
+  RiCheckDoubleLine,
+  RiCoinsFill,
+  RiMovie2Line,
+  RiRefund2Fill,
+  RiSearchLine,
+  RiShoppingBasket2Fill,
+} from "@remixicon/react";
+import {
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table";
+import {
+  formatRupees,
+  type MenuItem,
+  type Order,
+  type ScreenInfo,
+  type TheatreSettings,
+} from "@/lib/types";
+import { AdminShell } from "@/components/AdminShell";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { InputBase } from "@/components/base/input/input";
+import { Pagination } from "@/components/base/pagination/pagination";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@/components/base/table/table";
+import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
+import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
+import { RevenueChartCard } from "@/components/application/dashboard/revenue-chart-card";
+import { OrdersChartCard } from "@/components/application/dashboard/orders-chart-card";
+
+function statusChipColor(status: Order["status"]) {
+  switch (status) {
+    case "ready":
+    case "collected":
+      return "lime" as const;
+    case "refunded":
+    case "cancelled":
+      return "rose" as const;
+    case "preparing":
+    case "packing":
+    case "accepted":
+    case "paid":
+      return "cyan" as const;
+    default:
+      return "yellow" as const;
+  }
+}
+
+export default function AdminDashboardPage() {
+  const [mounted, setMounted] = React.useState(false);
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
+  const [items, setItems] = React.useState<MenuItem[]>([]);
+  const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [lastSynced, setLastSynced] = React.useState<string>("");
+  const [search, setSearch] = React.useState("");
+  const [ordersExpanded, setOrdersExpanded] = React.useState(false);
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 6,
+  });
+
+  const fetchAll = React.useCallback(async () => {
+    try {
+      const [ordersRes, screensRes, stockRes, settingsRes] = await Promise.all([
+        fetch("/api/orders", { cache: "no-store" }),
+        fetch("/api/screens", { cache: "no-store" }),
+        fetch("/api/menu/stock", { cache: "no-store" }),
+        fetch("/api/settings", { cache: "no-store" }),
+      ]);
+      if (ordersRes.ok) {
+        const d = (await ordersRes.json()) as { orders: Order[] };
+        setOrders(d.orders ?? []);
+      }
+      if (screensRes.ok) {
+        const d = (await screensRes.json()) as { screens: ScreenInfo[] };
+        setScreens(d.screens ?? []);
+      }
+      if (stockRes.ok) {
+        const d = (await stockRes.json()) as { items: MenuItem[] };
+        setItems(d.items ?? []);
+      }
+      if (settingsRes.ok) {
+        const d = (await settingsRes.json()) as { settings: TheatreSettings };
+        setSettings(d.settings);
+      }
+      setLastSynced(
+        new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    setMounted(true);
+    void fetchAll();
+    const timer = setInterval(() => void fetchAll(), 5000);
+    const onVisible = () => {
+      if (!document.hidden) void fetchAll();
+    };
+    const onOnline = () => void fetchAll();
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [fetchAll]);
+
+  const totalSalesPaise = orders
+    .filter((o) => o.status !== "refunded" && o.status !== "cancelled")
+    .reduce((sum, o) => sum + o.totalPaise, 0);
+  const activeOrdersCount = orders.filter(
+    (o) =>
+      o.status === "paid" ||
+      o.status === "accepted" ||
+      o.status === "preparing" ||
+      o.status === "packing" ||
+      o.status === "ready"
+  ).length;
+  const collectedCount = orders.filter((o) => o.status === "collected").length;
+  const refundRequestsCount = orders.filter(
+    (o) =>
+      o.refundRequested === true &&
+      o.status !== "refunded" &&
+      o.status !== "collected"
+  ).length;
+  const openScreensCount = screens.filter((s) => s.orderingOpen).length;
+  const lowStockItems = items.filter((m) => !m.inStock || m.stockQty <= 5);
+  const refundAlerts = orders.filter(
+    (o) =>
+      o.refundRequested === true &&
+      o.status !== "refunded" &&
+      o.status !== "collected"
+  );
+  const alertsFade = useScrollFade();
+
+  const filteredOrders = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return orders;
+    return orders.filter(
+      (o) =>
+        o.token.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.phone.toLowerCase().includes(q) ||
+        o.movieName.toLowerCase().includes(q)
+    );
+  }, [orders, search]);
+
+  const columns = React.useMemo<ColumnDef<Order>[]>(
+    () => [
+      {
+        accessorKey: "token",
+        header: "Token",
+        cell: ({ row }) => (
+          <span className="font-display text-base font-bold text-gold">
+            {row.original.token}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "customerName",
+        header: "Customer",
+        cell: ({ row }) => (
+          <div>
+            <p className="font-medium text-text-primary">
+              {row.original.customerName}
+            </p>
+            <p className="text-xs text-text-tertiary">{row.original.phone}</p>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "screenNumber",
+        header: "Screen & Seat",
+        cell: ({ row }) => (
+          <span className="text-sm text-text-secondary">
+            Screen {row.original.screenNumber} · {row.original.seatNumber}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Chip variant="subtle" color={statusChipColor(row.original.status)}>
+            <span className="capitalize">
+              {row.original.status.replace("_", " ")}
+            </span>
+          </Chip>
+        ),
+      },
+      {
+        accessorKey: "totalPaise",
+        header: "Total",
+        cell: ({ row }) => (
+          <span className="font-semibold text-text-primary tabular-nums">
+            {formatRupees(row.original.totalPaise)}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
+  const visibleOrders = React.useMemo(
+    () => (ordersExpanded ? filteredOrders : filteredOrders.slice(0, 3)),
+    [filteredOrders, ordersExpanded]
+  );
+
+  const table = useReactTable({
+    data: visibleOrders,
+    columns,
+    state: { sorting, pagination },
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+
+  return (
+    <AdminShell active="dashboard">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-bold">Dashboard</h1>
+            <p className="mt-0.5 text-xs text-muted">
+              Live theatre overview across screens, orders, inventory, and
+              refund requests.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {lastSynced && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-ok" />
+                Live · Synced {lastSynced}
+              </span>
+            )}
+            {settings?.pauseAllOrdering && (
+              <Link
+                href="/admin/settings"
+                className="rounded-full border border-danger/50 bg-danger/15 px-4 py-1.5 text-xs font-bold text-danger"
+              >
+                Ordering paused globally
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* BoardUI KPI StatCards */}
+        <StatCards
+          variant="plain"
+          columns={4}
+          stats={
+            [
+              {
+                icon: RiCoinsFill,
+                label: "Total revenue",
+                value: loading ? "—" : formatRupees(totalSalesPaise),
+                delta: `${orders.length} orders`,
+                deltaColor: "lime",
+              },
+              {
+                icon: RiShoppingBasket2Fill,
+                label: "Active / Collected",
+                value: loading ? "—" : `${activeOrdersCount} / ${collectedCount}`,
+                delta: "In kitchen / done",
+                deltaColor: "neutral",
+              },
+              {
+                icon: RiMovie2Line,
+                label: "Screens open",
+                value: loading ? "—" : `${openScreensCount} of ${screens.length}`,
+                delta: openScreensCount > 0 ? "Live" : "All closed",
+                deltaColor: openScreensCount > 0 ? "lime" : "rose",
+              },
+              {
+                icon: RiRefund2Fill,
+                label: "Refund requests",
+                value: loading ? "—" : String(refundRequestsCount),
+                delta: refundRequestsCount > 0 ? "Needs review" : "Clear",
+                deltaColor: refundRequestsCount > 0 ? "rose" : "lime",
+              },
+            ] satisfies Stat[]
+          }
+        />
+
+        {/* BoardUI Interactive Charts */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <RevenueChartCard title="Revenue" />
+          <OrdersChartCard title="Orders" />
+        </div>
+
+        {/* Live Screens */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold">Live screens</h2>
+            <Link
+              href="/admin/screens"
+              className="text-xs font-semibold text-gold underline"
+            >
+              Edit showtimes ›
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {screens.map((s) => (
+              <div
+                key={s.screenNumber}
+                className="rounded-xl border border-line bg-surface p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-lg font-bold text-gold">
+                    Screen {s.screenNumber}
+                  </span>
+                  <span
+                    className={[
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+                      s.orderingOpen
+                        ? "bg-ok/20 text-ok"
+                        : "bg-danger/20 text-danger",
+                    ].join(" ")}
+                  >
+                    {s.orderingOpen ? "Open" : "Closed"}
+                  </span>
+                </div>
+                <p className="mt-1.5 truncate text-sm font-semibold text-ink">
+                  {s.movieName}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  Show {s.showTime} ·{" "}
+                  {s.intervalInMinutes > 0
+                    ? `${s.intervalInMinutes}m to interval`
+                    : "Interval passed"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Live Orders DataTable + Important Alerts */}
+        <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <section className="rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-headline-medium text-text-primary">
+                All orders ({filteredOrders.length})
+              </h2>
+              <div className="w-full sm:w-64">
+                <InputBase
+                  leadingIcon={RiSearchLine}
+                  placeholder="Search token, name, phone..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+                  }}
+                />
+              </div>
+            </div>
+
+            {!mounted ? (
+              <div className="h-48 animate-pulse rounded-xl bg-surface" />
+            ) : (
+              <Table size="sm" aria-label="Live orders table">
+                <TableHeader>
+                  {table.getHeaderGroups()[0]?.headers.map((header) => (
+                    <TableColumn
+                      key={header.id}
+                      isRowHeader={header.column.id === "token"}
+                      allowsSorting={header.column.getCanSort()}
+                    >
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="inline-flex items-center gap-1 font-semibold cursor-pointer"
+                      >
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                      </button>
+                    </TableColumn>
+                  ))}
+                </TableHeader>
+                <TableBody
+                  renderEmptyState={() => (
+                    <div className="py-8 text-center text-sm text-text-tertiary">
+                      No matching orders found.
+                    </div>
+                  )}
+                >
+                  {table.getRowModel().rows.map((row) => (
+                    <TableRow key={row.id}>
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+
+            {mounted && filteredOrders.length > 3 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  trailingIcon={
+                    ordersExpanded ? RiArrowUpSLine : RiArrowDownSLine
+                  }
+                  onClick={() => {
+                    setOrdersExpanded((prev) => !prev);
+                    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+                  }}
+                >
+                  {ordersExpanded
+                    ? "Show less"
+                    : `Expand (${filteredOrders.length - 3} more)`}
+                </Button>
+                {ordersExpanded && table.getPageCount() > 1 && (
+                  <Pagination
+                    page={pagination.pageIndex + 1}
+                    totalPages={table.getPageCount()}
+                    onChange={(page: number) =>
+                      setPagination((prev) => ({ ...prev, pageIndex: page - 1 }))
+                    }
+                  />
+                )}
+              </div>
+            )}
+          </section>
+
+          <section className="flex flex-col rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
+            <div className="flex items-center justify-between gap-2 pb-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-headline-medium text-text-primary">
+                  Important alerts
+                </h2>
+                <Chip
+                  variant="bold"
+                  color={
+                    lowStockItems.length + refundAlerts.length > 0
+                      ? "rose"
+                      : "lime"
+                  }
+                >
+                  {lowStockItems.length + refundAlerts.length}
+                </Chip>
+              </div>
+              <Link
+                href="/admin/menu"
+                className="text-xs font-semibold text-gold underline"
+              >
+                Manage ›
+              </Link>
+            </div>
+
+            {lowStockItems.length === 0 && refundAlerts.length === 0 ? (
+              <div className="flex items-center gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3.5 text-sm text-text-secondary">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ok/20 text-ok">
+                  <RiCheckDoubleLine className="size-4" aria-hidden />
+                </span>
+                <span>All menu items are stocked and no refunds pending.</span>
+              </div>
+            ) : (
+              <div className="relative max-h-[260px] overflow-hidden">
+                <ScrollFade
+                  progress={alertsFade.progress}
+                  surfaceClassName="from-background-secondary-default"
+                />
+                <div
+                  onScroll={alertsFade.onScroll}
+                  className="max-h-[260px] space-y-2.5 overflow-y-auto pr-1"
+                >
+                  {refundAlerts.map((order) => (
+                    <Link
+                      key={order.id}
+                      href="/admin/uncollected"
+                      className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger/20 text-danger">
+                        <RiRefund2Fill className="size-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-sm font-semibold text-text-primary">
+                            Refund requested · {order.token}
+                          </p>
+                          <Chip variant="subtle" color="rose">
+                            {formatRupees(order.totalPaise)}
+                          </Chip>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-text-tertiary">
+                          {order.customerName} · Screen {order.screenNumber} ·{" "}
+                          {order.phone}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+
+                  {lowStockItems.map((item) => {
+                    const out = !item.inStock || item.stockQty === 0;
+                    return (
+                      <Link
+                        key={item.id}
+                        href="/admin/menu"
+                        className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                      >
+                        <span
+                          className={[
+                            "grid size-8 shrink-0 place-items-center rounded-full",
+                            out
+                              ? "bg-danger/20 text-danger"
+                              : "bg-gold/20 text-gold",
+                          ].join(" ")}
+                        >
+                          <RiAlertFill className="size-4" aria-hidden />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-semibold text-text-primary">
+                              {item.name}
+                            </p>
+                            <Chip
+                              variant="subtle"
+                              color={out ? "rose" : "yellow"}
+                            >
+                              {out ? "Sold out" : `${item.stockQty} left`}
+                            </Chip>
+                          </div>
+                          <p className="mt-0.5 text-xs text-text-tertiary capitalize">
+                            {item.category} · {formatRupees(item.pricePaise)}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}

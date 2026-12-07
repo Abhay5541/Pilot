@@ -72,12 +72,31 @@ export interface TheatreConfig {
   taxRate: number;
 }
 
+export interface TheatreSettings {
+  slug: string;
+  name: string;
+  tagline: string;
+  gstNumber: string;
+  taxRate: number;
+  supportPhone: string;
+  ebillFooterNote: string;
+  cutoffBeforeIntervalMinutes: number;
+  paymentHoldMinutes: number;
+  pauseAllOrdering: boolean;
+  pickupCounterLabel: string;
+  tokenPrefix: string;
+  uncollectedHoldWindow: string;
+  staffPin: string;
+}
+
 export interface ScreenInfo {
   theatreSlug: string;
   theatreName: string;
   screenNumber: number;
   movieName: string;
   showTime: string;
+  intervalTime?: string;
+  autoSchedule?: boolean;
   intervalInMinutes: number;
   orderingOpen: boolean;
 }
@@ -127,6 +146,7 @@ export interface Order {
   theatreName: string;
   screenNumber: number;
   movieName: string;
+  showTime?: string;
   customerName: string;
   seatNumber: string;
   phone: string;
@@ -140,6 +160,8 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   collectedAt?: string;
+  refundRequested?: boolean;
+  refundRequestedAt?: string;
   refundedAt?: string;
 }
 
@@ -166,7 +188,8 @@ export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;
 
 export const UpdateOrderStatusSchema = z.object({
   orderId: z.string().min(1),
-  status: z.enum(ORDER_STATUSES),
+  status: z.enum(ORDER_STATUSES).optional(),
+  refundRequested: z.boolean().optional(),
 });
 
 export type DataResult<T> =

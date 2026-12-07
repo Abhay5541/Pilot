@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import type { Order } from "@/lib/types";
+import { formatRupees, type Order } from "@/lib/types";
 import { Button, Header, useCart } from "@/components";
+import { SearchField } from "@/components/base/search-field/search-field";
 
 export default function FindOrderPage() {
   const { customerDetails } = useCart();
@@ -70,19 +71,15 @@ export default function FindOrderPage() {
           }}
           className="mt-5"
         >
-          <label
-            htmlFor="find-phone"
-            className="block text-sm font-semibold text-ink"
-          >
-            Phone number
-          </label>
-          <input
-            id="find-phone"
+          <SearchField
+            label="Phone number"
+            shape="rounded"
             type="tel"
+            isLoading={loading}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={setPhone}
+            onSubmit={() => void search(phone)}
             placeholder="+91 98765 43210"
-            className="mt-1.5 h-[50px] w-full rounded-[12px] border border-line bg-surface px-4 text-base text-ink outline-none focus:border-gold"
           />
           <div className="mt-3">
             <Button type="submit" fullWidth disabled={loading}>
@@ -107,19 +104,27 @@ export default function FindOrderPage() {
           </Link>
         )}
 
-        <h2 className="mt-6 font-semibold text-ink">Today&apos;s orders</h2>
+        <div className="mt-6 flex items-center justify-between">
+          <h2 className="font-semibold text-ink">Current show orders</h2>
+          {!loading && orders.length > 0 && (
+            <span className="text-xs text-muted">
+              {orders.length} {orders.length === 1 ? "order" : "orders"}
+            </span>
+          )}
+        </div>
 
         {!loading && orders.length === 0 ? (
           <p className="mt-3 text-sm text-muted">
-            No matching orders found for that number.
+            No active orders found for the current show.
           </p>
         ) : (
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {orders.map((order) => {
               const summary = order.items
-                .map((i) => `${i.quantity} ${i.name}`)
+                .map((i) => `${i.quantity}× ${i.name}`)
                 .join(" · ");
               const isReady = order.status === "ready";
+              const isCollected = order.status === "collected";
               return (
                 <motion.div
                   key={order.id}
@@ -128,32 +133,48 @@ export default function FindOrderPage() {
                 >
                   <Link
                     href={`/order/${encodeURIComponent(order.id)}`}
-                    className="flex w-full items-center justify-between rounded-[16px] border border-line bg-surface p-4 text-left transition-colors hover:bg-surface-elevated"
+                    className={[
+                      "group flex h-full flex-col rounded-[18px] border bg-surface p-3.5 text-left transition-colors hover:border-gold/50 hover:bg-surface-elevated",
+                      isReady ? "border-ok/45" : "border-line",
+                    ].join(" ")}
                   >
-                    <div>
-                      <p className="font-display text-3xl font-bold text-gold">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-display text-2xl font-bold leading-none text-gold sm:text-3xl">
                         {order.token}
                       </p>
-                      <p className="text-xs font-medium text-ink">
-                        Screen {order.screenNumber} · Seat {order.seatNumber}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">{summary}</p>
-                    </div>
-                    <div className="text-right">
                       <span
                         className={[
-                          "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold capitalize",
-                          isReady ? "bg-ok text-bg" : "bg-line text-ink",
+                          "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold capitalize sm:px-2.5 sm:py-1 sm:text-[11px]",
+                          isReady
+                            ? "bg-ok text-bg"
+                            : isCollected
+                            ? "bg-surface-elevated text-muted"
+                            : "bg-gold/15 text-gold",
                         ].join(" ")}
                       >
                         {isReady && (
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-bg" />
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-bg" />
                         )}
                         {order.status.replace("_", " ")}
                       </span>
-                      <p className="mt-2 text-xs font-semibold text-gold">
-                        Open e-bill ›
-                      </p>
+                    </div>
+
+                    <p className="mt-2.5 truncate text-xs font-semibold text-ink">
+                      {order.movieName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-medium text-muted">
+                      Screen {order.screenNumber} · Seat {order.seatNumber}
+                    </p>
+
+                    <p className="mt-2 line-clamp-2 text-xs text-muted">
+                      {summary}
+                    </p>
+
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs font-semibold">
+                      <span className="text-ink">
+                        {formatRupees(order.totalPaise)}
+                      </span>
+                      <span className="text-gold">Open e-bill ›</span>
                     </div>
                   </Link>
                 </motion.div>

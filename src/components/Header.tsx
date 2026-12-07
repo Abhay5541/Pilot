@@ -35,7 +35,7 @@ export function Header({
   return (
     <header className="w-full px-4 pt-3">
       <div
-        className={`glass-chrome mx-auto flex w-full ${maxWidthClass} items-center gap-3 rounded-[20px] border border-white/10 px-4 py-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]`}
+        className={`glass-chrome mx-auto flex w-full ${maxWidthClass} items-center gap-3 rounded-3xl border border-white/10 p-3`}
       >
         {showBack && (
           <button
@@ -51,7 +51,7 @@ export function Header({
         {brandIcon && !showBack && (
           <div
             aria-hidden="true"
-            className="w-10 h-10 shrink-0 rounded-[12px] bg-gold flex items-center justify-center shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)]"
+            className="w-10 h-10 shrink-0 rounded-xl bg-gold flex items-center justify-center shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)]"
           >
             <svg
               width="22"

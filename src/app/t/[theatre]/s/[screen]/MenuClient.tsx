@@ -28,6 +28,7 @@ import {
   Stepper,
   useCart,
 } from "@/components";
+import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { RollingRupees } from "@/components/RollingRupees";
 
 const ORDERED_CATEGORIES: readonly ("popular" | MenuCategory | "all")[] = [
@@ -113,6 +114,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   );
   const [editingDetails, setEditingDetails] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const cartSheetFade = useScrollFade();
   const [selectedCombo, setSelectedCombo] = React.useState<MenuItem | null>(
     null
   );
@@ -352,10 +354,25 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               </div>
             </div>
 
-            <form onSubmit={handleDetailsSubmit} className="space-y-4">
-              <h3 className="font-display text-xl font-bold tracking-[-0.015em]">
-                Seat check-in
-              </h3>
+            <form
+              onSubmit={handleDetailsSubmit}
+              className="glass-chrome relative overflow-hidden rounded-[20px] border border-white/10 p-5 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)]"
+            >
+              <img
+                src="/images/cinema-backdrop.jpg"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-surface/30 via-surface/65 to-surface/85"
+              />
+
+              <div className="relative z-10 space-y-4">
+                <h3 className="font-display text-xl font-bold tracking-[-0.015em]">
+                  Seat check-in
+                </h3>
 
               {detailsError && (
                 <div
@@ -366,36 +383,36 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 </div>
               )}
 
-              <div>
-                <label
-                  htmlFor="cust-seat"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  Seat number
-                </label>
-                <div className="group relative mt-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="cust-seat"
+                    className="block text-sm font-semibold text-ink"
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4" />
-                      <path d="M4 11a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5H4v-5z" />
-                      <path d="M6 16v3M18 16v3" />
-                    </svg>
-                  </span>
-                  <input
-                    id="cust-seat"
-                    type="text"
-                    value={seatInput}
-                    onChange={(e) => setSeatInput(e.target.value)}
-                    placeholder="e.g. J-12"
-                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-4 text-base uppercase text-ink outline-none focus:border-gold"
-                  />
+                    Seat number
+                  </label>
+                  <div className="group relative mt-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4" />
+                        <path d="M4 11a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5H4v-5z" />
+                        <path d="M6 16v3M18 16v3" />
+                      </svg>
+                    </span>
+                    <input
+                      id="cust-seat"
+                      type="text"
+                      value={seatInput}
+                      onChange={(e) => setSeatInput(e.target.value)}
+                      placeholder="J-12"
+                      className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-3 text-base uppercase text-ink outline-none focus:border-gold"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="cust-name"
@@ -418,38 +435,38 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       type="text"
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
-                      placeholder="e.g. Rahul Sharma"
-                      className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-4 text-base text-ink outline-none focus:border-gold"
+                      placeholder="Rahul"
+                      className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-3 text-base text-ink outline-none focus:border-gold"
                     />
                   </div>
                 </div>
+              </div>
 
-                <div>
-                  <label
-                    htmlFor="cust-phone"
-                    className="block text-sm font-semibold text-ink"
+              <div>
+                <label
+                  htmlFor="cust-phone"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  Phone number
+                </label>
+                <div className="group relative mt-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
                   >
-                    Phone number
-                  </label>
-                  <div className="group relative mt-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
-                    >
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z" />
-                      </svg>
-                    </span>
-                    <input
-                      id="cust-phone"
-                      type="tel"
-                      inputMode="tel"
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-4 text-base text-ink outline-none focus:border-gold"
-                    />
-                  </div>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z" />
+                    </svg>
+                  </span>
+                  <input
+                    id="cust-phone"
+                    type="tel"
+                    inputMode="tel"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-4 text-base text-ink outline-none focus:border-gold"
+                  />
                 </div>
               </div>
 
@@ -457,6 +474,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 <Button type="submit" fullWidth>
                   Open Snack Menu ›
                 </Button>
+              </div>
               </div>
             </form>
           </motion.div>
@@ -525,10 +543,10 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         )}
 
         {/* Rounded glassy category pill bar + Veg/Non-Veg toggle */}
-        <div className="mt-4 flex flex-col gap-2.5 px-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
           <nav
             aria-label="Food categories"
-            className="glass-chrome flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)] sm:w-auto"
+            className="glass-chrome flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1 sm:w-auto"
           >
             {ORDERED_CATEGORIES.map((cat) => {
               const active = activeTab === cat;
@@ -628,7 +646,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
 
         <section
           onMouseLeave={() => setHoveredItemId(null)}
-          className="grid grid-cols-2 gap-3 px-5 pt-4 sm:grid-cols-4"
+          className="grid grid-cols-2 gap-3 px-4 pt-4 sm:grid-cols-4"
         >
           {filteredItems.length === 0 ? (
             <div className="col-span-full flex flex-col items-center justify-center rounded-[18px] border border-line bg-surface px-4 py-8 text-center">
@@ -680,17 +698,17 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   transition={{ type: "spring", bounce: 0, duration: 0.28 }}
                   style={{ zIndex: isHovered ? 20 : 1 }}
                   className={[
-                    "relative flex flex-col rounded-[18px] border bg-surface p-2.5 transition-colors",
+                    "relative flex flex-col rounded-2xl border bg-surface p-2 transition-colors",
                     isHovered
-                      ? "border-gold/55 shadow-[0_20px_38px_-14px_rgba(0,0,0,0.8)]"
-                      : "border-line",
+                      ? "depth-elevated border-gold/55 bg-surface-elevated"
+                      : "depth-card border-line",
                   ].join(" ")}
                 >
-                  <div className="food-stage relative h-28 w-full overflow-hidden rounded-[14px]">
+                  <div className="food-stage relative h-28 w-full overflow-hidden rounded-lg">
                     <span
                       aria-label={isVeg ? "Vegetarian" : "Non-vegetarian"}
                       className={[
-                        "absolute left-2 top-2 z-10 grid h-5 w-5 place-items-center rounded-[5px] border bg-bg/75 backdrop-blur-md",
+                        "absolute left-2 top-2 z-10 grid h-5 w-5 place-items-center rounded border bg-bg/75 backdrop-blur-md",
                         isVeg ? "border-ok/60" : "border-danger/60",
                       ].join(" ")}
                     >
@@ -709,7 +727,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <FoodArt icon={item.icon} className="h-full w-full" />
                   </div>
 
-                  <div className="mt-2.5 flex items-start justify-between gap-1.5 px-1">
+                  <div className="mt-3 flex items-start justify-between gap-2 px-1">
                     <h3 className="text-[15px] font-semibold leading-snug text-ink">
                       {item.name}
                     </h3>
@@ -732,7 +750,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     </p>
                   )}
 
-                  <div className="mt-auto flex min-h-11 items-center justify-between gap-2 px-1 pt-2.5">
+                  <div className="mt-auto flex min-h-11 items-center justify-between gap-2 px-1 pt-3">
                     <span className="text-sm font-semibold text-ink">
                       {formatRupees(item.pricePaise)}
                     </span>
@@ -779,17 +797,17 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             transition={{ type: "spring", bounce: 0, duration: 0.3 }}
             className="pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full px-4 pb-4"
           >
-            <div className="glass-chrome pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-2 rounded-[20px] border border-white/10 p-2.5 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.75)]">
+            <div className="glass-chrome pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-3 rounded-3xl border border-white/10 p-3">
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="min-h-[52px] rounded-[14px] border border-line bg-surface-elevated px-4 text-xs font-semibold text-ink cursor-pointer"
+                className="min-h-[52px] rounded-xl border border-line bg-surface-elevated px-4 text-xs font-semibold text-ink cursor-pointer"
               >
                 Quick view
               </button>
               <Link
                 href={cartHref}
-                className="flex min-h-[52px] flex-1 items-center justify-between rounded-[14px] bg-gold px-5 font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_50%,transparent)] transition-transform duration-150 active:scale-[0.98]"
+                className="flex min-h-[52px] flex-1 items-center justify-between rounded-xl bg-gold px-5 font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_50%,transparent)] transition-transform duration-150 active:scale-[0.98]"
               >
                 <span>
                   {totalCount} {totalCount === 1 ? "item" : "items"} ·{" "}
@@ -850,31 +868,40 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       </span>
                     </div>
 
-                    <div className="mt-4 max-h-[45vh] space-y-2.5 overflow-y-auto">
-                      {cartItems.map((item) => (
-                        <Card
-                          key={item.id}
-                          tone="elevated"
-                          padding="sm"
-                          className="flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                              {item.name}
-                            </p>
-                            <p className="text-xs text-muted">
-                              {formatRupees(item.pricePaise)}
-                            </p>
-                          </div>
-                          <Stepper
-                            compact
-                            value={cart[item.id] ?? 0}
-                            itemName={item.name}
-                            onDecrement={() => decrement(item.id)}
-                            onIncrement={() => increment(item.id)}
-                          />
-                        </Card>
-                      ))}
+                    <div className="relative mt-4">
+                      <ScrollFade
+                        progress={cartSheetFade.progress}
+                        surfaceClassName="from-surface"
+                      />
+                      <div
+                        onScroll={cartSheetFade.onScroll}
+                        className="max-h-[45vh] space-y-2.5 overflow-y-auto pr-1"
+                      >
+                        {cartItems.map((item) => (
+                          <Card
+                            key={item.id}
+                            tone="elevated"
+                            padding="sm"
+                            className="flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold">
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-muted">
+                                {formatRupees(item.pricePaise)}
+                              </p>
+                            </div>
+                            <Stepper
+                              compact
+                              value={cart[item.id] ?? 0}
+                              itemName={item.name}
+                              onDecrement={() => decrement(item.id)}
+                              onIncrement={() => increment(item.id)}
+                            />
+                          </Card>
+                        ))}
+                      </div>
                     </div>
 
                     <div className="mt-5">

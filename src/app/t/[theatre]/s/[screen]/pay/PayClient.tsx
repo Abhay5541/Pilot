@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatRupees, getErrorRoute, type Order } from "@/lib/types";
 import { Button, Card, Header, useCart } from "@/components";
+import { ProgressCircle } from "@/components/base/progress/progress";
 
 export function PayClient({ order }: { order: Order }) {
   const router = useRouter();
@@ -89,28 +90,11 @@ export function PayClient({ order }: { order: Order }) {
 
         <div className="mb-4 flex justify-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-muted">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <circle
-                cx="12"
-                cy="12"
-                r="9"
-                fill="none"
-                strokeWidth="2.5"
-                className="stroke-line"
-              />
-              <circle
-                cx="12"
-                cy="12"
-                r="9"
-                fill="none"
-                strokeWidth="2.5"
-                strokeDasharray={56.5}
-                strokeDashoffset={56.5 * (1 - progress)}
-                strokeLinecap="round"
-                transform="rotate(-90 12 12)"
-                className="stroke-gold transition-all duration-1000"
-              />
-            </svg>
+            <ProgressCircle
+              size="sm"
+              value={progress * 100}
+              aria-label="Order hold time remaining"
+            />
             <span>Order held for {mm}:{ss} min</span>
           </div>
         </div>

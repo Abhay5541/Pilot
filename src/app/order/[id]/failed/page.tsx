@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getOrder } from "@/lib/data";
 import { formatRupees } from "@/lib/types";
 import { Card, Header } from "@/components";
@@ -11,6 +12,7 @@ async function FailedLoader({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const order = await getOrder(id);
 

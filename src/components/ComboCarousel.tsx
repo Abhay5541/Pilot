@@ -38,7 +38,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
     if (count <= 1 || paused || prefersReducedMotion) return;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % count);
-    }, 4200);
+    }, 3000);
     return () => clearInterval(timer);
   }, [count, paused, prefersReducedMotion]);
 
@@ -139,7 +139,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
               transition={
                 prefersReducedMotion
                   ? { duration: 0.18 }
-                  : { type: "spring", bounce: 0, duration: 0.45 }
+                  : { type: "spring", bounce: 0, duration: 0.35 }
               }
               style={{
                 zIndex: isCenter ? 20 : isAdjacent ? 10 : 0,
@@ -156,10 +156,10 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
                 }
               }}
               className={[
-                "absolute flex w-[76%] max-w-[440px] items-center justify-between gap-3 rounded-[22px] border px-4 py-3.5 text-left text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                "absolute flex w-[76%] max-w-[440px] items-center justify-between gap-4 rounded-3xl border p-4 text-left text-ink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
                 isCenter
-                  ? "border-gold/50 bg-surface-elevated shadow-[0_14px_30px_-12px_rgba(0,0,0,0.75),0_0_0_1px_color-mix(in_srgb,var(--color-gold)_16%,transparent)]"
-                  : "border-line/70 bg-surface shadow-[0_8px_18px_-10px_rgba(0,0,0,0.6)]",
+                  ? "depth-elevated border-gold/50 bg-surface-elevated"
+                  : "depth-card border-line/70 bg-surface",
               ].join(" ")}
             >
               <div className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
                 </span>
               </div>
 
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[14px] border border-line/60 sm:h-24 sm:w-24">
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-line/60 sm:h-24 sm:w-24">
                 <FoodArt icon={combo.icon} />
               </div>
             </motion.button>

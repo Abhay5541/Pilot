@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { findOrdersByPhone, listOrders } from "@/lib/data";
+import { findOrdersByPhone, listCurrentShowOrders } from "@/lib/data";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const phone = searchParams.get("phone")?.trim() ?? "";
 
   if (!phone) {
-    const recent = await listOrders();
+    const recent = await listCurrentShowOrders();
     return NextResponse.json(
-      { orders: recent.slice(0, 5) },
+      { orders: recent.slice(0, 6) },
       { headers: { "Cache-Control": "no-store" } }
     );
   }

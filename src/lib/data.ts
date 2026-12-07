@@ -10,6 +10,7 @@ import {
   OrderStatus,
   ScreenInfo,
   TheatreConfig,
+  TheatreSettings,
 } from "./types";
 
 /**
@@ -22,6 +23,70 @@ export const THEATRE_CONFIG: TheatreConfig = {
   taxRate: 0.05,
 };
 
+function formatClockOffset(minutesFromNow: number): string {
+  const d = new Date(Date.now() + minutesFromNow * 60_000);
+  return d.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function parseTodayTimeMs(timeStr?: string): number | null {
+  if (!timeStr) return null;
+  const trimmed = timeStr.trim();
+  const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
+  if (match12) {
+    let hours = Number.parseInt(match12[1], 10);
+    const mins = Number.parseInt(match12[2], 10);
+    const meridiem = match12[3].toUpperCase();
+    if (hours < 1 || hours > 12 || mins < 0 || mins > 59) return null;
+    if (meridiem === "PM" && hours !== 12) hours += 12;
+    if (meridiem === "AM" && hours === 12) hours = 0;
+    const d = new Date();
+    d.setHours(hours, mins, 0, 0);
+    return d.getTime();
+  }
+  const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (match24) {
+    const hours = Number.parseInt(match24[1], 10);
+    const mins = Number.parseInt(match24[2], 10);
+    if (hours < 0 || hours > 23 || mins < 0 || mins > 59) return null;
+    const d = new Date();
+    d.setHours(hours, mins, 0, 0);
+    return d.getTime();
+  }
+  return null;
+}
+
+function resolveScreenState(raw: ScreenInfo): ScreenInfo {
+  const theatreName = store?.settings.name ?? raw.theatreName;
+  if (store?.settings.pauseAllOrdering) {
+    return {
+      ...raw,
+      theatreName,
+      orderingOpen: false,
+    };
+  }
+  if (raw.autoSchedule === false) {
+    return { ...raw, theatreName };
+  }
+  const intervalMs = parseTodayTimeMs(raw.intervalTime);
+  if (intervalMs === null) {
+    return { ...raw, theatreName };
+  }
+  const cutoffMinutes = store?.settings.cutoffBeforeIntervalMinutes ?? 15;
+  const now = Date.now();
+  const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
+  const orderingOpen = now < intervalMs - cutoffMinutes * 60_000;
+  return {
+    ...raw,
+    theatreName,
+    intervalInMinutes,
+    orderingOpen,
+  };
+}
+
 const INITIAL_SCREENS: ScreenInfo[] = [
   {
     theatreSlug: THEATRE_CONFIG.slug,
@@ -29,6 +94,8 @@ const INITIAL_SCREENS: ScreenInfo[] = [
     screenNumber: 1,
     movieName: "Pushpa 2: The Rule",
     showTime: "6:15 PM",
+    intervalTime: "11:30 PM",
+    autoSchedule: true,
     intervalInMinutes: 28,
     orderingOpen: true,
   },
@@ -38,6 +105,8 @@ const INITIAL_SCREENS: ScreenInfo[] = [
     screenNumber: 2,
     movieName: "Kalki 2898 AD",
     showTime: "6:45 PM",
+    intervalTime: "11:45 PM",
+    autoSchedule: true,
     intervalInMinutes: 18,
     orderingOpen: true,
   },
@@ -47,6 +116,8 @@ const INITIAL_SCREENS: ScreenInfo[] = [
     screenNumber: 3,
     movieName: "Amaran",
     showTime: "7:00 PM",
+    intervalTime: "7:45 PM",
+    autoSchedule: false,
     intervalInMinutes: 0,
     orderingOpen: false,
   },
@@ -204,6 +275,7 @@ const INITIAL_ORDERS: Order[] = [
     theatreName: THEATRE_CONFIG.name,
     screenNumber: 2,
     movieName: "Kalki 2898 AD",
+    showTime: "6:45 PM",
     customerName: "Rahul Sharma",
     seatNumber: "J-12",
     phone: "+91 98765 43210",
@@ -239,6 +311,7 @@ const INITIAL_ORDERS: Order[] = [
     theatreName: THEATRE_CONFIG.name,
     screenNumber: 2,
     movieName: "Kalki 2898 AD",
+    showTime: "6:45 PM",
     customerName: "Priya Nair",
     seatNumber: "F-08",
     phone: "+91 98111 22334",
@@ -267,6 +340,7 @@ const INITIAL_ORDERS: Order[] = [
     theatreName: THEATRE_CONFIG.name,
     screenNumber: 1,
     movieName: "Pushpa 2: The Rule",
+    showTime: "3:00 PM",
     customerName: "Vikram Rao",
     seatNumber: "D-04",
     phone: "+91 99001 55667",
@@ -291,12 +365,30 @@ const INITIAL_ORDERS: Order[] = [
   },
 ];
 
+const INITIAL_SETTINGS: TheatreSettings = {
+  slug: THEATRE_CONFIG.slug,
+  name: THEATRE_CONFIG.name,
+  tagline: THEATRE_CONFIG.tagline,
+  gstNumber: "29ABCDE1234F1Z5",
+  taxRate: THEATRE_CONFIG.taxRate,
+  supportPhone: "+91 80 4123 4567",
+  ebillFooterNote: "Thank you for visiting!",
+  cutoffBeforeIntervalMinutes: 15,
+  paymentHoldMinutes: 5,
+  pauseAllOrdering: false,
+  pickupCounterLabel: "QR pickup counter",
+  tokenPrefix: "A",
+  uncollectedHoldWindow: "Show end + 30 min",
+  staffPin: "1234",
+};
+
 interface MemoryStore {
   screens: ScreenInfo[];
   menuItems: MenuItem[];
   orders: Order[];
   idempotencyStore: Map<string, Order>;
   tokenCounter: number;
+  settings: TheatreSettings;
 }
 
 const globalForStore = globalThis as typeof globalThis & {
@@ -311,7 +403,12 @@ const store: MemoryStore =
     orders: INITIAL_ORDERS,
     idempotencyStore: new Map<string, Order>(),
     tokenCounter: 43,
+    settings: INITIAL_SETTINGS,
   });
+
+if (!store.settings) {
+  store.settings = { ...INITIAL_SETTINGS };
+}
 
 const SCREENS = store.screens;
 const MENU_ITEMS = store.menuItems;
@@ -329,9 +426,10 @@ export async function getMenu(
   theatreSlug: string,
   screenNumber: number
 ): Promise<DataResult<MenuResponse>> {
-  const screen = SCREENS.find(
+  const rawScreen = SCREENS.find(
     (s) => s.theatreSlug === theatreSlug && s.screenNumber === screenNumber
   );
+  const screen = rawScreen ? resolveScreenState(rawScreen) : undefined;
 
   if (!screen) {
     return {
@@ -351,9 +449,9 @@ export async function getMenu(
 
   const items = MENU_ITEMS.map((item) => ({ ...item }));
   const featuredCombo = items.find((i) => i.isCombo && i.inStock) ?? null;
-  const availableScreens = SCREENS.filter((s) => s.orderingOpen).map(
-    (s) => s.screenNumber
-  );
+  const availableScreens = SCREENS.map(resolveScreenState)
+    .filter((s) => s.orderingOpen)
+    .map((s) => s.screenNumber);
 
   return {
     ok: true,
@@ -385,11 +483,12 @@ export async function createOrder(
     return { ok: true, data: { ...existing } };
   }
 
-  const screen = SCREENS.find(
+  const rawScreen = SCREENS.find(
     (s) =>
       s.theatreSlug === input.theatreSlug &&
       s.screenNumber === input.screenNumber
   );
+  const screen = rawScreen ? resolveScreenState(rawScreen) : undefined;
 
   if (!screen) {
     return {
@@ -445,10 +544,11 @@ export async function createOrder(
   }
 
   const subtotalPaise = lineItems.reduce((sum, i) => sum + i.lineTotalPaise, 0);
-  const taxPaise = Math.round(subtotalPaise * THEATRE_CONFIG.taxRate);
+  const taxPaise = Math.round(subtotalPaise * store.settings.taxRate);
   const totalPaise = subtotalPaise + taxPaise;
 
-  const token = `A-${String(store.tokenCounter).padStart(3, "0")}`;
+  const prefix = store.settings.tokenPrefix.trim().toUpperCase() || "A";
+  const token = `${prefix}-${String(store.tokenCounter).padStart(3, "0")}`;
   store.tokenCounter += 1;
 
   const now = new Date().toISOString();
@@ -459,6 +559,7 @@ export async function createOrder(
     theatreName: screen.theatreName,
     screenNumber: screen.screenNumber,
     movieName: screen.movieName,
+    showTime: screen.showTime,
     customerName: input.customerName,
     seatNumber: input.seatNumber.toUpperCase(),
     phone: input.phone,
@@ -490,33 +591,70 @@ export async function listOrders(status?: OrderStatus): Promise<Order[]> {
   return filtered.map((o) => ({ ...o, items: [...o.items] }));
 }
 
+function isOrderInCurrentShow(order: Order): boolean {
+  if (order.status === "cancelled" || order.status === "refunded") {
+    return false;
+  }
+  const activeScreen = SCREENS.find(
+    (s) =>
+      s.theatreSlug === order.theatreSlug &&
+      s.screenNumber === order.screenNumber &&
+      s.orderingOpen
+  );
+  if (!activeScreen) return false;
+  if (order.movieName !== activeScreen.movieName) return false;
+  if (order.showTime && order.showTime !== activeScreen.showTime) return false;
+  return true;
+}
+
+export async function listCurrentShowOrders(): Promise<Order[]> {
+  return ORDERS.filter(isOrderInCurrentShow).map((o) => ({
+    ...o,
+    items: [...o.items],
+  }));
+}
+
 export async function findOrdersByPhone(phoneQuery: string): Promise<Order[]> {
   const digits = phoneQuery.replace(/\D/g, "");
   if (digits.length < 4) return [];
-  return ORDERS.filter((o) =>
-    o.phone.replace(/\D/g, "").endsWith(digits)
+  return ORDERS.filter(
+    (o) =>
+      isOrderInCurrentShow(o) &&
+      o.phone.replace(/\D/g, "").endsWith(digits)
   ).map((o) => ({ ...o, items: [...o.items] }));
 }
 
 export async function updateOrderStatus(
   orderId: string,
-  status: OrderStatus
+  status?: OrderStatus,
+  refundRequested?: boolean
 ): Promise<Order | null> {
   const order = ORDERS.find((o) => o.id === orderId);
   if (!order) return null;
 
   const now = new Date().toISOString();
-  order.status = status;
+  if (status) {
+    order.status = status;
+  }
   order.updatedAt = now;
+
+  if (typeof refundRequested === "boolean") {
+    order.refundRequested = refundRequested;
+    if (refundRequested) {
+      order.refundRequestedAt = now;
+    }
+  }
 
   if (status === "paid" && !order.upiRef) {
     order.upiRef = String(Math.floor(400000000000 + Math.random() * 99999999999));
   }
   if (status === "collected") {
     order.collectedAt = now;
+    order.refundRequested = false;
   }
   if (status === "refunded") {
     order.refundedAt = now;
+    order.refundRequested = false;
   }
 
   return { ...order, items: [...order.items] };
@@ -592,24 +730,129 @@ export async function updateMenuItem(
 }
 
 export async function listScreens(): Promise<ScreenInfo[]> {
-  return SCREENS.map((s) => ({ ...s }));
+  return SCREENS.map(resolveScreenState).sort(
+    (a, b) => a.screenNumber - b.screenNumber
+  );
+}
+
+export async function addScreen(input: {
+  screenNumber?: number;
+  movieName: string;
+  showTime: string;
+  intervalTime: string;
+  autoSchedule?: boolean;
+}): Promise<ScreenInfo | null> {
+  const nextNumber =
+    input.screenNumber ??
+    (SCREENS.reduce((max, s) => Math.max(max, s.screenNumber), 0) + 1);
+
+  if (SCREENS.some((s) => s.screenNumber === nextNumber)) {
+    return null;
+  }
+
+  const newScreen: ScreenInfo = {
+    theatreSlug: THEATRE_CONFIG.slug,
+    theatreName: THEATRE_CONFIG.name,
+    screenNumber: nextNumber,
+    movieName: input.movieName.trim(),
+    showTime: input.showTime.trim(),
+    intervalTime: input.intervalTime.trim(),
+    autoSchedule: input.autoSchedule ?? true,
+    intervalInMinutes: 25,
+    orderingOpen: true,
+  };
+
+  SCREENS.push(newScreen);
+  return resolveScreenState(newScreen);
 }
 
 export async function updateScreen(
   screenNumber: number,
   patch: Partial<
-    Pick<ScreenInfo, "movieName" | "showTime" | "intervalInMinutes" | "orderingOpen">
+    Pick<
+      ScreenInfo,
+      | "movieName"
+      | "showTime"
+      | "intervalTime"
+      | "autoSchedule"
+      | "intervalInMinutes"
+      | "orderingOpen"
+    >
   >
 ): Promise<ScreenInfo | null> {
   const screen = SCREENS.find((s) => s.screenNumber === screenNumber);
   if (!screen) return null;
   if (typeof patch.movieName === "string") screen.movieName = patch.movieName;
   if (typeof patch.showTime === "string") screen.showTime = patch.showTime;
+  if (typeof patch.intervalTime === "string") {
+    screen.intervalTime = patch.intervalTime;
+  }
+  if (typeof patch.autoSchedule === "boolean") {
+    screen.autoSchedule = patch.autoSchedule;
+  }
   if (typeof patch.intervalInMinutes === "number") {
     screen.intervalInMinutes = Math.max(0, patch.intervalInMinutes);
   }
   if (typeof patch.orderingOpen === "boolean") {
     screen.orderingOpen = patch.orderingOpen;
   }
-  return { ...screen };
+  return resolveScreenState(screen);
+}
+
+export async function getSettings(): Promise<TheatreSettings> {
+  return { ...store.settings };
+}
+
+export async function updateSettings(
+  patch: Partial<Omit<TheatreSettings, "slug">>
+): Promise<TheatreSettings> {
+  if (typeof patch.name === "string" && patch.name.trim()) {
+    store.settings.name = patch.name.trim();
+    THEATRE_CONFIG.name = store.settings.name;
+  }
+  if (typeof patch.tagline === "string") {
+    store.settings.tagline = patch.tagline.trim();
+    THEATRE_CONFIG.tagline = store.settings.tagline;
+  }
+  if (typeof patch.gstNumber === "string") {
+    store.settings.gstNumber = patch.gstNumber.trim().toUpperCase();
+  }
+  if (typeof patch.taxRate === "number" && patch.taxRate >= 0) {
+    store.settings.taxRate = patch.taxRate;
+    THEATRE_CONFIG.taxRate = patch.taxRate;
+  }
+  if (typeof patch.supportPhone === "string") {
+    store.settings.supportPhone = patch.supportPhone.trim();
+  }
+  if (typeof patch.ebillFooterNote === "string") {
+    store.settings.ebillFooterNote = patch.ebillFooterNote.trim();
+  }
+  if (typeof patch.cutoffBeforeIntervalMinutes === "number") {
+    store.settings.cutoffBeforeIntervalMinutes = Math.max(
+      0,
+      Math.round(patch.cutoffBeforeIntervalMinutes)
+    );
+  }
+  if (typeof patch.paymentHoldMinutes === "number") {
+    store.settings.paymentHoldMinutes = Math.max(
+      1,
+      Math.round(patch.paymentHoldMinutes)
+    );
+  }
+  if (typeof patch.pauseAllOrdering === "boolean") {
+    store.settings.pauseAllOrdering = patch.pauseAllOrdering;
+  }
+  if (typeof patch.pickupCounterLabel === "string") {
+    store.settings.pickupCounterLabel = patch.pickupCounterLabel.trim();
+  }
+  if (typeof patch.tokenPrefix === "string" && patch.tokenPrefix.trim()) {
+    store.settings.tokenPrefix = patch.tokenPrefix.trim().toUpperCase().slice(0, 3);
+  }
+  if (typeof patch.uncollectedHoldWindow === "string") {
+    store.settings.uncollectedHoldWindow = patch.uncollectedHoldWindow.trim();
+  }
+  if (typeof patch.staffPin === "string" && /^[0-9]{4}$/.test(patch.staffPin)) {
+    store.settings.staffPin = patch.staffPin;
+  }
+  return { ...store.settings };
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import * as Select from "@radix-ui/react-select";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   formatRupees,
   MENU_CATEGORIES,
@@ -9,9 +11,21 @@ import {
 } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { FoodArt } from "@/components/FoodArt";
+import { Switch } from "@/components/base/switch/switch";
+
+const CATEGORY_LABELS: Record<MenuCategory, string> = {
+  popcorn: "Popcorn",
+  drinks: "Drinks",
+  snacks: "Snacks",
+  combos: "Combos",
+};
 
 export default function AdminMenuPage() {
+  const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = React.useState<MenuItem[]>([]);
+  const [activeCategory, setActiveCategory] = React.useState<
+    "all" | MenuCategory
+  >("all");
   const [showAdd, setShowAdd] = React.useState(false);
   const [name, setName] = React.useState("");
   const [category, setCategory] = React.useState<MenuCategory>("snacks");
@@ -68,7 +82,7 @@ export default function AdminMenuPage() {
   const startEdit = (item: MenuItem) => {
     setEditingId(item.id);
     setEditName(item.name);
-    setEditPrice(String(item.pricePaise / 100));
+    setEditPrice(String(Math.round(item.pricePaise / 100)));
     setEditQty(String(item.stockQty));
   };
 
@@ -94,160 +108,357 @@ export default function AdminMenuPage() {
 
   return (
     <AdminShell active="menu">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl font-bold">Menu items</h1>
-        <button
-          type="button"
-          onClick={() => setShowAdd((v) => !v)}
-          className="min-h-[44px] rounded-lg bg-gold px-4 py-2 font-bold text-bg cursor-pointer"
-        >
-          {showAdd ? "Close" : "+ Add item"}
-        </button>
-      </div>
-
-      {showAdd && (
-        <form
-          onSubmit={handleAdd}
-          className="mt-4 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-5"
-        >
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Item name"
-            className="h-11 rounded-lg border border-line bg-bg px-3 text-sm text-ink sm:col-span-2"
-          />
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value as MenuCategory)}
-            className="h-11 rounded-lg border border-line bg-bg px-3 text-sm text-ink"
-          >
-            {MENU_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            min={1}
-            value={priceRupees}
-            onChange={(e) => setPriceRupees(e.target.value)}
-            placeholder="Price ₹"
-            className="h-11 rounded-lg border border-line bg-bg px-3 text-sm text-ink"
-          />
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-bold">
+            Menu items ({items.length})
+          </h1>
           <button
-            type="submit"
-            className="h-11 rounded-lg bg-gold font-bold text-bg cursor-pointer"
+            type="button"
+            onClick={() => setShowAdd((v) => !v)}
+            className={[
+              "min-h-[44px] rounded-full px-4 py-2 text-sm font-bold cursor-pointer transition-colors",
+              showAdd
+                ? "border border-line bg-surface text-ink"
+                : "bg-gold text-bg",
+            ].join(" ")}
           >
-            Save item
+            {showAdd ? "Close" : "+ Add item"}
           </button>
-        </form>
-      )}
+        </div>
 
-      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
-        <table className="w-full min-w-[700px] text-left text-sm">
-          <thead className="border-b border-line text-xs text-muted">
-            <tr>
-              <th className="p-4">Item</th>
-              <th className="p-4">Category</th>
-              <th className="p-4">Price</th>
-              <th className="p-4">Stock</th>
-              <th className="p-4">Available</th>
-              <th className="p-4" />
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => {
-              const isEditing = editingId === item.id;
+        {showAdd && (
+          <form
+            onSubmit={handleAdd}
+            className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"
+          >
+            <label className="block">
+              Item name
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Peri Peri Fries"
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+              />
+            </label>
+
+            <div>
+              <span className="block">Category</span>
+              <Select.Root
+                value={category}
+                onValueChange={(val) => setCategory(val as MenuCategory)}
+              >
+                <Select.Trigger
+                  aria-label="Category"
+                  className="mt-1 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
+                >
+                  <Select.Value />
+                  <Select.Icon className="text-muted">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="m6 9 6 6 6-6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </Select.Icon>
+                </Select.Trigger>
+
+                <Select.Portal>
+                  <Select.Content position="popper" sideOffset={6} asChild>
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      transition={{ duration: 0.16, ease: "easeOut" }}
+                      className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
+                    >
+                      <Select.Viewport className="space-y-1">
+                        {MENU_CATEGORIES.map((c) => (
+                          <Select.Item
+                            key={c}
+                            value={c}
+                            className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-[8px] px-3 text-sm font-semibold capitalize text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
+                          >
+                            <Select.ItemText>
+                              {CATEGORY_LABELS[c]}
+                            </Select.ItemText>
+                            <Select.ItemIndicator className="text-gold">
+                              ✓
+                            </Select.ItemIndicator>
+                          </Select.Item>
+                        ))}
+                      </Select.Viewport>
+                    </motion.div>
+                  </Select.Content>
+                </Select.Portal>
+              </Select.Root>
+            </div>
+
+            <label className="block">
+              Price (₹)
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                required
+                value={priceRupees}
+                onChange={(e) =>
+                  setPriceRupees(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+              />
+            </label>
+
+            <label className="block">
+              Initial stock
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                required
+                value={stockQty}
+                onChange={(e) =>
+                  setStockQty(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+              />
+            </label>
+
+            <button
+              type="submit"
+              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg cursor-pointer"
+            >
+              Save item
+            </button>
+          </form>
+        )}
+
+        <div className="flex justify-start">
+          <div
+            role="group"
+            aria-label="Filter menu by category"
+            className="glass-chrome inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]"
+          >
+            {(["all", ...MENU_CATEGORIES] as const).map((cat) => {
+              const isActive = activeCategory === cat;
+              const label = cat === "all" ? "All" : CATEGORY_LABELS[cat];
               return (
-                <tr key={item.id} className="border-t border-line/70">
-                  <td className="flex items-center gap-3 p-4 font-medium">
-                    <div className="food-stage grid h-11 w-11 shrink-0 place-items-center rounded-lg">
-                      <FoodArt icon={item.icon} className="h-9 w-9" />
-                    </div>
-                    {isEditing ? (
-                      <input
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        aria-label="Edit item name"
-                        className="h-9 rounded border border-line bg-bg px-2 text-sm text-ink"
-                      />
-                    ) : (
-                      <span>{item.name}</span>
-                    )}
-                  </td>
-                  <td className="p-4 capitalize text-muted">{item.category}</td>
-                  <td className="p-4 font-semibold">
-                    {isEditing ? (
-                      <input
-                        type="number"
-                        min={1}
-                        value={editPrice}
-                        onChange={(e) => setEditPrice(e.target.value)}
-                        aria-label="Edit item price"
-                        className="h-9 w-20 rounded border border-line bg-bg px-2 text-sm text-ink"
-                      />
-                    ) : (
-                      formatRupees(item.pricePaise)
-                    )}
-                  </td>
-                  <td className="p-4 text-muted">
-                    {isEditing ? (
-                      <input
-                        type="number"
-                        min={0}
-                        value={editQty}
-                        onChange={(e) => setEditQty(e.target.value)}
-                        aria-label="Edit stock quantity"
-                        className="h-9 w-20 rounded border border-line bg-bg px-2 text-sm text-ink"
-                      />
-                    ) : (
-                      `${item.stockQty} left`
-                    )}
-                  </td>
-                  <td className="p-4">
-                    <input
-                      type="checkbox"
-                      aria-label={`Toggle ${item.name} availability`}
-                      checked={item.inStock}
-                      onChange={(e) => toggleStock(item.id, e.target.checked)}
-                      className="h-5 w-5 accent-gold"
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={[
+                    "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
+                    isActive ? "text-bg" : "text-muted hover:text-ink",
+                  ].join(" ")}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="admin-menu-cat-pill"
+                      transition={{
+                        type: "spring",
+                        bounce: 0.12,
+                        duration: 0.32,
+                      }}
+                      className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
                     />
-                  </td>
-                  <td className="p-4">
-                    {isEditing ? (
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => saveEdit(item.id)}
-                          className="min-h-[36px] rounded bg-gold px-3 py-1 text-xs font-bold text-bg cursor-pointer"
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="min-h-[36px] rounded border border-line px-2.5 py-1 text-xs cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => startEdit(item)}
-                        className="min-h-[36px] rounded border border-line px-3 py-1 text-xs font-semibold cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                    )}
-                  </td>
-                </tr>
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
               );
             })}
-          </tbody>
-        </table>
+          </div>
+        </div>
+
+        {(activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
+          (cat) => {
+            const groupItems = items.filter((item) => item.category === cat);
+            if (groupItems.length === 0) return null;
+            return (
+              <section key={cat} className="space-y-3">
+                <div className="flex items-center justify-between border-b border-line/60 pb-1.5">
+                  <h2 className="font-display text-lg font-bold tracking-wide text-ink">
+                    {CATEGORY_LABELS[cat].toUpperCase()}{" "}
+                    <span className="ml-1.5 text-sm font-normal text-muted">
+                      ({groupItems.length})
+                    </span>
+                  </h2>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {groupItems.map((item) => {
+                    const isEditing = editingId === item.id;
+                    return (
+                      <article
+                        key={item.id}
+                        className={[
+                          "flex flex-col gap-3 rounded-xl border p-3.5 transition-colors",
+                          isEditing
+                            ? "border-gold/60 bg-surface-elevated shadow-[0_14px_30px_-14px_rgba(0,0,0,0.75)]"
+                            : "border-line bg-surface",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="food-stage grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg">
+                            <FoodArt
+                              icon={item.icon}
+                              className="h-full w-full"
+                            />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            {isEditing ? (
+                              <input
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                aria-label="Edit item name"
+                                className="h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm font-semibold text-ink outline-none focus:border-gold"
+                              />
+                            ) : (
+                              <>
+                                <p className="truncate font-semibold text-ink">
+                                  {item.name}
+                                </p>
+                                <p className="mt-0.5 text-xs text-muted">
+                                  {formatRupees(item.pricePaise)} ·{" "}
+                                  {item.stockQty} left
+                                </p>
+                              </>
+                            )}
+                          </div>
+
+                          <Switch
+                            size="md"
+                            isSelected={item.inStock}
+                            onChange={(val) => toggleStock(item.id, val)}
+                            aria-label={`Toggle ${item.name} availability`}
+                          />
+                        </div>
+
+                        <AnimatePresence initial={false} mode="wait">
+                          {isEditing ? (
+                            <motion.div
+                              key="edit-panel"
+                              initial={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { height: 0, opacity: 0 }
+                              }
+                              animate={
+                                prefersReducedMotion
+                                  ? { opacity: 1 }
+                                  : { height: "auto", opacity: 1 }
+                              }
+                              exit={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { height: 0, opacity: 0 }
+                              }
+                              transition={{
+                                type: "spring",
+                                bounce: 0,
+                                duration: 0.25,
+                              }}
+                              className="overflow-hidden"
+                            >
+                              <div className="space-y-2.5 border-t border-line/60 pt-2.5">
+                                <div className="grid grid-cols-2 gap-2 text-xs">
+                                  <label className="block text-muted">
+                                    Price (₹)
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editPrice}
+                                      onChange={(e) =>
+                                        setEditPrice(
+                                          e.target.value.replace(/[^0-9]/g, "")
+                                        )
+                                      }
+                                      aria-label="Edit item price"
+                                      className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
+                                    />
+                                  </label>
+                                  <label className="block text-muted">
+                                    Stock
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      value={editQty}
+                                      onChange={(e) =>
+                                        setEditQty(
+                                          e.target.value.replace(/[^0-9]/g, "")
+                                        )
+                                      }
+                                      aria-label="Edit stock quantity"
+                                      className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
+                                    />
+                                  </label>
+                                </div>
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => saveEdit(item.id)}
+                                    className="min-h-[38px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg cursor-pointer"
+                                  >
+                                    Save
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingId(null)}
+                                    className="min-h-[38px] rounded-lg border border-line px-3 text-xs font-semibold text-ink cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key="view-footer"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.15 }}
+                              className="flex items-center justify-between border-t border-line/60 pt-2.5 text-xs"
+                            >
+                              <span
+                                className={
+                                  item.inStock
+                                    ? "font-semibold text-ok"
+                                    : "font-semibold text-danger"
+                                }
+                              >
+                                {item.inStock ? "Available" : "Sold out"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => startEdit(item)}
+                                className="min-h-[36px] rounded-lg border border-line px-3.5 text-xs font-semibold text-ink hover:border-gold cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          }
+        )}
       </div>
     </AdminShell>
   );

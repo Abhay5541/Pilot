@@ -1,41 +1,43 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import type { MenuItem, Order, OrderStatus, ScreenInfo } from "@/lib/types";
+import * as Dialog from "@radix-ui/react-dialog";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+} from "motion/react";
+import {
+  formatRupees,
+  type Order,
+  type OrderStatus,
+  type ScreenInfo,
+} from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
-
-const KITCHEN_STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
-  { value: "paid", label: "New (Paid)" },
-  { value: "accepted", label: "Order Accepted" },
-  { value: "preparing", label: "Preparing" },
-  { value: "ready", label: "Packed / Ready" },
-  { value: "collected", label: "Handed Over" },
-];
+import { toast } from "@/components/base/toast/toast";
+import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 
 export default function StaffBoardPage() {
+  const prefersReducedMotion = useReducedMotion();
+  const uncollectedFade = useScrollFade();
   const [orders, setOrders] = React.useState<Order[]>([]);
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
+  const [uncollectedOpen, setUncollectedOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [lastSynced, setLastSynced] = React.useState<string>("");
 
   const fetchAll = React.useCallback(async () => {
     try {
-      const [ordersRes, stockRes, screensRes] = await Promise.all([
+      const [ordersRes, screensRes] = await Promise.all([
         fetch("/api/orders", { cache: "no-store" }),
-        fetch("/api/menu/stock", { cache: "no-store" }),
         fetch("/api/screens", { cache: "no-store" }),
       ]);
       if (ordersRes.ok) {
         const data = (await ordersRes.json()) as { orders: Order[] };
         setOrders(data.orders ?? []);
-      }
-      if (stockRes.ok) {
-        const data = (await stockRes.json()) as { items: MenuItem[] };
-        setMenuItems(data.items ?? []);
       }
       if (screensRes.ok) {
         const data = (await screensRes.json()) as { screens: ScreenInfo[] };
@@ -95,28 +97,54 @@ export default function StaffBoardPage() {
     }
   };
 
-  const handleStockToggle = async (itemId: string, inStock: boolean) => {
-    const previous = menuItems;
-    setMenuItems((curr) =>
-      curr.map((m) => (m.id === itemId ? { ...m, inStock } : m))
+  const handleRequestRefund = async (orderId: string) => {
+    const previous = orders;
+    setOrders((curr) =>
+      curr.map((o) =>
+        o.id === orderId ? { ...o, refundRequested: true } : o
+      )
     );
 
     try {
-      const res = await fetch("/api/menu/stock", {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemId, inStock }),
+        body: JSON.stringify({ refundRequested: true }),
       });
-      if (!res.ok) setMenuItems(previous);
+      if (!res.ok) {
+        setOrders(previous);
+        setError("Could not send refund request. Reverted.");
+        toast.error("Could not send refund request");
+      } else {
+        toast.success("Refund request sent to Admin");
+      }
     } catch {
-      setMenuItems(previous);
+      setOrders(previous);
+      setError("Network error. Reverted.");
+      toast.error("Network error while sending request");
     }
   };
 
-  const visibleOrders =
+  const isOrderUncollected = (order: Order) => {
+    const isActive =
+      order.status === "paid" ||
+      order.status === "accepted" ||
+      order.status === "preparing" ||
+      order.status === "packing" ||
+      order.status === "ready";
+    if (!isActive) return false;
+    if (order.refundRequested) return true;
+    const screen = screens.find((s) => s.screenNumber === order.screenNumber);
+    return Boolean(screen && screen.intervalInMinutes === 0);
+  };
+
+  const uncollectedOrders = orders.filter(isOrderUncollected);
+
+  const visibleOrders = (
     screenFilter === "all"
       ? orders
-      : orders.filter((o) => o.screenNumber === screenFilter);
+      : orders.filter((o) => o.screenNumber === screenFilter)
+  ).filter((o) => !isOrderUncollected(o));
 
   const newOrders = visibleOrders.filter((o) => o.status === "paid");
   const preparingOrders = visibleOrders.filter(
@@ -139,8 +167,23 @@ export default function StaffBoardPage() {
         : { status: "collected", label: "Handed over", green: true };
 
     return (
-      <article
+      <motion.article
         key={order.id}
+        layout
+        layoutId={order.id}
+        exit={
+          prefersReducedMotion
+            ? { opacity: 0 }
+            : { opacity: 0, scale: 0.96 }
+        }
+        transition={
+          prefersReducedMotion
+            ? { duration: 0.01 }
+            : {
+                layout: { type: "spring", bounce: 0, duration: 0.26 },
+                opacity: { duration: 0.16 },
+              }
+        }
         className={[
           "rounded-xl border bg-surface p-4",
           order.status === "paid"
@@ -174,34 +217,18 @@ export default function StaffBoardPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleStatusChange(order.id, nextAction.status)}
-            className={[
-              "min-h-[44px] flex-1 rounded-lg py-2 text-sm font-bold text-bg cursor-pointer",
-              nextAction.green ? "bg-ok" : "bg-gold",
-            ].join(" ")}
-          >
-            {nextAction.label}
-          </button>
-
-          <select
-            aria-label={`Change status for ${order.token}`}
-            value={order.status}
-            onChange={(e) =>
-              handleStatusChange(order.id, e.target.value as OrderStatus)
-            }
-            className="h-[44px] rounded-lg border border-line bg-bg px-2 text-xs text-ink"
-          >
-            {KITCHEN_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </article>
+        <motion.button
+          type="button"
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+          onClick={() => handleStatusChange(order.id, nextAction.status)}
+          className={[
+            "min-h-[44px] w-full rounded-lg py-2 text-sm font-bold text-bg cursor-pointer",
+            nextAction.green ? "bg-ok" : "bg-gold",
+          ].join(" ")}
+        >
+          {nextAction.label}
+        </motion.button>
+      </motion.article>
     );
   };
 
@@ -223,121 +250,265 @@ export default function StaffBoardPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 bg-surface/50 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="mt-4 flex justify-center px-4">
+        <div
+          role="group"
+          aria-label="Filter by screen"
+          className="glass-chrome inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]"
+        >
           <button
             type="button"
             onClick={() => setScreenFilter("all")}
             className={[
-              "min-h-[36px] rounded-full px-3.5 text-xs font-semibold cursor-pointer",
+              "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
               screenFilter === "all"
-                ? "bg-gold text-bg"
-                : "border border-line bg-surface text-muted hover:text-ink",
+                ? "text-bg"
+                : "text-muted hover:text-ink",
             ].join(" ")}
           >
-            All screens
+            {screenFilter === "all" && (
+              <motion.span
+                layoutId="staff-screen-pill"
+                transition={{ type: "spring", bounce: 0.12, duration: 0.32 }}
+                className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
+              />
+            )}
+            <span className="relative z-10">All screens</span>
           </button>
-          {screens.map((s) => (
-            <button
-              key={s.screenNumber}
-              type="button"
-              onClick={() => setScreenFilter(s.screenNumber)}
-              className={[
-                "min-h-[36px] rounded-full px-3.5 text-xs font-semibold cursor-pointer",
-                screenFilter === s.screenNumber
-                  ? "bg-gold text-bg"
-                  : "border border-line bg-surface text-muted hover:text-ink",
-              ].join(" ")}
-            >
-              Screen {s.screenNumber}
-              {s.orderingOpen ? ` · ${s.intervalInMinutes}m` : " · Closed"}
-            </button>
-          ))}
+          {screens.map((s) => {
+            const isActive = screenFilter === s.screenNumber;
+            return (
+              <button
+                key={s.screenNumber}
+                type="button"
+                onClick={() => setScreenFilter(s.screenNumber)}
+                className={[
+                  "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
+                  isActive ? "text-bg" : "text-muted hover:text-ink",
+                ].join(" ")}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="staff-screen-pill"
+                    transition={{ type: "spring", bounce: 0.12, duration: 0.32 }}
+                    className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
+                  />
+                )}
+                <span className="relative z-10">
+                  Screen {s.screenNumber}
+                  {s.orderingOpen ? ` · ${s.intervalInMinutes}m` : " · Closed"}
+                </span>
+              </button>
+            );
+          })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setUncollectedOpen(true)}
+          className={[
+            "ml-2 inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer transition-colors",
+            uncollectedOrders.length > 0
+              ? "border-gold/50 bg-gold/15 text-gold hover:bg-gold/25"
+              : "border-line bg-surface text-muted hover:text-ink",
+          ].join(" ")}
+        >
+          <span>Uncollected</span>
+          <span className="rounded-full bg-bg/70 px-2 py-0.5 text-[11px] tabular-nums">
+            {uncollectedOrders.length}
+          </span>
+        </button>
       </div>
 
-      <main className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_260px]">
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">
-            NEW / ACCEPT{" "}
-            <span className="ml-2 text-muted">{newOrders.length}</span>
-          </h2>
-          <div className="space-y-3">
-            {loading ? (
-              <div className="h-32 animate-pulse rounded-xl bg-surface" />
-            ) : newOrders.length === 0 ? (
-              <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                No new orders waiting.
-              </p>
-            ) : (
-              newOrders.map(renderOrderCard)
-            )}
-          </div>
-        </section>
+      <LayoutGroup>
+        <main className="grid gap-4 p-4 md:grid-cols-3">
+          <section>
+            <h2 className="mb-3 font-display text-lg font-bold">
+              NEW / ACCEPT{" "}
+              <span className="ml-2 text-muted">{newOrders.length}</span>
+            </h2>
+            <div className="space-y-3">
+              {loading ? (
+                <div className="h-32 animate-pulse rounded-xl bg-surface" />
+              ) : newOrders.length === 0 ? (
+                <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+                  No new orders waiting.
+                </p>
+              ) : (
+                <AnimatePresence mode="popLayout">
+                  {newOrders.map(renderOrderCard)}
+                </AnimatePresence>
+              )}
+            </div>
+          </section>
 
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">
-            PREPARING{" "}
-            <span className="ml-2 text-muted">{preparingOrders.length}</span>
-          </h2>
-          <div className="space-y-3">
-            {preparingOrders.length === 0 ? (
-              <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                Nothing being prepared.
-              </p>
-            ) : (
-              preparingOrders.map(renderOrderCard)
-            )}
-          </div>
-        </section>
+          <section>
+            <h2 className="mb-3 font-display text-lg font-bold">
+              PREPARING{" "}
+              <span className="ml-2 text-muted">{preparingOrders.length}</span>
+            </h2>
+            <div className="space-y-3">
+              {preparingOrders.length === 0 ? (
+                <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+                  Nothing being prepared.
+                </p>
+              ) : (
+                <AnimatePresence mode="popLayout">
+                  {preparingOrders.map(renderOrderCard)}
+                </AnimatePresence>
+              )}
+            </div>
+          </section>
 
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold">
-            PACKED / READY{" "}
-            <span className="ml-2 text-muted">{readyOrders.length}</span>
-          </h2>
-          <div className="space-y-3">
-            {readyOrders.length === 0 ? (
-              <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                No orders on shelf.
-              </p>
-            ) : (
-              readyOrders.map(renderOrderCard)
-            )}
-          </div>
-        </section>
+          <section>
+            <h2 className="mb-3 font-display text-lg font-bold">
+              PACKED / READY{" "}
+              <span className="ml-2 text-muted">{readyOrders.length}</span>
+            </h2>
+            <div className="space-y-3">
+              {readyOrders.length === 0 ? (
+                <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+                  No orders on shelf.
+                </p>
+              ) : (
+                <AnimatePresence mode="popLayout">
+                  {readyOrders.map(renderOrderCard)}
+                </AnimatePresence>
+              )}
+            </div>
+          </section>
+        </main>
+      </LayoutGroup>
 
-        <section className="h-fit rounded-xl border border-line bg-surface p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold">STOCK</h2>
-            <Link
-              href="/staff/inventory"
-              className="text-xs font-semibold text-gold underline"
-            >
-              Manage qty ›
-            </Link>
-          </div>
-          <div className="mt-2 divide-y divide-line">
-            {menuItems.map((item) => (
-              <label
-                key={item.id}
-                className="flex min-h-[44px] cursor-pointer items-center justify-between py-2.5 text-sm"
-              >
-                <span className="truncate pr-2">
-                  {item.name}{" "}
-                  <span className="text-xs text-muted">({item.stockQty})</span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={item.inStock}
-                  onChange={(e) => handleStockToggle(item.id, e.target.checked)}
-                  className="h-5 w-5 shrink-0 accent-gold"
+      <Dialog.Root open={uncollectedOpen} onOpenChange={setUncollectedOpen}>
+        <AnimatePresence>
+          {uncollectedOpen && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
                 />
-              </label>
-            ))}
-          </div>
-        </section>
-      </main>
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.div
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.96, y: 12 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.96, y: 12 }
+                    }
+                    transition={{ type: "spring", bounce: 0, duration: 0.28 }}
+                    className="glass-chrome pointer-events-auto flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-[22px] border border-white/15 p-5 shadow-2xl outline-none"
+                  >
+                    <div className="flex items-start justify-between gap-3 border-b border-line/70 pb-3">
+                      <div>
+                        <Dialog.Title className="font-display text-2xl font-bold text-ink">
+                          Uncollected orders ({uncollectedOrders.length})
+                        </Dialog.Title>
+                        <p className="mt-0.5 text-xs text-muted">
+                          Orders whose interval has ended. Mark{" "}
+                          <strong>Handed over</strong> if collected late, or{" "}
+                          <strong>Request refund</strong> for admin approval.
+                        </p>
+                      </div>
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          aria-label="Close"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </Dialog.Close>
+                    </div>
+
+                    <div className="relative mt-4 min-h-0 flex-1 overflow-hidden">
+                      <ScrollFade
+                        progress={uncollectedFade.progress}
+                        surfaceClassName="from-surface"
+                      />
+                      <div
+                        onScroll={uncollectedFade.onScroll}
+                        className="max-h-[60vh] space-y-3 overflow-y-auto pr-1"
+                      >
+                      {uncollectedOrders.length === 0 ? (
+                        <p className="rounded-xl border border-line bg-surface p-6 text-center text-sm text-muted">
+                          No uncollected orders right now.
+                        </p>
+                      ) : (
+                        uncollectedOrders.map((order) => (
+                          <article
+                            key={order.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4"
+                          >
+                            <div className="min-w-[180px] flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="font-display text-2xl font-bold text-gold">
+                                  {order.token}
+                                </span>
+                                <span className="rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-semibold text-ink">
+                                  Screen {order.screenNumber} · Seat{" "}
+                                  {order.seatNumber}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs font-semibold text-ink">
+                                {order.customerName} ·{" "}
+                                {formatRupees(order.totalPaise)}
+                              </p>
+                              <p className="mt-0.5 text-xs text-muted">
+                                {order.items
+                                  .map((i) => `${i.quantity}× ${i.name}`)
+                                  .join(" · ")}
+                              </p>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleStatusChange(order.id, "collected")
+                                }
+                                className="min-h-[42px] rounded-lg bg-ok px-3.5 text-xs font-bold text-bg cursor-pointer"
+                              >
+                                Handed over
+                              </button>
+                              <button
+                                type="button"
+                                disabled={Boolean(order.refundRequested)}
+                                onClick={() => handleRequestRefund(order.id)}
+                                className={[
+                                  "min-h-[42px] rounded-lg border px-3.5 text-xs font-semibold",
+                                  order.refundRequested
+                                    ? "border-gold/40 bg-gold/10 text-gold cursor-default"
+                                    : "border-danger/50 text-danger hover:bg-danger/10 cursor-pointer",
+                                ].join(" ")}
+                              >
+                                {order.refundRequested
+                                  ? "Refund requested ✓"
+                                  : "Request refund"}
+                              </button>
+                            </div>
+                          </article>
+                        ))
+                      )}
+                      </div>
+                    </div>
+                  </motion.div>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
     </div>
   );
 }

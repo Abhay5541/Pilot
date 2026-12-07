@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getOrder } from "@/lib/data";
 import { PayClient } from "./PayClient";
 
@@ -10,6 +11,7 @@ async function PayLoader({
   params: Promise<{ theatre: string; screen: string }>;
   searchParams: Promise<{ orderId?: string }>;
 }) {
+  await connection();
   const { theatre, screen } = await params;
   const { orderId } = await searchParams;
 

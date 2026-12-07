@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getMenu } from "@/lib/data";
 import { getErrorRoute } from "@/lib/types";
 import { CartClient } from "./CartClient";
@@ -9,6 +10,7 @@ async function CartLoader({
 }: {
   params: Promise<{ theatre: string; screen: string }>;
 }) {
+  await connection();
   const { theatre, screen } = await params;
   const screenNumber = Number.parseInt(screen, 10);
 

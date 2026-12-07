@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getOrder } from "@/lib/data";
 import { OrderClient } from "./OrderClient";
 
@@ -8,6 +9,7 @@ async function OrderLoader({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const order = await getOrder(id);
 

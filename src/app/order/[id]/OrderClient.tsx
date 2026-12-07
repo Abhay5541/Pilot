@@ -10,6 +10,7 @@ import {
   StatusTimeline,
   TokenTicket,
 } from "@/components";
+import { ProgressBar } from "@/components/base/progress/progress";
 
 export function OrderClient({ initialOrder }: { initialOrder: Order }) {
   const [order, setOrder] = React.useState<Order>(initialOrder);
@@ -201,6 +202,22 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
             status={order.status}
           />
         </div>
+
+        <ProgressBar
+          label="Preparation progress"
+          size="md"
+          value={
+            order.status === "collected" || order.status === "ready"
+              ? 100
+              : order.status === "packing"
+              ? 80
+              : order.status === "preparing"
+              ? 60
+              : order.status === "accepted"
+              ? 40
+              : 20
+          }
+        />
 
         {isCollected ? (
           <Card className="text-sm text-muted">

@@ -8,7 +8,7 @@ const KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, "⌫", 0, "OK"] as const;
 
 export default function StaffLoginPage() {
   const router = useRouter();
-  const [pin, setPin] = React.useState("123");
+  const [pin, setPin] = React.useState("");
 
   const handleKey = (key: (typeof KEYS)[number]) => {
     if (key === "OK") {

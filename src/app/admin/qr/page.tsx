@@ -1,11 +1,15 @@
 "use client";
 
 import * as React from "react";
+import * as Select from "@radix-ui/react-select";
+import { motion } from "motion/react";
 import QRCode from "qrcode";
 import { AdminShell } from "@/components/AdminShell";
 import { THEATRE_CONFIG } from "@/lib/data";
+import type { ScreenInfo } from "@/lib/types";
 
 export default function AdminQrPage() {
+  const [screens, setScreens] = React.useState<number[]>([1, 2, 3]);
   const [screenNumber, setScreenNumber] = React.useState("2");
   const [headline, setHeadline] = React.useState(
     "Scan. Order. Skip the queue."
@@ -17,6 +21,14 @@ export default function AdminQrPage() {
     if (typeof window !== "undefined") {
       setOrigin(window.location.origin);
     }
+    void (async () => {
+      const res = await fetch("/api/screens", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { screens: ScreenInfo[] };
+        const nums = (data.screens ?? []).map((s) => s.screenNumber);
+        if (nums.length > 0) setScreens(nums);
+      }
+    })();
   }, []);
 
   const targetPath = `/t/${THEATRE_CONFIG.slug}/s/${screenNumber}`;
@@ -55,18 +67,66 @@ export default function AdminQrPage() {
       <h1 className="font-display text-3xl font-bold">QR codes</h1>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className="rounded-xl border border-line bg-surface p-5">
-          <label className="block text-sm">
-            Screen number
-            <select
-              value={screenNumber}
-              onChange={(e) => setScreenNumber(e.target.value)}
-              className="mt-2 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+          <div>
+            <label
+              htmlFor="qr-screen-select"
+              className="block text-sm font-medium text-ink"
             >
-              <option value="1">Screen 1</option>
-              <option value="2">Screen 2</option>
-              <option value="3">Screen 3</option>
-            </select>
-          </label>
+              Screen number
+            </label>
+            <Select.Root value={screenNumber} onValueChange={setScreenNumber}>
+              <Select.Trigger
+                id="qr-screen-select"
+                aria-label="Screen number"
+                className="mt-2 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
+              >
+                <Select.Value />
+                <Select.Icon className="text-muted">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m6 9 6 6 6-6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </Select.Icon>
+              </Select.Trigger>
+
+              <Select.Portal>
+                <Select.Content position="popper" sideOffset={6} asChild>
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
+                  >
+                    <Select.Viewport className="space-y-1">
+                      {screens.map((num) => (
+                        <Select.Item
+                          key={num}
+                          value={String(num)}
+                          className="flex min-h-[42px] cursor-pointer items-center justify-between rounded-[8px] px-3 text-sm font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
+                        >
+                          <Select.ItemText>Screen {num}</Select.ItemText>
+                          <Select.ItemIndicator className="text-gold">
+                            ✓
+                          </Select.ItemIndicator>
+                        </Select.Item>
+                      ))}
+                    </Select.Viewport>
+                  </motion.div>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
+          </div>
           <label className="mt-4 block text-sm">
             Poster headline
             <input
