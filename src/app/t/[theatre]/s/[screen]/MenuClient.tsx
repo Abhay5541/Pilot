@@ -110,6 +110,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [activeTab, setActiveTab] = React.useState<
     "popular" | MenuCategory | "all"
   >("popular");
+  const [tabDirection, setTabDirection] = React.useState<1 | -1>(1);
   const [dietFilter, setDietFilter] = React.useState<"all" | "veg" | "non_veg">(
     "all"
   );
@@ -555,7 +556,12 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => setActiveTab(cat)}
+                  onClick={() => {
+                    const prevIdx = ORDERED_CATEGORIES.indexOf(activeTab);
+                    const nextIdx = ORDERED_CATEGORIES.indexOf(cat);
+                    setTabDirection(nextIdx >= prevIdx ? 1 : -1);
+                    setActiveTab(cat);
+                  }}
                   className={[
                     "relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold cursor-pointer transition-colors",
                     active ? "text-bg" : "text-muted hover:text-ink",
@@ -639,10 +645,32 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
           </div>
         </div>
 
-        <section
-          onMouseLeave={() => setHoveredItemId(null)}
-          className="grid grid-cols-2 gap-3 px-4 pt-4 sm:grid-cols-4"
-        >
+        <AnimatePresence mode="wait" initial={false} custom={tabDirection}>
+          <motion.section
+            key={activeTab}
+            custom={tabDirection}
+            variants={{
+              enter: (dir: number) =>
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: dir * 18 },
+              center: { opacity: 1, x: 0 },
+              exit: (dir: number) =>
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, x: dir * -18 },
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.01 }
+                : { type: "spring", bounce: 0, duration: 0.24 }
+            }
+            onMouseLeave={() => setHoveredItemId(null)}
+            className="grid grid-cols-2 gap-3 px-4 pt-4 sm:grid-cols-4"
+          >
           {filteredItems.length === 0 ? (
             <div className="col-span-full flex flex-col items-center justify-center rounded-[18px] border border-line bg-surface px-4 py-8 text-center">
               <p className="text-sm font-semibold text-ink">
@@ -779,7 +807,8 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               );
             })
           )}
-        </section>
+          </motion.section>
+        </AnimatePresence>
       </motion.main>
 
       {/* Spring-up sticky cart bar */}

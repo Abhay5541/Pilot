@@ -2,7 +2,7 @@
 
 import { useTemplateCopy } from "@/components/foundations/template-copy/template-copy";
 
-import { useId, useState, type ComponentType, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType, type PointerEvent } from "react";
 import {
   RiArrowDownCircleFill,
   RiArrowUpCircleFill,
@@ -237,6 +237,61 @@ function StatHint({ label, hint }: { label: string; hint: string }) {
   ));
 }
 
+function AnimatedStatValue({ value }: { value: string }) {
+  const match = /^(₹?)([\d,]+)$/.exec(value.trim());
+  const targetNum = match ? Number.parseInt(match[2].replace(/,/g, ""), 10) : null;
+  const prefix = match?.[1] ?? "";
+
+  const [displayNum, setDisplayNum] = useState<number | null>(targetNum);
+  const prevNumRef = useRef<number | null>(targetNum);
+
+  useEffect(() => {
+    if (targetNum === null) {
+      prevNumRef.current = null;
+      setDisplayNum(null);
+      return;
+    }
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = prevNumRef.current ?? targetNum;
+    prevNumRef.current = targetNum;
+
+    if (reduced || from === targetNum) {
+      setDisplayNum(targetNum);
+      return;
+    }
+
+    let raf = 0;
+    const duration = 320;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplayNum(Math.round(from + (targetNum - from) * eased));
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [targetNum]);
+
+  if (targetNum === null || displayNum === null) {
+    return <>{value}</>;
+  }
+  const formatted =
+    prefix === "₹"
+      ? displayNum.toLocaleString("en-IN")
+      : displayNum.toLocaleString("en-US");
+  return (
+    <span className="tabular-nums">
+      {prefix}
+      {formatted}
+    </span>
+  );
+}
+
 function PlainStatCard({ stat }: { stat: Stat }) {
   const localize = useTemplateCopy();
   return localize((
@@ -247,7 +302,9 @@ function PlainStatCard({ stat }: { stat: Stat }) {
       <div className="flex w-full flex-col gap-0.5">
         <p className="w-full text-body-medium text-text-secondary">{stat.label}</p>
         <div className="flex w-full flex-wrap items-center gap-2">
-          <p className="text-title-1-medium whitespace-nowrap text-text-primary">{stat.value}</p>
+          <p className="text-title-1-medium whitespace-nowrap text-text-primary">
+            <AnimatedStatValue value={stat.value} />
+          </p>
           <Chip variant="bold" color={stat.deltaColor}>
             {stat.delta}
           </Chip>

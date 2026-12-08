@@ -91,6 +91,7 @@ const KITCHEN_STAGES = [
 export function HowItWorksShowcase() {
   const prefersReducedMotion = useReducedMotion();
   const [activeStep, setActiveStep] = React.useState<StepId>(0);
+  const [direction, setDirection] = React.useState<1 | -1>(1);
   const [selectedScreen, setSelectedScreen] = React.useState<number>(2);
   const [checkedIn, setCheckedIn] = React.useState(false);
   const [demoPaid, setDemoPaid] = React.useState(false);
@@ -105,6 +106,7 @@ export function HowItWorksShowcase() {
   React.useEffect(() => {
     if (paused || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
+      setDirection(1);
       setActiveStep((prev) => (((prev + 1) % 3) as StepId));
     }, 5200);
     return () => window.clearInterval(timer);
@@ -121,6 +123,7 @@ export function HowItWorksShowcase() {
 
   const selectStep = (step: StepId) => {
     setPaused(true);
+    setDirection(step >= activeStep ? 1 : -1);
     setActiveStep(step);
   };
 
@@ -213,13 +216,21 @@ export function HowItWorksShowcase() {
           aria-labelledby={`how-step-tab-${activeStep}`}
           className="glass-chrome relative flex min-h-[320px] flex-col justify-between overflow-hidden rounded-[22px] border border-white/10 p-6"
         >
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
             {activeStep === 0 && (
               <motion.div
                 key="step-0"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
+                custom={direction}
+                variants={{
+                  enter: (dir: number) =>
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: dir * 24 },
+                  center: { opacity: 1, x: 0 },
+                  exit: (dir: number) =>
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: dir * -24 },
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 transition={spring}
                 className="flex flex-1 flex-col justify-center"
               >
@@ -327,9 +338,17 @@ export function HowItWorksShowcase() {
             {activeStep === 1 && (
               <motion.div
                 key="step-1"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
+                custom={direction}
+                variants={{
+                  enter: (dir: number) =>
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: dir * 24 },
+                  center: { opacity: 1, x: 0 },
+                  exit: (dir: number) =>
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: dir * -24 },
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 transition={spring}
                 className="flex flex-1 flex-col justify-center"
               >
@@ -470,9 +489,17 @@ export function HowItWorksShowcase() {
             {activeStep === 2 && (
               <motion.div
                 key="step-2"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
+                custom={direction}
+                variants={{
+                  enter: (dir: number) =>
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: dir * 24 },
+                  center: { opacity: 1, x: 0 },
+                  exit: (dir: number) =>
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: dir * -24 },
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 transition={spring}
                 className="flex flex-1 flex-col justify-center"
               >

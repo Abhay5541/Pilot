@@ -259,15 +259,17 @@ export default function AdminReportsPage() {
           ) : (
             <div className="mt-3 divide-y divide-line/70">
               {topItems.map(([name, count]) => (
-                <div
+                <motion.div
                   key={name}
+                  layout
+                  transition={{ type: "spring", bounce: 0, duration: 0.3 }}
                   className="flex items-center justify-between py-3 text-sm"
                 >
                   <span className="font-medium text-ink">{name}</span>
-                  <span className="rounded-full bg-surface-elevated px-3 py-0.5 text-xs font-semibold text-gold">
+                  <span className="rounded-full bg-surface-elevated px-3 py-0.5 text-xs font-semibold tabular-nums text-gold">
                     {count * series.multiplier} sold
                   </span>
-                </div>
+                </motion.div>
               ))}
             </div>
           )}

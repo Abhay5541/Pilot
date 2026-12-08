@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import * as Select from "@radix-ui/react-select";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import QRCode from "qrcode";
 import { AdminShell } from "@/components/AdminShell";
 import { THEATRE_CONFIG } from "@/lib/data";
@@ -16,6 +17,7 @@ export default function AdminQrPage() {
   );
   const [svgMarkup, setSvgMarkup] = React.useState("");
   const [origin, setOrigin] = React.useState("https://theatresnacks.app");
+  const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
@@ -60,6 +62,16 @@ export default function AdminQrPage() {
     a.download = `screen-${screenNumber}-qr.svg`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard errors
+    }
   };
 
   return (
@@ -156,18 +168,51 @@ export default function AdminQrPage() {
           <p className="mt-3 text-sm font-medium text-muted">
             Collect at the QR pickup counter
           </p>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
               onClick={downloadSvg}
-              className="min-h-[44px] rounded-lg bg-gold px-4 py-2 text-sm font-bold text-bg cursor-pointer"
+              className="min-h-[44px] rounded-lg bg-gold px-4 py-2 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
             >
               Download SVG
             </button>
             <button
               type="button"
+              onClick={copyLink}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {copied ? (
+                  <motion.span
+                    key="copied"
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.7, opacity: 0 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+                    className="inline-flex items-center gap-1.5 text-ok"
+                  >
+                    <RiCheckLine className="size-4" aria-hidden="true" />
+                    Copied
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="copy"
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.7, opacity: 0 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <RiFileCopyLine className="size-4" aria-hidden="true" />
+                    Copy link
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
-              className="min-h-[44px] rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink cursor-pointer"
+              className="min-h-[44px] rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
             >
               Print / PDF
             </button>

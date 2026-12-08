@@ -305,7 +305,7 @@ export default function StaffInventoryPage() {
                           type="button"
                           aria-label={`Decrease ${item.name} stock`}
                           onClick={() => updateQty(item.id, item.stockQty - 1)}
-                          className="h-11 w-11 rounded-full border border-line bg-bg text-xl font-semibold text-ink cursor-pointer"
+                          className="h-11 w-11 rounded-full border border-line bg-bg text-xl font-semibold text-ink transition-transform active:scale-[0.94] cursor-pointer"
                         >
                           −
                         </button>
@@ -319,7 +319,7 @@ export default function StaffInventoryPage() {
                           type="button"
                           aria-label={`Increase ${item.name} stock`}
                           onClick={() => updateQty(item.id, item.stockQty + 1)}
-                          className="h-11 w-11 rounded-full bg-gold text-xl font-bold text-bg cursor-pointer"
+                          className="h-11 w-11 rounded-full bg-gold text-xl font-bold text-bg transition-transform active:scale-[0.94] cursor-pointer"
                         >
                           +
                         </button>
