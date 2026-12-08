@@ -18,23 +18,17 @@ export default function OrderingClosedPage() {
             Online interval orders have wrapped up for this screen. You can
             still pick up snacks directly at the lobby counter.
           </p>
+
+          <div className="mt-6">
+            <Link
+              href="/find"
+              className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
+            >
+              Find my existing order
+            </Link>
+          </div>
         </Card>
       </main>
-
-      <div className="space-y-2.5 border-t border-line/70 bg-surface/90 px-5 pb-7 pt-4 backdrop-blur-md">
-        <Link
-          href={`/t/${THEATRE_CONFIG.slug}/s/2`}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
-        >
-          Switch to an open screen
-        </Link>
-        <Link
-          href="/find"
-          className="flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-line font-semibold text-ink"
-        >
-          Find my existing order
-        </Link>
-      </div>
     </div>
   );
 }
