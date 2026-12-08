@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { MotionConfig } from "motion/react";
+import type { ScreenInfo } from "@/lib/types";
 
 export interface CustomerDetails {
   name: string;
@@ -14,6 +15,8 @@ interface CartState {
   items: Record<string, number>;
   idempotencyKey: string;
   customerDetails: CustomerDetails;
+  showKey?: string;
+  expiresAtMs?: number;
 }
 
 interface CartContextValue {
@@ -22,6 +25,7 @@ interface CartContextValue {
   customerDetails: CustomerDetails;
   totalCount: number;
   setCustomerDetails: (details: Partial<CustomerDetails>) => void;
+  syncShowSession: (screen: ScreenInfo) => void;
   setQty: (itemId: string, qty: number) => void;
   increment: (itemId: string) => void;
   decrement: (itemId: string) => void;
@@ -37,6 +41,21 @@ const DEFAULT_CUSTOMER: CustomerDetails = {
   seatNumber: "",
   confirmed: false,
 };
+
+function buildShowSession(screen: ScreenInfo): {
+  showKey: string;
+  expiresAtMs: number;
+} {
+  const now = new Date();
+  const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const showKey = `${ymd}::${screen.theatreSlug}::s${screen.screenNumber}::${screen.showTime}::${screen.movieName}`;
+  const remainingMinutes =
+    screen.intervalInMinutes > 0 ? screen.intervalInMinutes + 120 : 240;
+  return {
+    showKey,
+    expiresAtMs: now.getTime() + remainingMinutes * 60_000,
+  };
+}
 
 function makeIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -60,7 +79,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<CartState>;
-        if (parsed && typeof parsed.items === "object" && parsed.items) {
+        const isExpired =
+          typeof parsed?.expiresAtMs === "number" &&
+          Date.now() > parsed.expiresAtMs;
+        if (!isExpired && parsed && typeof parsed.items === "object" && parsed.items) {
           setState({
             items: parsed.items,
             idempotencyKey:
@@ -72,9 +94,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               ...DEFAULT_CUSTOMER,
               ...(parsed.customerDetails ?? {}),
             },
+            showKey: typeof parsed.showKey === "string" ? parsed.showKey : undefined,
+            expiresAtMs:
+              typeof parsed.expiresAtMs === "number"
+                ? parsed.expiresAtMs
+                : undefined,
           });
           setHydrated(true);
           return;
+        }
+        if (isExpired) {
+          window.localStorage.removeItem(STORAGE_KEY);
         }
       }
     } catch {
@@ -104,6 +134,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }));
     },
     []
+  );
+
+  const syncShowSession = React.useCallback(
+    (screen: ScreenInfo) => {
+      if (!hydrated) return;
+      const { showKey, expiresAtMs } = buildShowSession(screen);
+      setState((prev) => {
+        const isExpired =
+          typeof prev.expiresAtMs === "number" && Date.now() > prev.expiresAtMs;
+        const isDifferentShow = Boolean(prev.showKey && prev.showKey !== showKey);
+        if (isExpired || isDifferentShow) {
+          return {
+            items: {},
+            idempotencyKey: makeIdempotencyKey(),
+            customerDetails: DEFAULT_CUSTOMER,
+            showKey,
+            expiresAtMs,
+          };
+        }
+        if (prev.showKey === showKey) {
+          return prev;
+        }
+        return {
+          ...prev,
+          showKey,
+          expiresAtMs,
+        };
+      });
+    },
+    [hydrated]
   );
 
   const setQty = React.useCallback((itemId: string, qty: number) => {
@@ -151,6 +211,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = React.useCallback(() => {
     setState((prev) => ({
+      ...prev,
       items: {},
       idempotencyKey: makeIdempotencyKey(),
       customerDetails: prev.customerDetails,
@@ -169,6 +230,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       customerDetails: state.customerDetails,
       totalCount,
       setCustomerDetails,
+      syncShowSession,
       setQty,
       increment,
       decrement,
@@ -179,6 +241,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       state,
       totalCount,
       setCustomerDetails,
+      syncShowSession,
       setQty,
       increment,
       decrement,

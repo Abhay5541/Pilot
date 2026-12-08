@@ -20,6 +20,9 @@ const AddItemSchema = z.object({
   pricePaise: z.number().int().min(100),
   stockQty: z.number().int().min(0),
   description: z.string().trim().optional(),
+  isFeatured: z.boolean().optional(),
+  savingsPaise: z.number().int().min(0).optional(),
+  isVeg: z.boolean().optional(),
 });
 
 const EditItemSchema = z.object({
@@ -28,6 +31,9 @@ const EditItemSchema = z.object({
   category: z.enum(MENU_CATEGORIES).optional(),
   pricePaise: z.number().int().min(100).optional(),
   stockQty: z.number().int().min(0).optional(),
+  description: z.string().trim().optional(),
+  isFeatured: z.boolean().optional(),
+  savingsPaise: z.number().int().min(0).optional(),
 });
 
 export async function GET() {

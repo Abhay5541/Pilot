@@ -85,12 +85,14 @@ function PaymentPendingContent() {
                   {formatRupees(order.totalPaise)}
                 </span>
               </div>
-              <div className="flex justify-between py-1">
-                <span>Reference</span>
-                <span className="text-ink">{order.id}</span>
-              </div>
             </div>
           )}
+
+          <div className="mt-5">
+            <Button fullWidth disabled={checking} onClick={checkStatus}>
+              {checking ? "Checking status..." : "Check status now"}
+            </Button>
+          </div>
 
           <p className="mt-4 text-xs text-muted">
             Paid already?{" "}
@@ -100,12 +102,6 @@ function PaymentPendingContent() {
           </p>
         </Card>
       </main>
-
-      <div className="border-t border-line/70 bg-surface/90 px-5 pb-7 pt-4 backdrop-blur-md">
-        <Button fullWidth disabled={checking} onClick={checkStatus}>
-          {checking ? "Checking status..." : "Check status now"}
-        </Button>
-      </div>
     </div>
   );
 }

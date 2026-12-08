@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   formatRupees,
   getErrorRoute,
@@ -23,12 +23,15 @@ import { RollingRupees } from "@/components/RollingRupees";
 
 export function CartClient({ menu }: { menu: MenuResponse }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const prefersReducedMotion = useReducedMotion();
   const { screen, items: menuItems } = menu;
   const {
     items: cart,
     idempotencyKey,
     customerDetails,
     setCustomerDetails,
+    syncShowSession,
     increment,
     decrement,
     removeItem,
@@ -50,8 +53,25 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     name: string;
     qty: number;
   } | null>(null);
+  const [undoRemainingMs, setUndoRemainingMs] = React.useState(5000);
+  const [undoPaused, setUndoPaused] = React.useState(false);
 
-  const undoTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => {
+    setSubmitting(false);
+    setErrorMessage(null);
+    setSoldOutIds([]);
+    const onPageShow = () => {
+      setSubmitting(false);
+      setErrorMessage(null);
+      setSoldOutIds([]);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [pathname]);
+
+  React.useEffect(() => {
+    syncShowSession(screen);
+  }, [syncShowSession, screen]);
 
   React.useEffect(() => {
     if (customerDetails.name) setCustomerName(customerDetails.name);
@@ -78,12 +98,31 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
 
   const menuHref = `/t/${screen.theatreSlug}/s/${screen.screenNumber}`;
 
+  React.useEffect(() => {
+    if (!undoItem || undoPaused) return;
+    let lastTick = performance.now();
+    const interval = window.setInterval(() => {
+      const now = performance.now();
+      const delta = now - lastTick;
+      lastTick = now;
+      setUndoRemainingMs((prev) => {
+        const next = prev - delta;
+        if (next <= 0) {
+          setUndoItem(null);
+          return 0;
+        }
+        return next;
+      });
+    }, 50);
+    return () => window.clearInterval(interval);
+  }, [undoItem, undoPaused]);
+
   const handleDecrement = (itemId: string, itemName: string) => {
     const currentQty = cart[itemId] ?? 0;
     if (currentQty === 1) {
+      setUndoPaused(false);
+      setUndoRemainingMs(5000);
       setUndoItem({ id: itemId, name: itemName, qty: 1 });
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = setTimeout(() => setUndoItem(null), 5000);
     }
     decrement(itemId);
   };
@@ -92,7 +131,8 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     if (!undoItem) return;
     setQty(undoItem.id, undoItem.qty);
     setUndoItem(null);
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoPaused(false);
+    setUndoRemainingMs(5000);
   };
 
   const handleCheckout = async () => {
@@ -201,20 +241,57 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
         <AnimatePresence>
           {undoItem && (
             <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
+              key={undoItem.id}
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
               transition={{ type: "spring", bounce: 0, duration: 0.25 }}
-              className="mb-3 flex items-center justify-between rounded-[14px] border border-line bg-surface-elevated px-4 py-2.5 text-sm"
+              onMouseEnter={() => setUndoPaused(true)}
+              onMouseLeave={() => setUndoPaused(false)}
+              onFocusCapture={() => setUndoPaused(true)}
+              onBlurCapture={() => setUndoPaused(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setUndoItem(null);
+                  setUndoPaused(false);
+                }
+              }}
+              className="relative mb-3 overflow-hidden rounded-[14px] border border-line bg-surface-elevated px-4 py-2.5 text-sm shadow-lg"
             >
-              <span>Removed {undoItem.name}</span>
-              <button
-                type="button"
-                onClick={handleUndo}
-                className="min-h-[36px] px-2 font-bold text-gold cursor-pointer"
+              <div className="flex items-center justify-between gap-3">
+                <span className="truncate text-ink">
+                  Removed <span className="font-semibold">{undoItem.name}</span>
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex min-w-[26px] items-center justify-center rounded-full bg-bg/80 px-2 py-0.5 text-xs font-bold tabular-nums text-muted"
+                  >
+                    {Math.max(1, Math.ceil(undoRemainingMs / 1000))}s
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleUndo}
+                    className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 font-bold text-gold transition-transform active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    Undo
+                  </button>
+                </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-white/10"
               >
-                Undo
-              </button>
+                <div
+                  className="h-full w-full origin-left bg-gold transition-transform duration-75 ease-linear"
+                  style={{
+                    transform: `scaleX(${Math.max(0, Math.min(1, undoRemainingMs / 5000))})`,
+                  }}
+                />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -298,9 +375,13 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                             size="compact"
                             onClick={() => {
                               removeItem(item.id);
-                              setSoldOutIds((prev) =>
-                                prev.filter((id) => id !== item.id)
-                              );
+                              setSoldOutIds((prev) => {
+                                const next = prev.filter((id) => id !== item.id);
+                                if (next.length === 0) {
+                                  setErrorMessage(null);
+                                }
+                                return next;
+                              });
                             }}
                           >
                             Remove

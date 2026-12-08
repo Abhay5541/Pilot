@@ -69,36 +69,6 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
     };
   }, [order.id, order.status]);
 
-  // Simulate kitchen progression (paid -> accepted -> preparing -> ready) for demo
-  React.useEffect(() => {
-    const nextMap: Partial<Record<Order["status"], Order["status"]>> = {
-      paid: "accepted",
-      accepted: "preparing",
-      preparing: "ready",
-      packing: "ready",
-    };
-    const nextStatus = nextMap[order.status];
-    if (!nextStatus) return;
-
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: nextStatus }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as { order?: Order };
-          if (data.order) setOrder(data.order);
-        }
-      } catch {
-        // Ignore simulation errors
-      }
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [order.id, order.status]);
-
   if (order.status === "refunded") {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">

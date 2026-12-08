@@ -1,26 +1,9 @@
 import Link from "next/link";
 import { Header, TokenTicket } from "@/components";
+import { HowItWorksShowcase } from "@/components/HowItWorksShowcase";
 import { SpotlightShader } from "@/components/SpotlightShader";
 import { LenisScroll } from "@/components/LenisScroll";
 import { THEATRE_CONFIG } from "@/lib/data";
-
-const HOW_IT_WORKS = [
-  {
-    step: "01",
-    title: "Scan your seat QR",
-    copy: "Point your phone camera at the QR behind your seat. Your screen is pre-selected — just enter your seat number.",
-  },
-  {
-    step: "02",
-    title: "Order & pay with UPI",
-    copy: "Pick popcorn, drinks, or combos in seconds and pay with Google Pay, PhonePe, or Paytm.",
-  },
-  {
-    step: "03",
-    title: "Collect with your token",
-    copy: "Watch live kitchen status from your seat and pick up your packed bag when your token turns green.",
-  },
-] as const;
 
 export default function HomePage() {
   return (
@@ -74,61 +57,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mt-14">
-          <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">
-            HOW IT WORKS
-          </h3>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            {HOW_IT_WORKS.map((item) => (
-              <div
-                key={item.step}
-                className="glass-chrome group relative overflow-hidden rounded-[18px] border border-white/10 p-5 transition-colors hover:border-gold/50"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                />
-                <span className="font-display text-sm font-bold text-gold">
-                  {item.step}
-                </span>
-                <h4 className="mt-2 font-display text-xl font-bold text-ink">
-                  {item.title}
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                  {item.copy}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="glass-chrome mt-10 rounded-[20px] border border-white/10 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h3 className="font-display text-2xl font-bold tracking-[-0.015em]">
-                FOR CINEMA OPERATIONS
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                Real-time Kitchen Display Board, live stock control, and
-                per-screen QR poster generator.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <Link
-                href="/staff/login"
-                className="inline-flex min-h-[44px] items-center rounded-[12px] border border-line bg-surface-elevated px-4 text-sm font-semibold text-ink hover:border-gold/60"
-              >
-                Kitchen login
-              </Link>
-              <Link
-                href="/admin/login"
-                className="inline-flex min-h-[44px] items-center rounded-[12px] border border-line bg-surface-elevated px-4 text-sm font-semibold text-ink hover:border-gold/60"
-              >
-                Manager login
-              </Link>
-            </div>
-          </div>
-        </section>
+        <HowItWorksShowcase />
       </main>
 
       <footer className="w-full px-4 pb-4">

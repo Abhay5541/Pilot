@@ -143,6 +143,7 @@ const INITIAL_MENU_ITEMS: MenuItem[] = [
     icon: "caramel_popcorn",
     stockQty: 16,
     inStock: true,
+    isFeatured: true,
   },
   {
     id: "pop-cheese-md",
@@ -216,6 +217,7 @@ const INITIAL_MENU_ITEMS: MenuItem[] = [
     stockQty: 12,
     inStock: true,
     isVeg: false,
+    isFeatured: true,
   },
   {
     id: "cmb-pop-cola",
@@ -449,6 +451,37 @@ export async function getMenu(
 
   const items = MENU_ITEMS.map((item) => ({ ...item }));
   const featuredCombo = items.find((i) => i.isCombo && i.inStock) ?? null;
+
+  // Automatically compute top 5 most-sold in-stock items from recent/valid orders
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const validOrders = ORDERS.filter(
+    (o) =>
+      o.status !== "refunded" &&
+      o.status !== "cancelled" &&
+      o.status !== "pending_payment"
+  );
+  const recentOrders = validOrders.filter((o) => {
+    const t = Date.parse(o.createdAt);
+    return Number.isFinite(t) && t >= sevenDaysAgo;
+  });
+  const sourceOrders = recentOrders.length > 0 ? recentOrders : validOrders;
+
+  const soldCounts = new Map<string, number>();
+  for (const order of sourceOrders) {
+    for (const line of order.items) {
+      soldCounts.set(
+        line.itemId,
+        (soldCounts.get(line.itemId) ?? 0) + line.quantity
+      );
+    }
+  }
+
+  const inStockItems = items.filter((item) => item.inStock);
+  const topPickIds = [...inStockItems]
+    .sort((a, b) => (soldCounts.get(b.id) ?? 0) - (soldCounts.get(a.id) ?? 0))
+    .slice(0, 5)
+    .map((item) => item.id);
+
   const availableScreens = SCREENS.map(resolveScreenState)
     .filter((s) => s.orderingOpen)
     .map((s) => s.screenNumber);
@@ -460,6 +493,7 @@ export async function getMenu(
       availableScreens,
       items,
       featuredCombo,
+      topPickIds,
     },
   };
 }
@@ -688,6 +722,9 @@ export async function addMenuItem(input: {
   pricePaise: number;
   stockQty: number;
   description?: string;
+  isFeatured?: boolean;
+  savingsPaise?: number;
+  isVeg?: boolean;
 }): Promise<MenuItem> {
   const iconMap: Record<MenuCategory, MenuItem["icon"]> = {
     popcorn: "popcorn",
@@ -704,6 +741,10 @@ export async function addMenuItem(input: {
     icon: iconMap[input.category],
     stockQty: Math.max(0, input.stockQty),
     inStock: input.stockQty > 0,
+    isVeg: input.isVeg ?? true,
+    isCombo: input.category === "combos",
+    isFeatured: input.isFeatured ?? input.category === "combos",
+    savingsPaise: input.savingsPaise,
   };
   MENU_ITEMS.push(newItem);
   return { ...newItem };
@@ -711,20 +752,43 @@ export async function addMenuItem(input: {
 
 export async function updateMenuItem(
   itemId: string,
-  patch: Partial<Pick<MenuItem, "name" | "category" | "pricePaise" | "stockQty">>
+  patch: Partial<
+    Pick<
+      MenuItem,
+      | "name"
+      | "category"
+      | "pricePaise"
+      | "stockQty"
+      | "description"
+      | "isFeatured"
+      | "savingsPaise"
+    >
+  >
 ): Promise<MenuItem | null> {
   const item = MENU_ITEMS.find((m) => m.id === itemId);
   if (!item) return null;
   if (typeof patch.name === "string" && patch.name.trim()) {
     item.name = patch.name.trim();
   }
-  if (patch.category) item.category = patch.category;
+  if (patch.category) {
+    item.category = patch.category;
+    item.isCombo = patch.category === "combos";
+  }
   if (typeof patch.pricePaise === "number" && patch.pricePaise >= 100) {
     item.pricePaise = patch.pricePaise;
   }
   if (typeof patch.stockQty === "number") {
     item.stockQty = Math.max(0, patch.stockQty);
     item.inStock = item.stockQty > 0;
+  }
+  if (typeof patch.description === "string") {
+    item.description = patch.description.trim() || undefined;
+  }
+  if (typeof patch.isFeatured === "boolean") {
+    item.isFeatured = patch.isFeatured;
+  }
+  if (typeof patch.savingsPaise === "number") {
+    item.savingsPaise = patch.savingsPaise > 0 ? patch.savingsPaise : undefined;
   }
   return { ...item };
 }

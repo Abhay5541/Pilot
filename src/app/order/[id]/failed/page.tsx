@@ -32,45 +32,37 @@ async function FailedLoader({
       />
 
       <main className="flex flex-1 flex-col justify-center px-5 py-6">
-        <Card className="border-danger/50 p-6 text-center">
+        <Card className="border-line p-6 text-center">
           <AnimatedStateIcon kind="error" />
           <h1 className="font-display mt-5 text-3xl font-bold tracking-wide">
             PAYMENT DID NOT GO THROUGH
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Your cart is still saved. If money was deducted, your bank refunds
-            it automatically in 3–5 working days.
+            Your cart is still saved. You can retry with any UPI app right away.
           </p>
 
-          <div className="mt-5 border-t border-line/70 pt-4 text-left text-sm text-muted">
-            {order.items.map((item) => (
-              <div key={item.itemId} className="flex justify-between py-1">
-                <span>
-                  {item.quantity} × {item.name}
-                </span>
-                <span className="text-ink">
-                  {formatRupees(item.lineTotalPaise)}
-                </span>
-              </div>
-            ))}
+          <div className="mt-4 rounded-xl border border-line/70 bg-bg/60 px-4 py-3 text-xs leading-relaxed text-muted">
+            <span className="font-semibold text-ink">Your money is safe:</span>{" "}
+            If any amount was debited, your bank auto-refunds it within 3–5
+            working days.
+          </div>
+
+          <div className="mt-6 space-y-3">
+            <Link
+              href={payHref}
+              className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
+            >
+              Retry UPI payment · {formatRupees(order.totalPaise)}
+            </Link>
+            <Link
+              href={cartHref}
+              className="inline-flex min-h-[44px] items-center justify-center px-4 text-sm font-semibold text-muted underline underline-offset-4 transition-colors hover:text-ink"
+            >
+              Edit cart
+            </Link>
           </div>
         </Card>
       </main>
-
-      <div className="space-y-2.5 border-t border-line/70 bg-surface/90 px-5 pb-7 pt-4 backdrop-blur-md">
-        <Link
-          href={payHref}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)]"
-        >
-          Retry UPI payment
-        </Link>
-        <Link
-          href={cartHref}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-line font-semibold text-ink"
-        >
-          Edit cart
-        </Link>
-      </div>
     </div>
   );
 }

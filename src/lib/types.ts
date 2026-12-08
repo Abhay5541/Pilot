@@ -121,6 +121,7 @@ export interface MenuItem {
   inStock: boolean;
   isVeg?: boolean;
   isCombo?: boolean;
+  isFeatured?: boolean;
   savingsPaise?: number;
 }
 
@@ -129,6 +130,7 @@ export interface MenuResponse {
   availableScreens: number[];
   items: MenuItem[];
   featuredCombo: MenuItem | null;
+  topPickIds: string[];
 }
 
 export interface OrderLineItem {

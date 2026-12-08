@@ -20,14 +20,28 @@ float hash(vec2 p) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / u_res.xy;
-  vec2 center = vec2(0.72 + sin(u_time * 0.25) * 0.06, 0.72 + cos(u_time * 0.2) * 0.05);
-  float d = distance(uv * vec2(u_res.x / u_res.y, 1.0), center * vec2(u_res.x / u_res.y, 1.0));
-  float glow = exp(-d * 3.0) * 0.24;
-  float grain = (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.025;
+  float aspect = u_res.x / max(u_res.y, 1.0);
+  vec2 p = uv * vec2(aspect, 1.0);
 
-  vec3 base = vec3(0.02, 0.024, 0.024);
-  vec3 lime = vec3(0.784, 1.0, 0.0);
-  vec3 col = base + lime * glow + grain;
+  // Broad upper-center velvet burgundy atmospheric wash
+  vec2 midCenter = vec2(0.5 + sin(u_time * 0.14) * 0.04, 0.82) * vec2(aspect, 1.0);
+  float midDist = distance(p, midCenter);
+  float midGlow = exp(-midDist * 1.65) * 0.48;
+
+  // Focused cinema-gold projector spotlight
+  vec2 spotCenter = vec2(0.68 + sin(u_time * 0.22) * 0.05, 0.76 + cos(u_time * 0.18) * 0.04) * vec2(aspect, 1.0);
+  float spotDist = distance(p, spotCenter);
+  float spotGlow = exp(-spotDist * 3.1) * 0.22;
+
+  // Subtle film grain + faint projector dust specks
+  float grain = (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) * 0.02;
+  float speck = step(0.9985, hash(floor(gl_FragCoord.xy * 0.5))) * 0.045 * smoothstep(0.2, 0.9, uv.y);
+
+  vec3 obsidian = vec3(0.02, 0.02, 0.028);
+  vec3 burgundy = vec3(0.26, 0.055, 0.10);
+  vec3 gold = vec3(0.96, 0.72, 0.22);
+
+  vec3 col = obsidian + burgundy * midGlow + gold * spotGlow + speck + grain;
   gl_FragColor = vec4(col, 1.0);
 }
 `;

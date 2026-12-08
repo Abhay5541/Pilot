@@ -10,6 +10,7 @@ import {
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
 import { FoodArt } from "@/components/FoodArt";
+import { Switch } from "@/components/base/switch/switch";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
   popcorn: "Popcorn",
@@ -23,6 +24,13 @@ export default function StaffInventoryPage() {
   const [activeCategory, setActiveCategory] = React.useState<
     "all" | MenuCategory
   >("all");
+  const [showAdd, setShowAdd] = React.useState(false);
+  const [newName, setNewName] = React.useState("");
+  const [newCategory, setNewCategory] = React.useState<MenuCategory>("combos");
+  const [newPrice, setNewPrice] = React.useState("250");
+  const [newStock, setNewStock] = React.useState("15");
+  const [newDescription, setNewDescription] = React.useState("");
+  const [newFeatured, setNewFeatured] = React.useState(true);
 
   const load = React.useCallback(async () => {
     const res = await fetch("/api/menu/stock", { cache: "no-store" });
@@ -56,6 +64,43 @@ export default function StaffInventoryPage() {
     });
   };
 
+  const toggleFeatured = async (itemId: string, nextFeatured: boolean) => {
+    setItems((curr) =>
+      curr.map((m) =>
+        m.id === itemId ? { ...m, isFeatured: nextFeatured } : m
+      )
+    );
+    await fetch("/api/menu/stock", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemId, isFeatured: nextFeatured }),
+    });
+  };
+
+  const handleAddItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    const res = await fetch("/api/menu/stock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newName.trim(),
+        category: newCategory,
+        pricePaise: Math.round(Number.parseFloat(newPrice || "0") * 100),
+        stockQty: Number.parseInt(newStock || "0", 10),
+        description: newDescription.trim() || undefined,
+        isFeatured: newFeatured || newCategory === "combos",
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { item: MenuItem };
+      setItems((curr) => [...curr, data.item]);
+      setNewName("");
+      setNewDescription("");
+      setShowAdd(false);
+    }
+  };
+
   return (
     <div className="min-h-dvh bg-bg text-ink">
       <StaffHeader active="inventory" right="Kitchen inventory" />
@@ -65,7 +110,105 @@ export default function StaffInventoryPage() {
           <h1 className="font-display text-2xl font-bold">
             ITEM QUANTITIES ({items.length})
           </h1>
+          <button
+            type="button"
+            onClick={() => setShowAdd((v) => !v)}
+            className={[
+              "min-h-[44px] rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-colors",
+              showAdd
+                ? "border border-line bg-surface text-ink"
+                : "bg-gold text-bg",
+            ].join(" ")}
+          >
+            {showAdd ? "Close" : "+ Add item / special"}
+          </button>
         </div>
+
+        {showAdd && (
+          <form
+            onSubmit={handleAddItem}
+            className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_1.4fr_auto] lg:items-end"
+          >
+            <label className="block font-semibold text-muted">
+              Item name
+              <input
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. Interval Special"
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+              />
+            </label>
+            <label className="block font-semibold text-muted">
+              Category
+              <select
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as MenuCategory)}
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none focus:border-gold"
+              >
+                {MENU_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block font-semibold text-muted">
+              Price (₹)
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                required
+                value={newPrice}
+                onChange={(e) =>
+                  setNewPrice(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+              />
+            </label>
+            <label className="block font-semibold text-muted">
+              Stock
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                required
+                value={newStock}
+                onChange={(e) =>
+                  setNewStock(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+              />
+            </label>
+            <label className="block font-semibold text-muted">
+              Deal note (optional)
+              <input
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="e.g. Freshly popped + drink"
+                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-bg px-3 font-semibold text-ink cursor-pointer">
+                <Switch
+                  size="sm"
+                  isSelected={newFeatured || newCategory === "combos"}
+                  onChange={setNewFeatured}
+                  aria-label="Show in top slider"
+                />
+                <span>Top slider</span>
+              </label>
+              <button
+                type="submit"
+                className="h-11 rounded-lg bg-gold px-4 text-sm font-bold text-bg cursor-pointer"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="flex justify-center">
           <div
@@ -146,6 +289,15 @@ export default function StaffInventoryPage() {
                             </span>
                           </p>
                         </div>
+                        <label className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted cursor-pointer">
+                          <Switch
+                            size="sm"
+                            isSelected={Boolean(item.isFeatured || item.isCombo)}
+                            onChange={(val) => toggleFeatured(item.id, val)}
+                            aria-label={`Feature ${item.name} in top slider`}
+                          />
+                          <span>Slider</span>
+                        </label>
                       </div>
 
                       <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">

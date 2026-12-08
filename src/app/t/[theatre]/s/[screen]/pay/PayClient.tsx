@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { formatRupees, getErrorRoute, type Order } from "@/lib/types";
 import { Button, Card, Header, useCart } from "@/components";
 import { ProgressCircle } from "@/components/base/progress/progress";
 
 export function PayClient({ order }: { order: Order }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { clearCart } = useCart();
 
   const [secondsLeft, setSecondsLeft] = React.useState(300);
@@ -16,11 +17,23 @@ export function PayClient({ order }: { order: Order }) {
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    setPaying(false);
+    setError(null);
+    setSecondsLeft(300);
+    const onPageShow = () => {
+      setPaying(false);
+      setError(null);
+      setSecondsLeft(300);
+    };
+    window.addEventListener("pageshow", onPageShow);
     const timer = setInterval(() => {
       setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
     }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [pathname, order.id]);
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
@@ -30,7 +43,6 @@ export function PayClient({ order }: { order: Order }) {
     outcome: "success" | "failed" | "pending" = "success"
   ) => {
     if (paying) return;
-    setPaying(true);
     setError(null);
 
     if (outcome === "failed") {
@@ -42,6 +54,8 @@ export function PayClient({ order }: { order: Order }) {
       router.push(getErrorRoute("PAYMENT_PENDING", order.id));
       return;
     }
+
+    setPaying(true);
 
     try {
       const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
@@ -93,9 +107,9 @@ export function PayClient({ order }: { order: Order }) {
             <ProgressCircle
               size="sm"
               value={progress * 100}
-              aria-label="Order hold time remaining"
+              aria-label="Payment time remaining"
             />
-            <span>Order held for {mm}:{ss} min</span>
+            <span>Complete payment in {mm}:{ss} min</span>
           </div>
         </div>
 
@@ -192,18 +206,26 @@ export function PayClient({ order }: { order: Order }) {
 
         <div className="mt-5">
           {secondsLeft === 0 ? (
-            <Card className="border-danger text-center">
+            <Card className="border-line text-center">
               <p className="font-display text-xl font-bold text-danger">
-                ORDER HOLD EXPIRED
+                PAYMENT TIME EXPIRED
               </p>
               <p className="mt-1 text-sm text-muted">
-                Stock and prices may have changed. Return to your cart to
-                refresh and pay.
+                Your 5-minute payment window ended before payment was completed.
               </p>
-              <div className="mt-4">
+              <div className="mt-4 space-y-2.5">
+                <Button
+                  fullWidth
+                  onClick={() => {
+                    setError(null);
+                    setSecondsLeft(300);
+                  }}
+                >
+                  Retry payment
+                </Button>
                 <Link
                   href={`/t/${order.theatreSlug}/s/${order.screenNumber}/cart`}
-                  className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-gold font-bold text-bg"
+                  className="inline-flex min-h-[44px] items-center justify-center px-4 text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink"
                 >
                   Return to cart
                 </Link>

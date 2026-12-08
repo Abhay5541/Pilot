@@ -101,6 +101,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     items: cart,
     customerDetails,
     setCustomerDetails,
+    syncShowSession,
     increment,
     decrement,
     totalCount,
@@ -128,6 +129,10 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [intervalMinutesLeft, setIntervalMinutesLeft] = React.useState(
     screen.intervalInMinutes
   );
+
+  React.useEffect(() => {
+    syncShowSession(screen);
+  }, [syncShowSession, screen]);
 
   React.useEffect(() => {
     setIntervalMinutesLeft(screen.intervalInMinutes);
@@ -165,7 +170,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const showDetailsGate = !customerDetails.confirmed || editingDetails;
 
   const combos = React.useMemo(
-    () => items.filter((item) => item.isCombo && item.inStock),
+    () => items.filter((item) => (item.isCombo || item.isFeatured) && item.inStock),
     [items]
   );
 
@@ -178,10 +183,13 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
 
     if (activeTab === "all") return byDiet;
     if (activeTab === "popular") {
-      return byDiet.filter((item) => item.inStock).slice(0, 4);
+      const rank = new Map(menu.topPickIds.map((id, idx) => [id, idx]));
+      return byDiet
+        .filter((item) => item.inStock && rank.has(item.id))
+        .sort((a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99));
     }
     return byDiet.filter((item) => item.category === activeTab);
-  }, [items, activeTab, dietFilter]);
+  }, [items, activeTab, dietFilter, menu.topPickIds]);
 
   const cartItems = React.useMemo(
     () => items.filter((item) => (cart[item.id] ?? 0) > 0),
@@ -250,16 +258,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             className="space-y-6"
           >
             <div className="relative overflow-hidden rounded-[20px] border border-line bg-surface p-5">
-              <img
-                src="/images/cinema-backdrop.jpg"
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface via-surface/80 to-surface/40"
-              />
               <div className="relative z-10 flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-ink">
@@ -358,17 +356,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               onSubmit={handleDetailsSubmit}
               className="glass-chrome relative overflow-hidden rounded-[20px] border border-white/10 p-5 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)]"
             >
-              <img
-                src="/images/cinema-backdrop.jpg"
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-surface/30 via-surface/65 to-surface/85"
-              />
-
               <div className="relative z-10 space-y-4">
                 <h3 className="font-display text-xl font-bold tracking-[-0.015em]">
                   Seat check-in
@@ -493,10 +480,12 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             type="button"
             whileTap={{ scale: 0.94 }}
             onClick={() => setEditingDetails(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-gold cursor-pointer"
+            aria-label="Wrong seat number? Change seat or details"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gold/40 bg-surface px-3.5 text-xs font-semibold text-gold cursor-pointer hover:border-gold"
           >
             <span>Seat {customerDetails.seatNumber}</span>
-            <span aria-hidden="true">✎</span>
+            <span className="text-muted">·</span>
+            <span className="underline underline-offset-2">Edit</span>
           </motion.button>
         }
       />
@@ -537,7 +526,13 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             />
             <ComboCarousel
               combos={combos}
-              onSelectCombo={(combo) => setSelectedCombo(combo)}
+              onSelectCombo={(item) => {
+                if (item.isCombo) {
+                  setSelectedCombo(item);
+                } else {
+                  increment(item.id);
+                }
+              }}
             />
           </motion.section>
         )}
