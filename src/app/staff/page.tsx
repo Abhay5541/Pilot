@@ -132,19 +132,33 @@ export default function StaffBoardPage() {
       order.status === "preparing" ||
       order.status === "packing" ||
       order.status === "ready";
-    if (!isActive) return false;
-    if (order.refundRequested) return true;
+    if (!isActive || order.refundRequested) return false;
     const screen = screens.find((s) => s.screenNumber === order.screenNumber);
     return Boolean(screen && screen.intervalInMinutes === 0);
   };
 
   const uncollectedOrders = orders.filter(isOrderUncollected);
 
+  const screenByNumber = React.useMemo(
+    () => new Map(screens.map((s) => [s.screenNumber, s])),
+    [screens]
+  );
+
   const visibleOrders = (
     screenFilter === "all"
       ? orders
       : orders.filter((o) => o.screenNumber === screenFilter)
-  ).filter((o) => !isOrderUncollected(o));
+  )
+    .filter((o) => !o.refundRequested && !isOrderUncollected(o))
+    .slice()
+    .sort((a, b) => {
+      const aScreen = screenByNumber.get(a.screenNumber);
+      const bScreen = screenByNumber.get(b.screenNumber);
+      const aInterval = aScreen ? aScreen.intervalInMinutes : Number.MAX_SAFE_INTEGER;
+      const bInterval = bScreen ? bScreen.intervalInMinutes : Number.MAX_SAFE_INTEGER;
+      if (aInterval !== bInterval) return aInterval - bInterval;
+      return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    });
 
   const newOrders = visibleOrders.filter((o) => o.status === "paid");
   const preparingOrders = visibleOrders.filter(
@@ -191,7 +205,7 @@ export default function StaffBoardPage() {
             : "border-line",
         ].join(" ")}
       >
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p
             className={[
               "font-display text-3xl font-bold",
@@ -200,9 +214,35 @@ export default function StaffBoardPage() {
           >
             {order.token}
           </p>
-          <span className="rounded-full bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-ink">
-            Screen {order.screenNumber} · Seat {order.seatNumber}
-          </span>
+          {(() => {
+            const scr = screenByNumber.get(order.screenNumber);
+            const mins = scr && scr.intervalInMinutes > 0 ? scr.intervalInMinutes : null;
+            const urgent = mins !== null && mins <= 10;
+            return (
+              <span
+                className={[
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tabular-nums",
+                  urgent
+                    ? "border border-danger/40 bg-danger/15 text-danger"
+                    : "bg-surface-elevated text-ink",
+                ].join(" ")}
+              >
+                <span>
+                  Screen {order.screenNumber} · Seat {order.seatNumber}
+                </span>
+                {mins !== null && (
+                  <>
+                    <span aria-hidden="true" className="opacity-40">
+                      ·
+                    </span>
+                    <span className={urgent ? "font-bold" : "font-bold text-gold"}>
+                      {mins}m
+                    </span>
+                  </>
+                )}
+              </span>
+            );
+          })()}
         </div>
 
         <p className="mt-1 text-sm font-semibold text-ink">

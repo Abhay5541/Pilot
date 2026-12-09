@@ -30,10 +30,20 @@ export default function StaffSearchPage() {
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return orders.filter((o) => o.status === "collected");
+    const nq = q.replace(/[\s-]/g, "");
+    const matches = (value: string) => {
+      const lower = value.toLowerCase();
+      return (
+        lower.includes(q) ||
+        (nq.length > 0 && lower.replace(/[\s-]/g, "").includes(nq))
+      );
+    };
     return orders.filter(
       (o) =>
-        o.token.toLowerCase().includes(q) ||
-        o.phone.toLowerCase().includes(q)
+        matches(o.token) ||
+        matches(o.phone) ||
+        matches(o.seatNumber) ||
+        matches(o.customerName)
     );
   }, [orders, query]);
 
@@ -59,8 +69,8 @@ export default function StaffSearchPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex-1">
             <SearchField
-              aria-label="Search token or phone"
-              placeholder="Search token or phone"
+              aria-label="Search token, phone, seat, or name"
+              placeholder="Search token, phone, seat, or name"
               shape="rounded"
               value={query}
               onChange={setQuery}

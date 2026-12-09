@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import * as Select from "@radix-ui/react-select";
+import { RiAddLine } from "@remixicon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   formatRupees,
@@ -139,25 +140,62 @@ export default function AdminMenuPage() {
           <h1 className="font-display text-3xl font-bold">
             Menu items ({items.length})
           </h1>
-          <button
+          <motion.button
             type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
             onClick={() => setShowAdd((v) => !v)}
             className={[
-              "min-h-[44px] rounded-full px-4 py-2 text-sm font-bold cursor-pointer transition-colors",
+              "inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold cursor-pointer transition-colors",
               showAdd
                 ? "border border-line bg-surface text-ink"
                 : "bg-gold text-bg",
             ].join(" ")}
           >
-            {showAdd ? "Close" : "+ Add item"}
-          </button>
+            <motion.span
+              animate={{ rotate: showAdd ? 45 : 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { type: "spring", bounce: 0, duration: 0.22 }
+              }
+              className="inline-flex"
+            >
+              <RiAddLine className="size-4" aria-hidden="true" />
+            </motion.span>
+            <span>{showAdd ? "Close" : "Add item"}</span>
+          </motion.button>
         </div>
 
-        {showAdd && (
-          <form
-            onSubmit={handleAdd}
-            className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"
-          >
+        <AnimatePresence initial={false}>
+          {showAdd && (
+            <motion.div
+              key="admin-add-form"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -6 }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { height: "auto", opacity: 1, y: 0 }
+              }
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -6 }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { type: "spring", bounce: 0, duration: 0.28 }
+              }
+              className="overflow-hidden"
+            >
+              <form
+                onSubmit={handleAdd}
+                className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"
+              >
             <label className="block">
               Item name
               <input
@@ -298,12 +336,14 @@ export default function AdminMenuPage() {
 
             <button
               type="submit"
-              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg cursor-pointer"
+              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
             >
               Save item
             </button>
           </form>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="flex justify-start">
           <div
