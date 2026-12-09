@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Header, TokenTicket } from "@/components";
+import { TheatreNameText } from "@/components/CartContext";
 import { HowItWorksShowcase } from "@/components/HowItWorksShowcase";
 import { SpotlightShader } from "@/components/SpotlightShader";
 import { LenisScroll } from "@/components/LenisScroll";
@@ -62,7 +63,9 @@ export default function HomePage() {
 
       <footer className="w-full px-4 pb-4">
         <div className="glass-chrome mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/10 px-5 py-4 text-xs text-muted shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]">
-          <p>{THEATRE_CONFIG.name}</p>
+          <p>
+            <TheatreNameText />
+          </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/terms" className="hover:text-ink">
               Terms

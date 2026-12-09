@@ -8,7 +8,7 @@ import {
   RiSmartphoneLine,
   RiTicket2Line,
 } from "@remixicon/react";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { useTheatreName } from "@/components/CartContext";
 import { FoodArt } from "@/components/FoodArt";
 
 type StepId = 0 | 1 | 2;
@@ -90,6 +90,7 @@ const KITCHEN_STAGES = [
 
 export function HowItWorksShowcase() {
   const prefersReducedMotion = useReducedMotion();
+  const theatreName = useTheatreName();
   const [activeStep, setActiveStep] = React.useState<StepId>(0);
   const [direction, setDirection] = React.useState<1 | -1>(1);
   const [selectedScreen, setSelectedScreen] = React.useState<number>(2);
@@ -156,7 +157,7 @@ export function HowItWorksShowcase() {
           Order in three steps
         </h3>
         <p className="mt-1.5 text-sm text-muted">
-          Tap a step to preview the real flow inside {THEATRE_CONFIG.name}.
+          Tap a step to preview the real flow inside {theatreName}.
         </p>
       </div>
 
@@ -597,7 +598,7 @@ export function HowItWorksShowcase() {
                         ].join(" ")}
                       >
                         <div className="flex items-center justify-between text-[10px] font-semibold text-muted">
-                          <span>{THEATRE_CONFIG.name}</span>
+                          <span>{theatreName}</span>
                           <span>Screen {currentScreen.screenNumber} · J-12</span>
                         </div>
 

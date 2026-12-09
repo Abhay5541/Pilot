@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTheatreName } from "./CartContext";
 
 export interface HeaderProps {
   title: string;
@@ -23,6 +24,9 @@ export function Header({
   maxWidthClass = "max-w-5xl",
 }: HeaderProps) {
   const router = useRouter();
+  const liveTheatreName = useTheatreName();
+  const displayTitle =
+    brandIcon && title === "GRAND CINEMA" ? liveTheatreName : title;
 
   const handleBack = () => {
     if (backHref) {
@@ -68,7 +72,7 @@ export function Header({
 
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-xl font-bold tracking-[-0.015em] leading-[1.1] text-ink truncate">
-            {title}
+            {displayTitle}
           </h1>
           {subtitle && (
             <p className="text-[12px] text-muted truncate">{subtitle}</p>

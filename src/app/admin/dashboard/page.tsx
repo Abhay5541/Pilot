@@ -45,8 +45,6 @@ import {
 } from "@/components/base/table/table";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
-import { RevenueChartCard } from "@/components/application/dashboard/revenue-chart-card";
-import { OrdersChartCard } from "@/components/application/dashboard/orders-chart-card";
 
 function statusChipColor(status: Order["status"]) {
   switch (status) {
@@ -136,10 +134,26 @@ export default function AdminDashboardPage() {
     };
   }, [fetchAll]);
 
-  const totalSalesPaise = orders
+  const todaysOrders = React.useMemo(() => {
+    if (!mounted) return [];
+    const now = new Date();
+    return orders.filter((o) => {
+      const d = new Date(o.createdAt);
+      return (
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate()
+      );
+    });
+  }, [orders, mounted]);
+
+  const todaysSalesPaise = todaysOrders
     .filter((o) => o.status !== "refunded" && o.status !== "cancelled")
     .reduce((sum, o) => sum + o.totalPaise, 0);
-  const activeOrdersCount = orders.filter(
+  const todaysPaidCount = todaysOrders.filter(
+    (o) => o.status !== "refunded" && o.status !== "cancelled"
+  ).length;
+  const inKitchenCount = orders.filter(
     (o) =>
       o.status === "paid" ||
       o.status === "accepted" ||
@@ -147,7 +161,7 @@ export default function AdminDashboardPage() {
       o.status === "packing" ||
       o.status === "ready"
   ).length;
-  const collectedCount = orders.filter((o) => o.status === "collected").length;
+  const readyForPickupCount = orders.filter((o) => o.status === "ready").length;
   const refundRequestsCount = orders.filter(
     (o) =>
       o.refundRequested === true &&
@@ -285,23 +299,26 @@ export default function AdminDashboardPage() {
             [
               {
                 icon: RiCoinsFill,
-                label: "Total revenue",
-                value: loading ? "—" : formatRupees(totalSalesPaise),
-                delta: `${orders.length} orders`,
-                deltaColor: "lime",
+                label: "Today's revenue",
+                value: loading ? "—" : formatRupees(todaysSalesPaise),
+                delta: `${todaysPaidCount} paid today`,
+                deltaColor: todaysSalesPaise > 0 ? "lime" : "neutral",
               },
               {
                 icon: RiShoppingBasket2Fill,
-                label: "Active / Collected",
-                value: loading ? "—" : `${activeOrdersCount} / ${collectedCount}`,
-                delta: "In kitchen / done",
-                deltaColor: "neutral",
+                label: "In kitchen now",
+                value: loading ? "—" : String(inKitchenCount),
+                delta:
+                  readyForPickupCount > 0
+                    ? `${readyForPickupCount} ready`
+                    : "Active orders",
+                deltaColor: inKitchenCount > 0 ? "lime" : "neutral",
               },
               {
                 icon: RiMovie2Line,
-                label: "Screens open",
+                label: "Live screens",
                 value: loading ? "—" : `${openScreensCount} of ${screens.length}`,
-                delta: openScreensCount > 0 ? "Live" : "All closed",
+                delta: openScreensCount > 0 ? "Open now" : "All closed",
                 deltaColor: openScreensCount > 0 ? "lime" : "rose",
               },
               {
@@ -314,12 +331,6 @@ export default function AdminDashboardPage() {
             ] satisfies Stat[]
           }
         />
-
-        {/* BoardUI Interactive Charts */}
-        <div className="grid gap-4 lg:grid-cols-2">
-          <RevenueChartCard title="Revenue" />
-          <OrdersChartCard title="Orders" />
-        </div>
 
         {/* Live Screens */}
         <section className="space-y-3">

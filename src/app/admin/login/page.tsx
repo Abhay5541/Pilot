@@ -4,10 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { useTheatreName } from "@/components/CartContext";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const theatreName = useTheatreName();
   const prefersReducedMotion = useReducedMotion();
   const [email, setEmail] = React.useState("admin@cinema.com");
   const [password, setPassword] = React.useState("password");
@@ -70,7 +71,7 @@ export default function AdminLoginPage() {
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-gold">
-              {THEATRE_CONFIG.name}
+              {theatreName}
             </p>
             <h1 className="font-display text-2xl font-bold leading-tight">
               ADMIN SIGN IN

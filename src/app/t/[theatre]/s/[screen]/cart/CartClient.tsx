@@ -53,6 +53,8 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     name: string;
     qty: number;
   } | null>(null);
+  const [taxRate, setTaxRate] = React.useState(0.05);
+  const [platformFeePaise, setPlatformFeePaise] = React.useState(500);
   const [undoRemainingMs, setUndoRemainingMs] = React.useState(5000);
   const [undoPaused, setUndoPaused] = React.useState(false);
 
@@ -68,6 +70,27 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [pathname]);
+
+  React.useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            settings?: { taxRate?: number; platformFeePaise?: number };
+          };
+          if (typeof data.settings?.taxRate === "number") {
+            setTaxRate(data.settings.taxRate);
+          }
+          if (typeof data.settings?.platformFeePaise === "number") {
+            setPlatformFeePaise(data.settings.platformFeePaise);
+          }
+        }
+      } catch {
+        // Keep defaults
+      }
+    })();
+  }, []);
 
   React.useEffect(() => {
     syncShowSession(screen);
@@ -93,8 +116,11 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
       ),
     [selectedItems, cart]
   );
-  const previewTaxPaise = Math.round(previewSubtotalPaise * 0.05);
-  const previewTotalPaise = previewSubtotalPaise + previewTaxPaise;
+  const previewTaxPaise = Math.round(previewSubtotalPaise * taxRate);
+  const previewPlatformFeePaise =
+    selectedItems.length > 0 ? platformFeePaise : 0;
+  const previewTotalPaise =
+    previewSubtotalPaise + previewTaxPaise + previewPlatformFeePaise;
 
   const menuHref = `/t/${screen.theatreSlug}/s/${screen.screenNumber}`;
 
@@ -509,9 +535,15 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                 <span>{formatRupees(previewSubtotalPaise)}</span>
               </div>
               <div className="flex justify-between py-1 text-[15px] text-muted">
-                <span>Taxes (5%)</span>
+                <span>Taxes ({Math.round(taxRate * 100)}%)</span>
                 <span>{formatRupees(previewTaxPaise)}</span>
               </div>
+              {previewPlatformFeePaise > 0 && (
+                <div className="flex justify-between py-1 text-[15px] text-muted">
+                  <span>Platform fee</span>
+                  <span>{formatRupees(previewPlatformFeePaise)}</span>
+                </div>
+              )}
               <div className="mt-2 flex justify-between border-t border-dashed border-line pt-3 text-[17px] font-bold text-ink">
                 <span>Total</span>
                 <RollingRupees paise={previewTotalPaise} />

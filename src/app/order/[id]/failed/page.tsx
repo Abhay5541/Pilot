@@ -6,6 +6,7 @@ import { getOrder } from "@/lib/data";
 import { formatRupees } from "@/lib/types";
 import { Card, Header } from "@/components";
 import { AnimatedStateIcon } from "@/components/AnimatedStateIcon";
+import { SupportPhoneText } from "@/components/CartContext";
 
 async function FailedLoader({
   params,
@@ -44,7 +45,11 @@ async function FailedLoader({
           <div className="mt-4 rounded-xl border border-line/70 bg-bg/60 px-4 py-3 text-xs leading-relaxed text-muted">
             <span className="font-semibold text-ink">Your money is safe:</span>{" "}
             If any amount was debited, your bank auto-refunds it within 3–5
-            working days.
+            working days. Need help? Call{" "}
+            <strong className="text-ink">
+              <SupportPhoneText />
+            </strong>
+            .
           </div>
 
           <div className="mt-6 space-y-3">

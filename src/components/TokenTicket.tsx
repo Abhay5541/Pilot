@@ -3,6 +3,7 @@
 import * as React from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import type { OrderStatus } from "@/lib/types";
+import { useTheatreName } from "./CartContext";
 
 export interface TokenTicketProps {
   token: string;
@@ -66,6 +67,9 @@ export function TokenTicket({
   seatNumber,
   status,
 }: TokenTicketProps) {
+  const liveTheatreName = useTheatreName();
+  const displayTheatreName =
+    theatreName === "GRAND CINEMA" ? liveTheatreName : theatreName;
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [7, -7]), {
@@ -149,7 +153,7 @@ export function TokenTicket({
           />
 
           <div className="text-[13px] font-semibold">
-            {theatreName} · Screen {screenNumber}
+            {displayTheatreName} · Screen {screenNumber}
             {seatNumber ? ` · Seat ${seatNumber}` : ""}
           </div>
           <div className="text-[13px] opacity-90">

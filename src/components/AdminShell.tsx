@@ -16,6 +16,7 @@ import {
 } from "@remixicon/react";
 import { motion, useReducedMotion } from "motion/react";
 import { THEATRE_CONFIG } from "@/lib/data";
+import { useTheatreName } from "@/components/CartContext";
 import {
   CommandPalette,
   CommandPaletteItem,
@@ -78,6 +79,7 @@ function AdminShellView({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const theatreName = useTheatreName();
   const prefersReducedMotion = useReducedMotion();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
 
@@ -95,7 +97,7 @@ function AdminShellView({
   return (
     <div className="min-h-dvh bg-bg text-ink lg:grid lg:grid-cols-[220px_1fr]">
       <aside className="border-b border-line bg-surface p-5 lg:border-b-0 lg:border-r">
-        <p className="font-display text-xl font-bold">{THEATRE_CONFIG.name}</p>
+        <p className="font-display text-xl font-bold">{theatreName}</p>
         <p className="font-display text-sm text-muted">ADMIN</p>
 
         <button

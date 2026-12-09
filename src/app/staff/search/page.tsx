@@ -162,7 +162,7 @@ export default function StaffSearchPage() {
                       <button
                         type="button"
                         onClick={() => markCollected(order.id)}
-                        className="min-h-[44px] w-full rounded-xl bg-gold py-2.5 font-bold text-bg cursor-pointer"
+                        className="min-h-[44px] w-full rounded-xl bg-gold py-2.5 font-bold text-bg transition-transform active:scale-[0.98] cursor-pointer"
                       >
                         Handed over
                       </button>

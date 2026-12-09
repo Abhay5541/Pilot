@@ -464,7 +464,7 @@ export default function StaffBoardPage() {
                         <button
                           type="button"
                           aria-label="Close"
-                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink cursor-pointer"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-transform active:scale-[0.95] cursor-pointer"
                         >
                           ×
                         </button>
@@ -517,7 +517,7 @@ export default function StaffBoardPage() {
                                 onClick={() =>
                                   handleStatusChange(order.id, "collected")
                                 }
-                                className="min-h-[42px] rounded-lg bg-ok px-3.5 text-xs font-bold text-bg cursor-pointer"
+                                className="min-h-[42px] rounded-lg bg-ok px-3.5 text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
                               >
                                 Handed over
                               </button>
@@ -526,10 +526,10 @@ export default function StaffBoardPage() {
                                 disabled={Boolean(order.refundRequested)}
                                 onClick={() => handleRequestRefund(order.id)}
                                 className={[
-                                  "min-h-[42px] rounded-lg border px-3.5 text-xs font-semibold",
+                                  "min-h-[42px] rounded-lg border px-3.5 text-xs font-semibold transition-transform",
                                   order.refundRequested
                                     ? "border-gold/40 bg-gold/10 text-gold cursor-default"
-                                    : "border-danger/50 text-danger hover:bg-danger/10 cursor-pointer",
+                                    : "border-danger/50 text-danger hover:bg-danger/10 active:scale-[0.97] cursor-pointer",
                                 ].join(" ")}
                               >
                                 {order.refundRequested

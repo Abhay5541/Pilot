@@ -6,10 +6,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import QRCode from "qrcode";
 import { AdminShell } from "@/components/AdminShell";
+import { useTheatreName } from "@/components/CartContext";
 import { THEATRE_CONFIG } from "@/lib/data";
 import type { ScreenInfo } from "@/lib/types";
 
 export default function AdminQrPage() {
+  const theatreName = useTheatreName();
   const [screens, setScreens] = React.useState<number[]>([1, 2, 3]);
   const [screenNumber, setScreenNumber] = React.useState("2");
   const [headline, setHeadline] = React.useState(
@@ -155,7 +157,7 @@ export default function AdminQrPage() {
 
         <section className="flex flex-col items-center rounded-2xl border border-line bg-surface p-6 text-center text-ink">
           <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
-            {THEATRE_CONFIG.name} · Screen {screenNumber}
+            {theatreName} · Screen {screenNumber}
           </span>
           <h2 className="mt-2 font-display text-3xl font-bold uppercase">
             {headline}

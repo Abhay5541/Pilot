@@ -7,7 +7,7 @@ import {
   RiShoppingBasket2Fill,
   RiTicket2Line,
 } from "@remixicon/react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import {
@@ -23,124 +23,282 @@ import {
   type OrdersPoint,
 } from "@/components/application/dashboard/orders-chart-card";
 
-type ReportPeriod = "daily" | "weekly" | "monthly";
+type ReportPeriod = "daily" | "weekly" | "monthly" | "custom";
 
-const REPORT_DATA: Record<
-  ReportPeriod,
-  {
-    multiplier: number;
-    revenue: RevenuePoint[];
-    orders: OrdersPoint[];
-  }
-> = {
-  daily: {
-    multiplier: 1,
-    revenue: [
-      { label: "12 PM", current: 3200, previous: 2700 },
-      { label: "1 PM", current: 4900, previous: 4100 },
-      { label: "2 PM", current: 8100, previous: 6900 },
-      { label: "3 PM", current: 11400, previous: 9400 },
-      { label: "4 PM", current: 7200, previous: 6500 },
-      { label: "5 PM", current: 4600, previous: 4200 },
-      { label: "6 PM", current: 9100, previous: 7800 },
-      { label: "7 PM", current: 10200, previous: 8900 },
-    ],
-    orders: [
-      { label: "12 PM", current: 14, previous: 11 },
-      { label: "1 PM", current: 21, previous: 18 },
-      { label: "2 PM", current: 34, previous: 29 },
-      { label: "3 PM", current: 46, previous: 38 },
-      { label: "4 PM", current: 29, previous: 26 },
-      { label: "5 PM", current: 19, previous: 17 },
-      { label: "6 PM", current: 38, previous: 32 },
-      { label: "7 PM", current: 42, previous: 36 },
-    ],
-  },
-  weekly: {
-    multiplier: 7,
-    revenue: [
-      { label: "Mon", current: 28400, previous: 24100 },
-      { label: "Tue", current: 24900, previous: 22300 },
-      { label: "Wed", current: 32100, previous: 28900 },
-      { label: "Thu", current: 36500, previous: 31200 },
-      { label: "Fri", current: 51200, previous: 44600 },
-      { label: "Sat", current: 64800, previous: 56200 },
-      { label: "Sun", current: 59600, previous: 52100 },
-    ],
-    orders: [
-      { label: "Mon", current: 112, previous: 96 },
-      { label: "Tue", current: 98, previous: 89 },
-      { label: "Wed", current: 128, previous: 114 },
-      { label: "Thu", current: 144, previous: 126 },
-      { label: "Fri", current: 204, previous: 178 },
-      { label: "Sat", current: 256, previous: 224 },
-      { label: "Sun", current: 238, previous: 209 },
-    ],
-  },
-  monthly: {
-    multiplier: 30,
-    revenue: [
-      { label: "Week 1", current: 242000, previous: 210000 },
-      { label: "Week 2", current: 271500, previous: 238000 },
-      { label: "Week 3", current: 218000, previous: 202000 },
-      { label: "Week 4", current: 319400, previous: 274000 },
-    ],
-    orders: [
-      { label: "Week 1", current: 960, previous: 840 },
-      { label: "Week 2", current: 1080, previous: 945 },
-      { label: "Week 3", current: 870, previous: 810 },
-      { label: "Week 4", current: 1260, previous: 1090 },
-    ],
-  },
-};
+function toLocalYmd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+}
+
+function startOfDayMs(ymd: string): number {
+  const [y, m, d] = ymd.split("-").map((n) => Number.parseInt(n, 10));
+  return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0).getTime();
+}
+
+function endOfDayMs(ymd: string): number {
+  const [y, m, d] = ymd.split("-").map((n) => Number.parseInt(n, 10));
+  return new Date(y, (m || 1) - 1, d || 1, 23, 59, 59, 999).getTime();
+}
+
+function formatHourLabel(hour24: number): string {
+  const h = ((hour24 % 24) + 24) % 24;
+  if (h === 0) return "12 AM";
+  if (h < 12) return `${h} AM`;
+  if (h === 12) return "12 PM";
+  return `${h - 12} PM`;
+}
 
 export default function AdminReportsPage() {
   const prefersReducedMotion = useReducedMotion();
+  const [mounted, setMounted] = React.useState(false);
   const [period, setPeriod] = React.useState<ReportPeriod>("daily");
+  const [fromDate, setFromDate] = React.useState("");
+  const [toDate, setToDate] = React.useState("");
   const [orders, setOrders] = React.useState<Order[]>([]);
 
-  React.useEffect(() => {
-    void (async () => {
-      const res = await fetch("/api/orders", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as { orders: Order[] };
-        setOrders(data.orders ?? []);
-      }
-    })();
+  const loadOrders = React.useCallback(async () => {
+    const res = await fetch("/api/orders", { cache: "no-store" });
+    if (res.ok) {
+      const data = (await res.json()) as { orders: Order[] };
+      setOrders(data.orders ?? []);
+    }
   }, []);
 
-  const series = REPORT_DATA[period];
-  const baseSalesPaise = orders.reduce((sum, o) => sum + o.totalPaise, 0);
-  const scaledSalesPaise = baseSalesPaise * series.multiplier;
-  const scaledOrderCount = orders.length * series.multiplier;
-  const avgOrderPaise = orders.length
-    ? Math.round(baseSalesPaise / orders.length)
-    : 0;
-  const collectedCount =
-    orders.filter((o) => o.status === "collected").length * series.multiplier;
+  React.useEffect(() => {
+    const today = toLocalYmd(new Date());
+    setFromDate(today);
+    setToDate(today);
+    setMounted(true);
+    void loadOrders();
+    const timer = setInterval(() => void loadOrders(), 10000);
+    const onVisible = () => {
+      if (!document.hidden) void loadOrders();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [loadOrders]);
+
+  const { rangeStartMs, rangeEndMs, singleDay } = React.useMemo(() => {
+    if (!mounted) {
+      return { rangeStartMs: 0, rangeEndMs: 0, singleDay: true };
+    }
+    const now = new Date();
+    const todayYmd = toLocalYmd(now);
+    if (period === "daily") {
+      return {
+        rangeStartMs: startOfDayMs(todayYmd),
+        rangeEndMs: endOfDayMs(todayYmd),
+        singleDay: true,
+      };
+    }
+    if (period === "weekly") {
+      const start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - 6,
+        0,
+        0,
+        0,
+        0
+      );
+      return {
+        rangeStartMs: start.getTime(),
+        rangeEndMs: endOfDayMs(todayYmd),
+        singleDay: false,
+      };
+    }
+    if (period === "monthly") {
+      const start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - 29,
+        0,
+        0,
+        0,
+        0
+      );
+      return {
+        rangeStartMs: start.getTime(),
+        rangeEndMs: endOfDayMs(todayYmd),
+        singleDay: false,
+      };
+    }
+    const safeFrom = fromDate || todayYmd;
+    const safeTo = toDate && toDate >= safeFrom ? toDate : safeFrom;
+    return {
+      rangeStartMs: startOfDayMs(safeFrom),
+      rangeEndMs: endOfDayMs(safeTo),
+      singleDay: safeFrom === safeTo,
+    };
+  }, [mounted, period, fromDate, toDate]);
+
+  const validPeriodOrders = React.useMemo(() => {
+    if (!mounted) return [];
+    return orders.filter((o) => {
+      if (
+        o.status === "refunded" ||
+        o.status === "cancelled" ||
+        o.status === "pending_payment"
+      ) {
+        return false;
+      }
+      const ts = Date.parse(o.createdAt);
+      return Number.isFinite(ts) && ts >= rangeStartMs && ts <= rangeEndMs;
+    });
+  }, [mounted, orders, rangeStartMs, rangeEndMs]);
+
+  const { revenueSeries, ordersSeries } = React.useMemo<{
+    revenueSeries: RevenuePoint[];
+    ordersSeries: OrdersPoint[];
+  }>(() => {
+    if (!mounted) {
+      return { revenueSeries: [], ordersSeries: [] };
+    }
+
+    if (singleDay) {
+      const hours = [10, 12, 14, 16, 18, 20, 22];
+      const byHour = new Map<number, { rev: number; cnt: number }>();
+      for (const h of hours) byHour.set(h, { rev: 0, cnt: 0 });
+      for (const o of validPeriodOrders) {
+        const d = new Date(o.createdAt);
+        const h = d.getHours();
+        const bucket = Math.max(10, Math.min(22, Math.floor(h / 2) * 2));
+        const cur = byHour.get(bucket) ?? { rev: 0, cnt: 0 };
+        cur.rev += Math.round(o.totalPaise / 100);
+        cur.cnt += 1;
+        byHour.set(bucket, cur);
+      }
+      const revPts: RevenuePoint[] = [];
+      const ordPts: OrdersPoint[] = [];
+      for (const h of hours) {
+        const label = formatHourLabel(h);
+        const b = byHour.get(h)!;
+        revPts.push({ label, current: b.rev, previous: 0 });
+        ordPts.push({ label, current: b.cnt, previous: 0 });
+      }
+      return { revenueSeries: revPts, ordersSeries: ordPts };
+    }
+
+    const totalDays = Math.max(
+      1,
+      Math.round((rangeEndMs - rangeStartMs) / 86_400_000)
+    );
+
+    if (totalDays <= 14) {
+      const buckets: { ymd: string; label: string; rev: number; cnt: number }[] =
+        [];
+      const map = new Map<string, (typeof buckets)[number]>();
+      for (let i = 0; i < totalDays; i++) {
+        const d = new Date(rangeStartMs + i * 86_400_000);
+        const ymd = toLocalYmd(d);
+        const label = d.toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+        });
+        const entry = { ymd, label, rev: 0, cnt: 0 };
+        buckets.push(entry);
+        map.set(ymd, entry);
+      }
+      for (const o of validPeriodOrders) {
+        const ymd = toLocalYmd(new Date(o.createdAt));
+        const entry = map.get(ymd);
+        if (entry) {
+          entry.rev += Math.round(o.totalPaise / 100);
+          entry.cnt += 1;
+        }
+      }
+      return {
+        revenueSeries: buckets.map((b) => ({
+          label: b.label,
+          current: b.rev,
+          previous: 0,
+        })),
+        ordersSeries: buckets.map((b) => ({
+          label: b.label,
+          current: b.cnt,
+          previous: 0,
+        })),
+      };
+    }
+
+    // Group into 4-5 week buckets for longer ranges
+    const weekCount = Math.min(6, Math.ceil(totalDays / 7));
+    const weekBuckets = Array.from({ length: weekCount }, (_, idx) => ({
+      label: `Week ${idx + 1}`,
+      rev: 0,
+      cnt: 0,
+    }));
+    for (const o of validPeriodOrders) {
+      const ts = Date.parse(o.createdAt);
+      const dayOffset = Math.max(0, Math.floor((ts - rangeStartMs) / 86_400_000));
+      const wIdx = Math.min(weekCount - 1, Math.floor(dayOffset / 7));
+      weekBuckets[wIdx].rev += Math.round(o.totalPaise / 100);
+      weekBuckets[wIdx].cnt += 1;
+    }
+    return {
+      revenueSeries: weekBuckets.map((b) => ({
+        label: b.label,
+        current: b.rev,
+        previous: 0,
+      })),
+      ordersSeries: weekBuckets.map((b) => ({
+        label: b.label,
+        current: b.cnt,
+        previous: 0,
+      })),
+    };
+  }, [mounted, singleDay, validPeriodOrders, rangeStartMs, rangeEndMs]);
+
+  const totalSalesPaise = validPeriodOrders.reduce(
+    (sum, o) => sum + o.totalPaise,
+    0
+  );
+  const orderCount = validPeriodOrders.length;
+  const avgOrderPaise = orderCount ? Math.round(totalSalesPaise / orderCount) : 0;
+  const collectedCount = validPeriodOrders.filter(
+    (o) => o.status === "collected"
+  ).length;
 
   const topItems = React.useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const o of orders) {
+    const map = new Map<string, { qty: number; revenuePaise: number }>();
+    for (const o of validPeriodOrders) {
       for (const item of o.items) {
-        counts.set(item.name, (counts.get(item.name) ?? 0) + item.quantity);
+        const cur = map.get(item.name) ?? { qty: 0, revenuePaise: 0 };
+        cur.qty += item.quantity;
+        cur.revenuePaise += item.lineTotalPaise;
+        map.set(item.name, cur);
       }
     }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
+    return Array.from(map.entries())
+      .map(([name, stats]) => ({ name, ...stats }))
+      .sort((a, b) => b.qty - a.qty)
       .slice(0, 5);
-  }, [orders]);
+  }, [validPeriodOrders]);
+
+  const periodLabel =
+    period === "custom"
+      ? fromDate === toDate
+        ? fromDate || "Selected day"
+        : `${fromDate} to ${toDate}`
+      : period;
 
   const exportCsv = () => {
     const rows = [
-      ["Token", "Name", "Screen", "Seat", "Status", "Total (INR)"].join(","),
-      ...orders.map((o) =>
+      ["Token", "Name", "Screen", "Seat", "Status", "Date", "Total (INR)"].join(
+        ","
+      ),
+      ...validPeriodOrders.map((o) =>
         [
           o.token,
           `"${o.customerName}"`,
           o.screenNumber,
           o.seatNumber,
           o.status,
+          toLocalYmd(new Date(o.createdAt)),
           (o.totalPaise / 100).toFixed(2),
         ].join(",")
       ),
@@ -149,7 +307,7 @@ export default function AdminReportsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `theatre-snacks-${period}-report.csv`;
+    a.download = `theatre-snacks-${period === "custom" ? `${fromDate}-to-${toDate}` : period}-report.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -158,14 +316,19 @@ export default function AdminReportsPage() {
     <AdminShell active="reports">
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-3xl font-bold">Sales reports</h1>
+          <div>
+            <h1 className="font-display text-3xl font-bold">Sales reports</h1>
+            <p className="mt-0.5 text-xs text-muted">
+              Live totals, charts, and top items calculated from real orders.
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <div
               role="group"
               aria-label="Report period"
-              className="glass-chrome inline-flex items-center gap-1 rounded-full border border-white/10 p-1"
+              className="glass-chrome inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 p-1"
             >
-              {(["daily", "weekly", "monthly"] as const).map((p) => {
+              {(["daily", "weekly", "monthly", "custom"] as const).map((p) => {
                 const active = period === p;
                 return (
                   <button
@@ -197,12 +360,72 @@ export default function AdminReportsPage() {
             <button
               type="button"
               onClick={exportCsv}
-              className="min-h-[44px] rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold hover:border-gold cursor-pointer"
+              className="min-h-[44px] rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold transition-transform hover:border-gold active:scale-[0.97] cursor-pointer"
             >
               Export CSV
             </button>
           </div>
         </div>
+
+        <AnimatePresence initial={false}>
+          {period === "custom" && (
+            <motion.div
+              key="custom-date-range"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -4 }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { height: "auto", opacity: 1, y: 0 }
+              }
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -4 }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { type: "spring", bounce: 0, duration: 0.28 }
+              }
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs">
+                <label className="block font-semibold text-muted">
+                  From date
+                  <input
+                    type="date"
+                    value={fromDate}
+                    max={toDate || undefined}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFromDate(val);
+                      if (toDate && val > toDate) setToDate(val);
+                    }}
+                    className="mt-1 block h-10 rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+                <label className="block font-semibold text-muted">
+                  To date
+                  <input
+                    type="date"
+                    value={toDate}
+                    min={fromDate || undefined}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="mt-1 block h-10 rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+                <p className="pb-2 text-xs text-muted">
+                  Pick the same date in both fields for a single day, or a
+                  start and end date for a range.
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <StatCards
           variant="plain"
@@ -212,30 +435,30 @@ export default function AdminReportsPage() {
               {
                 icon: RiShoppingBasket2Fill,
                 label: "Orders",
-                value: String(scaledOrderCount),
-                delta: period,
+                value: mounted ? String(orderCount) : "—",
+                delta: periodLabel,
                 deltaColor: "neutral",
               },
               {
                 icon: RiCoinsFill,
                 label: "Sales",
-                value: formatRupees(scaledSalesPaise),
-                delta: "+14.2%",
-                deltaColor: "lime",
+                value: mounted ? formatRupees(totalSalesPaise) : "—",
+                delta: singleDay ? "Single day" : "Selected range",
+                deltaColor: totalSalesPaise > 0 ? "lime" : "neutral",
               },
               {
                 icon: RiTicket2Line,
                 label: "Average order",
-                value: formatRupees(avgOrderPaise),
+                value: mounted ? formatRupees(avgOrderPaise) : "—",
                 delta: "Per ticket",
                 deltaColor: "neutral",
               },
               {
                 icon: RiCheckDoubleLine,
                 label: "Collected",
-                value: String(collectedCount),
+                value: mounted ? String(collectedCount) : "—",
                 delta: "Handed over",
-                deltaColor: "lime",
+                deltaColor: collectedCount > 0 ? "lime" : "neutral",
               },
             ] satisfies Stat[]
           }
@@ -243,32 +466,39 @@ export default function AdminReportsPage() {
 
         <div className="grid gap-4 lg:grid-cols-2">
           <RevenueChartCard
-            title={`Revenue (${period})`}
-            data={series.revenue}
+            title={`Revenue (${periodLabel})`}
+            data={revenueSeries}
           />
           <OrdersChartCard
-            title={`Orders (${period})`}
-            data={series.orders}
+            title={`Orders (${periodLabel})`}
+            data={ordersSeries}
           />
         </div>
 
         <section className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="font-display text-xl font-bold">Top selling items</h2>
           {topItems.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">No orders yet.</p>
+            <p className="mt-3 text-sm text-muted">
+              No orders in this selected period.
+            </p>
           ) : (
             <div className="mt-3 divide-y divide-line/70">
-              {topItems.map(([name, count]) => (
+              {topItems.map((item) => (
                 <motion.div
-                  key={name}
+                  key={item.name}
                   layout
                   transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-                  className="flex items-center justify-between py-3 text-sm"
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
-                  <span className="font-medium text-ink">{name}</span>
-                  <span className="rounded-full bg-surface-elevated px-3 py-0.5 text-xs font-semibold tabular-nums text-gold">
-                    {count * series.multiplier} sold
-                  </span>
+                  <span className="font-medium text-ink">{item.name}</span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-semibold tabular-nums text-ink">
+                      {formatRupees(item.revenuePaise)}
+                    </span>
+                    <span className="rounded-full bg-surface-elevated px-3 py-0.5 text-xs font-semibold tabular-nums text-gold">
+                      {item.qty} sold
+                    </span>
+                  </div>
                 </motion.div>
               ))}
             </div>

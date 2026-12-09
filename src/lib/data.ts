@@ -9,6 +9,7 @@ import {
   OrderLineItem,
   OrderStatus,
   ScreenInfo,
+  ShowSlot,
   TheatreConfig,
   TheatreSettings,
 } from "./types";
@@ -59,33 +60,123 @@ function parseTodayTimeMs(timeStr?: string): number | null {
   return null;
 }
 
+function pickActiveShowForScreen(screenNumber: number): ShowSlot | undefined {
+  const screenShows = (store?.shows ?? INITIAL_SHOWS)
+    .filter((s) => s.screenNumber === screenNumber)
+    .slice()
+    .sort((a, b) => {
+      const am = parseTodayTimeMs(a.startTime) ?? 0;
+      const bm = parseTodayTimeMs(b.startTime) ?? 0;
+      return am - bm;
+    });
+  if (screenShows.length === 0) return undefined;
+
+  const now = Date.now();
+  // 1. Currently running show
+  const running = screenShows.find((s) => {
+    const start = parseTodayTimeMs(s.startTime);
+    const end = parseTodayTimeMs(s.endTime);
+    return start !== null && end !== null && now >= start && now <= end;
+  });
+  if (running) return running;
+
+  // 2. Next upcoming show today
+  const upcoming = screenShows.find((s) => {
+    const end = parseTodayTimeMs(s.endTime);
+    return end !== null && now <= end;
+  });
+  return upcoming ?? screenShows[screenShows.length - 1];
+}
+
 function resolveScreenState(raw: ScreenInfo): ScreenInfo {
   const theatreName = store?.settings.name ?? raw.theatreName;
-  if (store?.settings.pauseAllOrdering) {
+  const activeShow = pickActiveShowForScreen(raw.screenNumber);
+  const resolved: ScreenInfo = activeShow
+    ? {
+        ...raw,
+        theatreName,
+        movieName: activeShow.movieName,
+        showTime: activeShow.startTime,
+        intervalTime: activeShow.intervalStartTime,
+        activeShowId: activeShow.id,
+      }
+    : { ...raw, theatreName };
+
+  if (store?.settings.pauseAllOrdering || raw.autoSchedule === false || activeShow?.paused) {
     return {
-      ...raw,
-      theatreName,
+      ...resolved,
       orderingOpen: false,
+      intervalInMinutes: 0,
     };
   }
-  if (raw.autoSchedule === false) {
-    return { ...raw, theatreName };
-  }
-  const intervalMs = parseTodayTimeMs(raw.intervalTime);
+
+  const intervalMs = parseTodayTimeMs(resolved.intervalTime);
   if (intervalMs === null) {
-    return { ...raw, theatreName };
+    return resolved;
   }
   const cutoffMinutes = store?.settings.cutoffBeforeIntervalMinutes ?? 15;
   const now = Date.now();
+  const endMs = activeShow ? parseTodayTimeMs(activeShow.endTime) : null;
   const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
-  const orderingOpen = now < intervalMs - cutoffMinutes * 60_000;
+  const orderingOpen =
+    now < intervalMs - cutoffMinutes * 60_000 &&
+    (endMs === null || now <= endMs);
+
   return {
-    ...raw,
-    theatreName,
+    ...resolved,
     intervalInMinutes,
     orderingOpen,
   };
 }
+
+const INITIAL_SHOWS: ShowSlot[] = [
+  {
+    id: "shw_s1_1",
+    screenNumber: 1,
+    movieName: "Pushpa 2: The Rule",
+    startTime: "10:00 AM",
+    intervalStartTime: "11:30 AM",
+    intervalEndTime: "11:45 AM",
+    endTime: "1:05 PM",
+  },
+  {
+    id: "shw_s1_2",
+    screenNumber: 1,
+    movieName: "Pushpa 2: The Rule",
+    startTime: "2:00 PM",
+    intervalStartTime: "11:30 PM",
+    intervalEndTime: "11:45 PM",
+    endTime: "11:55 PM",
+  },
+  {
+    id: "shw_s2_1",
+    screenNumber: 2,
+    movieName: "Kalki 2898 AD",
+    startTime: "10:30 AM",
+    intervalStartTime: "12:00 PM",
+    intervalEndTime: "12:15 PM",
+    endTime: "1:35 PM",
+  },
+  {
+    id: "shw_s2_2",
+    screenNumber: 2,
+    movieName: "Kalki 2898 AD",
+    startTime: "2:15 PM",
+    intervalStartTime: "11:45 PM",
+    intervalEndTime: "11:55 PM",
+    endTime: "11:59 PM",
+  },
+  {
+    id: "shw_s3_1",
+    screenNumber: 3,
+    movieName: "Amaran",
+    startTime: "7:00 PM",
+    intervalStartTime: "7:45 PM",
+    intervalEndTime: "8:00 PM",
+    endTime: "9:45 PM",
+    paused: true,
+  },
+];
 
 const INITIAL_SCREENS: ScreenInfo[] = [
   {
@@ -541,11 +632,14 @@ const INITIAL_SETTINGS: TheatreSettings = {
   tagline: THEATRE_CONFIG.tagline,
   gstNumber: "29ABCDE1234F1Z5",
   taxRate: THEATRE_CONFIG.taxRate,
+  platformFeePaise: 500,
   supportPhone: "+91 80 4123 4567",
   ebillFooterNote: "Thank you for visiting!",
   cutoffBeforeIntervalMinutes: 15,
   paymentHoldMinutes: 5,
   pauseAllOrdering: false,
+  screenCount: 3,
+  screenTokenPrefixes: { 1: "A", 2: "B", 3: "C" },
   pickupCounterLabel: "QR pickup counter",
   tokenPrefix: "A",
   uncollectedHoldWindow: "Show end + 30 min",
@@ -554,6 +648,7 @@ const INITIAL_SETTINGS: TheatreSettings = {
 
 interface MemoryStore {
   screens: ScreenInfo[];
+  shows: ShowSlot[];
   menuItems: MenuItem[];
   orders: Order[];
   idempotencyStore: Map<string, Order>;
@@ -569,6 +664,7 @@ const store: MemoryStore =
   globalForStore.__theatreSnacksStore ??
   (globalForStore.__theatreSnacksStore = {
     screens: INITIAL_SCREENS,
+    shows: INITIAL_SHOWS,
     menuItems: INITIAL_MENU_ITEMS,
     orders: INITIAL_ORDERS,
     idempotencyStore: new Map<string, Order>(),
@@ -579,8 +675,28 @@ const store: MemoryStore =
 if (!store.settings) {
   store.settings = { ...INITIAL_SETTINGS };
 }
+if (typeof store.settings.platformFeePaise !== "number") {
+  store.settings.platformFeePaise = 500;
+}
+if (typeof store.settings.screenCount !== "number") {
+  store.settings.screenCount = store.screens.length;
+}
+if (!store.settings.screenTokenPrefixes) {
+  store.settings.screenTokenPrefixes = { 1: "A", 2: "B", 3: "C" };
+}
+
+function defaultTokenPrefixForScreen(screenNumber: number): string {
+  if (screenNumber >= 1 && screenNumber <= 26) {
+    return String.fromCharCode(64 + screenNumber);
+  }
+  return `S${screenNumber}`;
+}
+if (!store.shows) {
+  store.shows = [...INITIAL_SHOWS];
+}
 
 const SCREENS = store.screens;
+const SHOWS = store.shows;
 const MENU_ITEMS = store.menuItems;
 const ORDERS = store.orders;
 const idempotencyStore = store.idempotencyStore;
@@ -747,9 +863,15 @@ export async function createOrder(
 
   const subtotalPaise = lineItems.reduce((sum, i) => sum + i.lineTotalPaise, 0);
   const taxPaise = Math.round(subtotalPaise * store.settings.taxRate);
-  const totalPaise = subtotalPaise + taxPaise;
+  const platformFeePaise = store.settings.platformFeePaise ?? 0;
+  const totalPaise = subtotalPaise + taxPaise + platformFeePaise;
 
-  const prefix = store.settings.tokenPrefix.trim().toUpperCase() || "A";
+  const rawPrefix =
+    store.settings.screenTokenPrefixes?.[screen.screenNumber] ??
+    defaultTokenPrefixForScreen(screen.screenNumber);
+  const prefix =
+    rawPrefix.trim().toUpperCase() ||
+    defaultTokenPrefixForScreen(screen.screenNumber);
   const token = `${prefix}-${String(store.tokenCounter).padStart(3, "0")}`;
   store.tokenCounter += 1;
 
@@ -769,6 +891,9 @@ export async function createOrder(
     items: lineItems,
     subtotalPaise,
     taxPaise,
+    platformFeePaise,
+    taxRate: store.settings.taxRate,
+    gstNumber: store.settings.gstNumber,
     totalPaise,
     status: "pending_payment",
     createdAt: now,
@@ -995,6 +1120,10 @@ export async function addScreen(input: {
   };
 
   SCREENS.push(newScreen);
+  store.settings.screenCount = SCREENS.length;
+  store.settings.screenTokenPrefixes[nextNumber] =
+    store.settings.screenTokenPrefixes[nextNumber] ??
+    defaultTokenPrefixForScreen(nextNumber);
   return resolveScreenState(newScreen);
 }
 
@@ -1031,8 +1160,117 @@ export async function updateScreen(
   return resolveScreenState(screen);
 }
 
+export async function listShows(): Promise<ShowSlot[]> {
+  return [...SHOWS].sort((a, b) => {
+    if (a.screenNumber !== b.screenNumber) return a.screenNumber - b.screenNumber;
+    return (parseTodayTimeMs(a.startTime) ?? 0) - (parseTodayTimeMs(b.startTime) ?? 0);
+  });
+}
+
+export async function addShow(input: {
+  screenNumber: number;
+  movieName: string;
+  startTime: string;
+  intervalStartTime: string;
+  intervalEndTime: string;
+  endTime: string;
+}): Promise<{ ok: true; show: ShowSlot } | { ok: false; error: string }> {
+  if (!SCREENS.some((s) => s.screenNumber === input.screenNumber)) {
+    return { ok: false, error: `Screen ${input.screenNumber} does not exist.` };
+  }
+  const startMs = parseTodayTimeMs(input.startTime);
+  const intStartMs = parseTodayTimeMs(input.intervalStartTime);
+  const intEndMs = parseTodayTimeMs(input.intervalEndTime);
+  const endMs = parseTodayTimeMs(input.endTime);
+
+  if (
+    startMs === null ||
+    intStartMs === null ||
+    intEndMs === null ||
+    endMs === null
+  ) {
+    return {
+      ok: false,
+      error: "Use valid times like 10:00 AM or 2:30 PM.",
+    };
+  }
+  if (startMs >= intStartMs || intStartMs > intEndMs || intEndMs >= endMs) {
+    return {
+      ok: false,
+      error: "Times must be in order: Start < Interval Start <= Interval End < Show End.",
+    };
+  }
+
+  const overlaps = SHOWS.some((s) => {
+    if (s.screenNumber !== input.screenNumber) return false;
+    const sStart = parseTodayTimeMs(s.startTime);
+    const sEnd = parseTodayTimeMs(s.endTime);
+    if (sStart === null || sEnd === null) return false;
+    return startMs < sEnd && endMs > sStart;
+  });
+  if (overlaps) {
+    return {
+      ok: false,
+      error: `Screen ${input.screenNumber} already has an overlapping show in that time window.`,
+    };
+  }
+
+  const newShow: ShowSlot = {
+    id: `shw_${Date.now().toString(36)}`,
+    screenNumber: input.screenNumber,
+    movieName: input.movieName.trim(),
+    startTime: input.startTime.trim(),
+    intervalStartTime: input.intervalStartTime.trim(),
+    intervalEndTime: input.intervalEndTime.trim(),
+    endTime: input.endTime.trim(),
+    paused: false,
+  };
+  SHOWS.push(newShow);
+  return { ok: true, show: { ...newShow } };
+}
+
+export async function updateShow(
+  showId: string,
+  patch: Partial<Omit<ShowSlot, "id" | "screenNumber">>
+): Promise<ShowSlot | null> {
+  const show = SHOWS.find((s) => s.id === showId);
+  if (!show) return null;
+  if (typeof patch.movieName === "string" && patch.movieName.trim()) {
+    show.movieName = patch.movieName.trim();
+  }
+  if (typeof patch.startTime === "string") show.startTime = patch.startTime.trim();
+  if (typeof patch.intervalStartTime === "string") {
+    show.intervalStartTime = patch.intervalStartTime.trim();
+  }
+  if (typeof patch.intervalEndTime === "string") {
+    show.intervalEndTime = patch.intervalEndTime.trim();
+  }
+  if (typeof patch.endTime === "string") show.endTime = patch.endTime.trim();
+  if (typeof patch.paused === "boolean") show.paused = patch.paused;
+  return { ...show };
+}
+
+export async function deleteShow(showId: string): Promise<boolean> {
+  const idx = SHOWS.findIndex((s) => s.id === showId);
+  if (idx === -1) return false;
+  SHOWS.splice(idx, 1);
+  return true;
+}
+
 export async function getSettings(): Promise<TheatreSettings> {
-  return { ...store.settings };
+  const prefixes: Record<number, string> = {
+    ...store.settings.screenTokenPrefixes,
+  };
+  for (const s of SCREENS) {
+    if (!prefixes[s.screenNumber]) {
+      prefixes[s.screenNumber] = defaultTokenPrefixForScreen(s.screenNumber);
+    }
+  }
+  return {
+    ...store.settings,
+    screenCount: SCREENS.length,
+    screenTokenPrefixes: prefixes,
+  };
 }
 
 export async function updateSettings(
@@ -1041,6 +1279,8 @@ export async function updateSettings(
   if (typeof patch.name === "string" && patch.name.trim()) {
     store.settings.name = patch.name.trim();
     THEATRE_CONFIG.name = store.settings.name;
+    for (const scr of SCREENS) scr.theatreName = store.settings.name;
+    for (const ord of ORDERS) ord.theatreName = store.settings.name;
   }
   if (typeof patch.tagline === "string") {
     store.settings.tagline = patch.tagline.trim();
@@ -1052,6 +1292,9 @@ export async function updateSettings(
   if (typeof patch.taxRate === "number" && patch.taxRate >= 0) {
     store.settings.taxRate = patch.taxRate;
     THEATRE_CONFIG.taxRate = patch.taxRate;
+  }
+  if (typeof patch.platformFeePaise === "number" && patch.platformFeePaise >= 0) {
+    store.settings.platformFeePaise = Math.round(patch.platformFeePaise);
   }
   if (typeof patch.supportPhone === "string") {
     store.settings.supportPhone = patch.supportPhone.trim();
@@ -1082,6 +1325,62 @@ export async function updateSettings(
   }
   if (typeof patch.uncollectedHoldWindow === "string") {
     store.settings.uncollectedHoldWindow = patch.uncollectedHoldWindow.trim();
+  }
+  if (typeof patch.screenCount === "number" && patch.screenCount >= 1) {
+    const target = Math.min(20, Math.max(1, Math.round(patch.screenCount)));
+    // Add new screens if increasing
+    while (SCREENS.length < target) {
+      const nextNum =
+        SCREENS.reduce((max, s) => Math.max(max, s.screenNumber), 0) + 1;
+      SCREENS.push({
+        theatreSlug: THEATRE_CONFIG.slug,
+        theatreName: store.settings.name,
+        screenNumber: nextNum,
+        movieName: "Now Showing",
+        showTime: "7:30 PM",
+        intervalTime: "8:30 PM",
+        autoSchedule: true,
+        intervalInMinutes: 60,
+        orderingOpen: true,
+      });
+      if (!store.settings.screenTokenPrefixes[nextNum]) {
+        store.settings.screenTokenPrefixes[nextNum] =
+          defaultTokenPrefixForScreen(nextNum);
+      }
+    }
+    // Safely remove trailing screens only if they have no active orders
+    while (SCREENS.length > target) {
+      const maxNum = SCREENS.reduce((max, s) => Math.max(max, s.screenNumber), 0);
+      const hasActiveOrders = ORDERS.some(
+        (o) =>
+          o.screenNumber === maxNum &&
+          (o.status === "paid" ||
+            o.status === "accepted" ||
+            o.status === "preparing" ||
+            o.status === "packing" ||
+            o.status === "ready")
+      );
+      if (hasActiveOrders) break;
+      const idx = SCREENS.findIndex((s) => s.screenNumber === maxNum);
+      if (idx === -1) break;
+      SCREENS.splice(idx, 1);
+      for (let i = SHOWS.length - 1; i >= 0; i--) {
+        if (SHOWS[i].screenNumber === maxNum) SHOWS.splice(i, 1);
+      }
+    }
+    store.settings.screenCount = SCREENS.length;
+  }
+  if (patch.screenTokenPrefixes && typeof patch.screenTokenPrefixes === "object") {
+    const nextPrefixes: Record<number, string> = {
+      ...store.settings.screenTokenPrefixes,
+    };
+    for (const [k, v] of Object.entries(patch.screenTokenPrefixes)) {
+      const num = Number.parseInt(k, 10);
+      if (Number.isFinite(num) && num >= 1 && typeof v === "string" && v.trim()) {
+        nextPrefixes[num] = v.trim().toUpperCase().slice(0, 3);
+      }
+    }
+    store.settings.screenTokenPrefixes = nextPrefixes;
   }
   if (typeof patch.staffPin === "string" && /^[0-9]{4}$/.test(patch.staffPin)) {
     store.settings.staffPin = patch.staffPin;

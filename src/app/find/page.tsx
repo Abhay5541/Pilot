@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { Button, Header, useCart } from "@/components";
 import { SearchField } from "@/components/base/search-field/search-field";
 
 export default function FindOrderPage() {
+  const prefersReducedMotion = useReducedMotion();
   const { customerDetails } = useCart();
   const [phone, setPhone] = React.useState(customerDetails.phone || "");
   const [lastOrderId, setLastOrderId] = React.useState<string | null>(null);
@@ -128,7 +129,7 @@ export default function FindOrderPage() {
               return (
                 <motion.div
                   key={order.id}
-                  whileTap={{ scale: 0.985 }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                   transition={{ type: "spring", bounce: 0, duration: 0.2 }}
                 >
                   <Link

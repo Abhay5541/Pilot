@@ -15,26 +15,26 @@ export default function InvalidQrPage() {
             QR CODE NOT ACTIVE
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            This QR code does not match an active screen. Pick your screen
-            below or scan the poster inside your hall.
+            This QR code is not active. Please scan the QR code inside your
+            auditorium or at the lobby counter.
           </p>
+
+          <div className="mt-6 space-y-3">
+            <Link
+              href="/find"
+              className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
+            >
+              Find my existing order
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center justify-center px-4 text-sm font-semibold text-muted underline underline-offset-4 transition-colors hover:text-ink"
+            >
+              Back to home
+            </Link>
+          </div>
         </Card>
       </main>
-
-      <div className="space-y-2.5 border-t border-line/70 bg-surface/90 px-5 pb-7 pt-4 backdrop-blur-md">
-        <Link
-          href="/"
-          className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
-        >
-          Select your screen
-        </Link>
-        <Link
-          href="/find"
-          className="flex min-h-[44px] w-full items-center justify-center rounded-[12px] border border-line font-semibold text-ink"
-        >
-          Find my existing order
-        </Link>
-      </div>
     </div>
   );
 }

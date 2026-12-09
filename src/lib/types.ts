@@ -78,15 +78,29 @@ export interface TheatreSettings {
   tagline: string;
   gstNumber: string;
   taxRate: number;
+  platformFeePaise: number;
   supportPhone: string;
   ebillFooterNote: string;
   cutoffBeforeIntervalMinutes: number;
   paymentHoldMinutes: number;
   pauseAllOrdering: boolean;
+  screenCount: number;
+  screenTokenPrefixes: Record<number, string>;
   pickupCounterLabel: string;
   tokenPrefix: string;
   uncollectedHoldWindow: string;
   staffPin: string;
+}
+
+export interface ShowSlot {
+  id: string;
+  screenNumber: number;
+  movieName: string;
+  startTime: string;
+  intervalStartTime: string;
+  intervalEndTime: string;
+  endTime: string;
+  paused?: boolean;
 }
 
 export interface ScreenInfo {
@@ -99,6 +113,7 @@ export interface ScreenInfo {
   autoSchedule?: boolean;
   intervalInMinutes: number;
   orderingOpen: boolean;
+  activeShowId?: string;
 }
 
 export interface MenuItem {
@@ -156,6 +171,9 @@ export interface Order {
   items: OrderLineItem[];
   subtotalPaise: number;
   taxPaise: number;
+  platformFeePaise?: number;
+  taxRate?: number;
+  gstNumber?: string;
   totalPaise: number;
   status: OrderStatus;
   upiRef?: string;

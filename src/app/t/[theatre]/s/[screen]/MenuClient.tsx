@@ -479,7 +479,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         rightSlot={
           <motion.button
             type="button"
-            whileTap={{ scale: 0.94 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
             onClick={() => setEditingDetails(true)}
             aria-label="Wrong seat number? Change seat or details"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gold/40 bg-surface px-3.5 text-xs font-semibold text-gold cursor-pointer hover:border-gold"
@@ -570,11 +570,11 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   {active && (
                     <motion.span
                       layoutId="menu-category-pill"
-                      transition={{
-                        type: "spring",
-                        bounce: 0.12,
-                        duration: 0.35,
-                      }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.01 }
+                          : { type: "spring", bounce: 0.12, duration: 0.32 }
+                      }
                       className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
                     />
                   )}
@@ -614,11 +614,11 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   {active && (
                     <motion.span
                       layoutId="menu-diet-pill"
-                      transition={{
-                        type: "spring",
-                        bounce: 0.12,
-                        duration: 0.32,
-                      }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.01 }
+                          : { type: "spring", bounce: 0.12, duration: 0.32 }
+                      }
                       className="absolute inset-0 rounded-full border border-white/15 bg-surface-elevated shadow-sm"
                     />
                   )}
@@ -793,7 +793,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     ) : (
                       <motion.button
                         type="button"
-                        whileTap={{ scale: 0.88 }}
+                        whileTap={
+                          prefersReducedMotion ? undefined : { scale: 0.88 }
+                        }
                         transition={{ type: "spring", bounce: 0, duration: 0.2 }}
                         onClick={() => increment(item.id)}
                         aria-label={`Add ${item.name}`}
@@ -866,11 +868,15 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     initial={{ y: "100%" }}
                     animate={{
                       y: 0,
-                      transition: { type: "spring", bounce: 0.04, duration: 0.32 },
+                      transition: prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { type: "spring", bounce: 0.04, duration: 0.32 },
                     }}
                     exit={{
                       y: "100%",
-                      transition: { duration: 0.24, ease: "easeIn" },
+                      transition: prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { duration: 0.24, ease: "easeIn" },
                     }}
                     drag="y"
                     dragConstraints={{ top: 0 }}
@@ -971,11 +977,15 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     initial={{ y: "100%" }}
                     animate={{
                       y: 0,
-                      transition: { type: "spring", bounce: 0.04, duration: 0.32 },
+                      transition: prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { type: "spring", bounce: 0.04, duration: 0.32 },
                     }}
                     exit={{
                       y: "100%",
-                      transition: { duration: 0.24, ease: "easeIn" },
+                      transition: prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { duration: 0.24, ease: "easeIn" },
                     }}
                     className="glass-chrome pointer-events-auto w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-4 shadow-2xl outline-none"
                   >

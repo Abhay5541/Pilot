@@ -11,10 +11,14 @@ import {
   TokenTicket,
 } from "@/components";
 import { ProgressBar } from "@/components/base/progress/progress";
+import { useSupportPhone } from "@/components/CartContext";
 
 export function OrderClient({ initialOrder }: { initialOrder: Order }) {
   const [order, setOrder] = React.useState<Order>(initialOrder);
   const [retrying, setRetrying] = React.useState(false);
+  const supportPhone = useSupportPhone();
+  const halfTaxPct =
+    Math.round(((order.taxRate ?? 0.05) * 100 / 2) * 10) / 10;
 
   const menuHref = `/t/${order.theatreSlug}/s/${order.screenNumber}`;
 
@@ -199,10 +203,21 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
                 <span>{formatRupees(item.lineTotalPaise)}</span>
               </div>
             ))}
+            {(order.platformFeePaise ?? 0) > 0 && (
+              <div className="flex justify-between py-1">
+                <span>Platform fee</span>
+                <span>{formatRupees(order.platformFeePaise ?? 0)}</span>
+              </div>
+            )}
             <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold text-ink">
               <span>Total paid</span>
               <span>{formatRupees(order.totalPaise)}</span>
             </div>
+            {order.gstNumber && (
+              <p className="mt-2 text-[11px] text-muted">
+                GSTIN: <span className="font-mono text-ink/80">{order.gstNumber}</span>
+              </p>
+            )}
           </Card>
         ) : (
           <StatusTimeline
@@ -219,30 +234,46 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
             <span className="text-gold">View details ▾</span>
           </summary>
           <div className="mt-3 space-y-1 border-t border-line pt-2.5">
-            <p className="mb-1.5">GSTIN: 29ABCDE1234F1Z5</p>
+            {order.gstNumber && (
+              <p className="mb-1.5">GSTIN: {order.gstNumber}</p>
+            )}
             <div className="flex justify-between">
               <span>Subtotal</span>
               <span>{formatRupees(order.subtotalPaise)}</span>
             </div>
             <div className="flex justify-between">
-              <span>CGST (2.5%)</span>
+              <span>CGST ({halfTaxPct}%)</span>
               <span>{formatRupees(Math.floor(order.taxPaise / 2))}</span>
             </div>
             <div className="flex justify-between">
-              <span>SGST (2.5%)</span>
+              <span>SGST ({halfTaxPct}%)</span>
               <span>{formatRupees(Math.ceil(order.taxPaise / 2))}</span>
             </div>
+            {(order.platformFeePaise ?? 0) > 0 && (
+              <div className="flex justify-between">
+                <span>Platform fee</span>
+                <span>{formatRupees(order.platformFeePaise ?? 0)}</span>
+              </div>
+            )}
             <div className="flex justify-between font-semibold text-ink pt-1">
               <span>Total paid</span>
               <span>{formatRupees(order.totalPaise)}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="mt-2 inline-block underline text-gold cursor-pointer"
-            >
-              Print / Save receipt
-            </button>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-block underline text-gold transition-transform active:scale-[0.97] cursor-pointer"
+              >
+                Print / Save receipt
+              </button>
+              <a
+                href={`tel:${supportPhone.replace(/[^+\d]/g, "")}`}
+                className="text-muted underline hover:text-ink"
+              >
+                Support: {supportPhone}
+              </a>
+            </div>
           </div>
         </details>
       </main>

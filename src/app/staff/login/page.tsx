@@ -17,27 +17,47 @@ export default function StaffLoginPage() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const [pin, setPin] = React.useState("");
-  const [error, setError] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [verifying, setVerifying] = React.useState(false);
 
   const submitPin = React.useCallback(
-    (code: string) => {
+    async (code: string) => {
+      if (verifying) return;
       if (code.length !== 4) {
-        setError(true);
-        window.setTimeout(() => setError(false), 450);
+        setError("Enter all 4 digits.");
         return;
       }
-      router.push("/staff");
+      setVerifying(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/staff/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: code }),
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          setError(data.error ?? "Incorrect PIN. Please try again.");
+          setPin("");
+          return;
+        }
+        router.push("/staff");
+      } catch {
+        setError("Network error. Please retry.");
+      } finally {
+        setVerifying(false);
+      }
     },
-    [router]
+    [router, verifying]
   );
 
   const pushDigit = React.useCallback((digit: string) => {
-    setError(false);
+    setError(null);
     setPin((prev) => (prev.length < 4 ? `${prev}${digit}` : prev));
   }, []);
 
   const popDigit = React.useCallback(() => {
-    setError(false);
+    setError(null);
     setPin((prev) => prev.slice(0, -1));
   }, []);
 
@@ -52,11 +72,11 @@ export default function StaffLoginPage() {
         popDigit();
       } else if (e.key === "Escape") {
         e.preventDefault();
-        setError(false);
+        setError(null);
         setPin("");
       } else if (e.key === "Enter") {
         e.preventDefault();
-        submitPin(pin);
+        void submitPin(pin);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -77,7 +97,13 @@ export default function StaffLoginPage() {
             ENTER STAFF PIN
           </h1>
           <p className="mt-1 text-xs text-text-tertiary">
-            4-digit kitchen access code
+            {error ? (
+              <span className="font-semibold text-danger" role="alert">
+                {error}
+              </span>
+            ) : (
+              "4-digit kitchen access code"
+            )}
           </p>
 
           {/* PIN indicator slots */}
@@ -147,7 +173,7 @@ export default function StaffLoginPage() {
               whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
               transition={{ type: "spring", bounce: 0, duration: 0.14 }}
               onClick={() => {
-                setError(false);
+                setError(null);
                 setPin("");
               }}
               disabled={pin.length === 0}
@@ -185,10 +211,11 @@ export default function StaffLoginPage() {
               variant="primary"
               size="medium"
               trailingIcon={RiArrowRightLine}
-              onClick={() => submitPin(pin)}
+              disabled={verifying}
+              onClick={() => void submitPin(pin)}
               className="min-h-[48px] w-full justify-center"
             >
-              Unlock kitchen
+              {verifying ? "Checking..." : "Unlock kitchen"}
             </Button>
           </div>
         </div>

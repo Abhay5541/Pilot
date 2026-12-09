@@ -1,75 +1,103 @@
 "use client";
 
 import * as React from "react";
-import type { ScreenInfo } from "@/lib/types";
+import * as Select from "@radix-ui/react-select";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
+import type { ScreenInfo, ShowSlot } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
 
 export default function AdminScreensPage() {
+  const prefersReducedMotion = useReducedMotion();
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
-  const [savedScreen, setSavedScreen] = React.useState<number | null>(null);
-  const [showAdd, setShowAdd] = React.useState(false);
-  const [newMovie, setNewMovie] = React.useState("");
-  const [newShowTime, setNewShowTime] = React.useState("7:30 PM");
-  const [newIntervalTime, setNewIntervalTime] = React.useState("8:30 PM");
+  const [shows, setShows] = React.useState<ShowSlot[]>([]);
+  const [cutoffMin, setCutoffMin] = React.useState(15);
+  const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
+
+  const [showAddForm, setShowAddForm] = React.useState(false);
+  const [targetScreen, setTargetScreen] = React.useState("1");
+  const [movieName, setMovieName] = React.useState("");
+  const [startTime, setStartTime] = React.useState("10:00 AM");
+  const [intervalStartTime, setIntervalStartTime] = React.useState("11:25 AM");
+  const [intervalEndTime, setIntervalEndTime] = React.useState("11:40 AM");
+  const [endTime, setEndTime] = React.useState("1:00 PM");
   const [addError, setAddError] = React.useState<string | null>(null);
   const [adding, setAdding] = React.useState(false);
 
-  const loadScreens = React.useCallback(async () => {
-    const res = await fetch("/api/screens", { cache: "no-store" });
-    if (res.ok) {
-      const data = (await res.json()) as { screens: ScreenInfo[] };
+  const loadAll = React.useCallback(async () => {
+    const [screensRes, settingsRes] = await Promise.all([
+      fetch("/api/screens", { cache: "no-store" }),
+      fetch("/api/settings", { cache: "no-store" }),
+    ]);
+    if (screensRes.ok) {
+      const data = (await screensRes.json()) as {
+        screens: ScreenInfo[];
+        shows?: ShowSlot[];
+      };
       setScreens(data.screens ?? []);
+      setShows(data.shows ?? []);
+    }
+    if (settingsRes.ok) {
+      const settingsData = (await settingsRes.json()) as {
+        settings?: { cutoffBeforeIntervalMinutes?: number };
+      };
+      if (
+        typeof settingsData.settings?.cutoffBeforeIntervalMinutes === "number"
+      ) {
+        setCutoffMin(settingsData.settings.cutoffBeforeIntervalMinutes);
+      }
     }
   }, []);
 
   React.useEffect(() => {
-    void loadScreens();
-    const timer = setInterval(() => void loadScreens(), 30000);
+    void loadAll();
+    const timer = setInterval(() => void loadAll(), 30000);
     return () => clearInterval(timer);
-  }, [loadScreens]);
+  }, [loadAll]);
 
-  const updateScreenField = async (
+  const toggleScreenAccepting = async (
     screenNumber: number,
-    patch: Partial<
-      Pick<
-        ScreenInfo,
-        | "movieName"
-        | "showTime"
-        | "intervalTime"
-        | "autoSchedule"
-        | "intervalInMinutes"
-        | "orderingOpen"
-      >
-    >
+    accepting: boolean
   ) => {
-    setScreens((curr) =>
-      curr.map((s) =>
-        s.screenNumber === screenNumber ? { ...s, ...patch } : s
-      )
-    );
-
     const res = await fetch("/api/screens", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ screenNumber, ...patch }),
+      body: JSON.stringify({
+        screenNumber,
+        autoSchedule: accepting,
+        orderingOpen: accepting,
+      }),
     });
     if (res.ok) {
-      const data = (await res.json()) as { screen: ScreenInfo };
-      setScreens((curr) =>
-        curr.map((s) =>
-          s.screenNumber === screenNumber ? data.screen : s
-        )
-      );
-      setSavedScreen(screenNumber);
-      setTimeout(() => setSavedScreen(null), 1500);
+      const data = (await res.json()) as {
+        screens: ScreenInfo[];
+        shows?: ShowSlot[];
+      };
+      setScreens(data.screens ?? []);
+      if (data.shows) setShows(data.shows);
     }
   };
 
-  const handleAddScreen = async (e: React.FormEvent) => {
+  const handleDeleteShow = async (showId: string) => {
+    const res = await fetch(`/api/screens?showId=${encodeURIComponent(showId)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        screens: ScreenInfo[];
+        shows?: ShowSlot[];
+      };
+      setScreens(data.screens ?? []);
+      if (data.shows) setShows(data.shows);
+      toast.success("Show removed");
+    }
+  };
+
+  const handleAddShow = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMovie.trim() || adding) return;
+    if (!movieName.trim() || adding) return;
     setAdding(true);
     setAddError(null);
     try {
@@ -77,112 +105,282 @@ export default function AdminScreensPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          movieName: newMovie.trim(),
-          showTime: newShowTime.trim(),
-          intervalTime: newIntervalTime.trim(),
-          autoSchedule: true,
+          screenNumber: Number.parseInt(targetScreen, 10),
+          movieName: movieName.trim(),
+          startTime: startTime.trim(),
+          intervalStartTime: intervalStartTime.trim(),
+          intervalEndTime: intervalEndTime.trim(),
+          endTime: endTime.trim(),
         }),
       });
       const data = (await res.json()) as {
-        screen?: ScreenInfo;
+        screens?: ScreenInfo[];
+        shows?: ShowSlot[];
         error?: string;
       };
-      if (!res.ok || !data.screen) {
-        setAddError(data.error ?? "Could not add screen.");
+      if (!res.ok) {
+        setAddError(data.error ?? "Could not add show.");
         return;
       }
-      setScreens((curr) => [...curr, data.screen!]);
-      setNewMovie("");
-      setShowAdd(false);
-      toast.success(`Screen ${data.screen.screenNumber} added`);
+      if (data.screens) setScreens(data.screens);
+      if (data.shows) setShows(data.shows);
+      setMovieName("");
+      toast.success(`Show scheduled on Screen ${targetScreen}`);
     } finally {
       setAdding(false);
     }
   };
 
+  const visibleScreens =
+    screenFilter === "all"
+      ? screens
+      : screens.filter((s) => s.screenNumber === screenFilter);
+
   return (
     <AdminShell active="screens">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl font-bold">
-              Screens &amp; Showtimes ({screens.length})
-            </h1>
-            <span className="rounded-full border border-line bg-surface px-3.5 py-1 text-xs font-semibold text-muted">
-              Auto-closes 15m before interval starts
-            </span>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-3xl font-bold">
+                Screens &amp; Showtimes
+              </h1>
+              <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-muted">
+                {screens.length} screens · {shows.length} shows today
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Schedule all shows for the day in the morning. Screens
+              auto-switch between shows and close ordering {cutoffMin} min before
+              each interval.
+            </p>
           </div>
-          <button
+
+          <motion.button
             type="button"
-            onClick={() => setShowAdd((v) => !v)}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+            onClick={() => setShowAddForm((v) => !v)}
             className={[
-              "min-h-[44px] rounded-full px-4 text-sm font-bold cursor-pointer transition-colors",
-              showAdd
+              "inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold cursor-pointer transition-colors",
+              showAddForm
                 ? "border border-line bg-surface text-ink"
                 : "bg-gold text-bg",
             ].join(" ")}
           >
-            {showAdd ? "Close" : "+ Add screen"}
-          </button>
+            <motion.span
+              animate={{ rotate: showAddForm ? 45 : 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { type: "spring", bounce: 0, duration: 0.22 }
+              }
+              className="inline-flex"
+            >
+              <RiAddLine className="size-4" aria-hidden="true" />
+            </motion.span>
+            <span>{showAddForm ? "Close" : "Add show"}</span>
+          </motion.button>
         </div>
 
-        {showAdd && (
-          <form
-            onSubmit={handleAddScreen}
-            className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:items-end"
-          >
-            <label className="block">
-              Movie name
-              <input
-                required
-                value={newMovie}
-                onChange={(e) => setNewMovie(e.target.value)}
-                placeholder="e.g. Devara"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <label className="block">
-              Showtime
-              <input
-                required
-                value={newShowTime}
-                onChange={(e) => setNewShowTime(e.target.value)}
-                placeholder="e.g. 7:30 PM"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <label className="block">
-              Interval time
-              <input
-                required
-                value={newIntervalTime}
-                onChange={(e) => setNewIntervalTime(e.target.value)}
-                placeholder="e.g. 8:30 PM"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={adding}
-              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg cursor-pointer disabled:opacity-50"
+        <AnimatePresence initial={false}>
+          {showAddForm && (
+            <motion.div
+              key="add-show-form"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -6 }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { height: "auto", opacity: 1, y: 0 }
+              }
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -6 }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { type: "spring", bounce: 0, duration: 0.28 }
+              }
+              className="overflow-hidden"
             >
-              {adding ? "Adding..." : `Add Screen ${screens.length + 1}`}
-            </button>
-            {addError && (
-              <p className="col-span-full text-xs font-semibold text-danger">
-                {addError}
-              </p>
+              <form
+                onSubmit={handleAddShow}
+                className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs sm:grid-cols-2 lg:grid-cols-6 lg:items-end"
+              >
+                <div>
+                  <span className="block font-semibold text-muted">Screen</span>
+                  <Select.Root
+                    value={targetScreen}
+                    onValueChange={setTargetScreen}
+                  >
+                    <Select.Trigger
+                      aria-label="Select screen"
+                      className="mt-1 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
+                    >
+                      <Select.Value />
+                      <Select.Icon className="text-muted">▾</Select.Icon>
+                    </Select.Trigger>
+                    <Select.Portal>
+                      <Select.Content position="popper" sideOffset={6} asChild>
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          transition={{ duration: 0.16, ease: "easeOut" }}
+                          className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
+                        >
+                          <Select.Viewport className="space-y-1">
+                            {screens.map((s) => (
+                              <Select.Item
+                                key={s.screenNumber}
+                                value={String(s.screenNumber)}
+                                className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-[8px] px-3 text-sm font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
+                              >
+                                <Select.ItemText>
+                                  Screen {s.screenNumber}
+                                </Select.ItemText>
+                                <Select.ItemIndicator className="text-gold">
+                                  ✓
+                                </Select.ItemIndicator>
+                              </Select.Item>
+                            ))}
+                          </Select.Viewport>
+                        </motion.div>
+                      </Select.Content>
+                    </Select.Portal>
+                  </Select.Root>
+                </div>
+
+                <label className="block font-semibold text-muted lg:col-span-2">
+                  Movie name
+                  <input
+                    required
+                    value={movieName}
+                    onChange={(e) => setMovieName(e.target.value)}
+                    placeholder="e.g. Pushpa 2: The Rule"
+                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+
+                <label className="block font-semibold text-muted">
+                  Show starts
+                  <input
+                    required
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    placeholder="10:00 AM"
+                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+
+                <label className="block font-semibold text-muted">
+                  Interval starts
+                  <input
+                    required
+                    value={intervalStartTime}
+                    onChange={(e) => setIntervalStartTime(e.target.value)}
+                    placeholder="11:25 AM"
+                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+
+                <label className="block font-semibold text-muted">
+                  Interval ends
+                  <input
+                    required
+                    value={intervalEndTime}
+                    onChange={(e) => setIntervalEndTime(e.target.value)}
+                    placeholder="11:40 AM"
+                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+
+                <label className="block font-semibold text-muted">
+                  Show ends
+                  <input
+                    required
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    placeholder="1:00 PM"
+                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+
+                <div className="sm:col-span-2 lg:col-span-5" />
+
+                <button
+                  type="submit"
+                  disabled={adding}
+                  className="h-11 rounded-lg bg-gold px-5 text-sm font-bold text-bg transition-transform active:scale-[0.97] disabled:opacity-50 cursor-pointer"
+                >
+                  {adding ? "Adding..." : "Save show"}
+                </button>
+
+                {addError && (
+                  <p className="col-span-full text-xs font-semibold text-danger">
+                    {addError}
+                  </p>
+                )}
+              </form>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Screen filter tabs (uniform glass-chrome + sliding gold pill) */}
+        <div className="flex justify-start">
+          <div
+            role="group"
+            aria-label="Filter screens"
+            className="glass-chrome inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]"
+          >
+            {(["all", ...screens.map((s) => s.screenNumber)] as const).map(
+              (val) => {
+                const isActive = screenFilter === val;
+                return (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    onClick={() => setScreenFilter(val)}
+                    className={[
+                      "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
+                      isActive ? "text-bg" : "text-muted hover:text-ink",
+                    ].join(" ")}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="admin-screens-pill"
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0.01 }
+                            : { type: "spring", bounce: 0.12, duration: 0.32 }
+                        }
+                        className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {val === "all" ? "All screens" : `Screen ${val}`}
+                    </span>
+                  </button>
+                );
+              }
             )}
-          </form>
-        )}
+          </div>
+        </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          {screens.map((screen) => {
-            const isAuto = screen.autoSchedule !== false;
+          {visibleScreens.map((screen) => {
+            const acceptingOrders = screen.autoSchedule !== false;
+            const screenShows = shows.filter(
+              (sh) => sh.screenNumber === screen.screenNumber
+            );
             return (
               <section
                 key={screen.screenNumber}
-                className="rounded-xl border border-line bg-surface p-5"
+                className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -203,87 +401,90 @@ export default function AdminScreensPage() {
 
                   <Switch
                     size="sm"
-                    isSelected={isAuto}
+                    isSelected={acceptingOrders}
                     onChange={(val) =>
-                      updateScreenField(screen.screenNumber, {
-                        autoSchedule: val,
-                      })
+                      toggleScreenAccepting(screen.screenNumber, val)
                     }
+                    aria-label={`Accepting orders for Screen ${screen.screenNumber}`}
                   >
-                    Auto-schedule
+                    Accepting orders
                   </Switch>
                 </div>
 
-                <div className="mt-4 space-y-3 text-sm">
-                  <label className="block">
-                    Movie name
-                    <input
-                      value={screen.movieName}
-                      onChange={(e) =>
-                        updateScreenField(screen.screenNumber, {
-                          movieName: e.target.value,
-                        })
-                      }
-                      className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                    />
-                  </label>
+                {/* Active show summary */}
+                <div className="rounded-xl border border-line/70 bg-bg/60 px-3.5 py-2.5 text-xs">
+                  <p className="font-semibold text-ink">
+                    Active: {screen.movieName}{" "}
+                    <span className="font-normal text-muted">
+                      ({screen.showTime})
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-muted">
+                    {!acceptingOrders
+                      ? `Ordering paused manually for Screen ${screen.screenNumber}.`
+                      : screen.orderingOpen
+                        ? `Interval in ${screen.intervalInMinutes} min · Auto-closes ${cutoffMin} min before ${screen.intervalTime || "interval"}.`
+                        : `Closed (within ${cutoffMin} min of ${screen.intervalTime || "interval"} or show ended).`}
+                  </p>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block">
-                      Showtime
-                      <input
-                        value={screen.showTime}
-                        placeholder="e.g. 6:15 PM"
-                        onChange={(e) =>
-                          updateScreenField(screen.screenNumber, {
-                            showTime: e.target.value,
-                          })
-                        }
-                        className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                      />
-                    </label>
-
-                    <label className="block">
-                      Interval time
-                      <input
-                        value={screen.intervalTime ?? ""}
-                        placeholder="e.g. 7:15 PM"
-                        onChange={(e) =>
-                          updateScreenField(screen.screenNumber, {
-                            intervalTime: e.target.value,
-                          })
-                        }
-                        className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                      />
-                    </label>
-                  </div>
-
-                  {isAuto ? (
-                    <p className="rounded-lg border border-line/70 bg-bg/60 px-3 py-2 text-xs text-muted">
-                      {screen.orderingOpen
-                        ? `Interval in ${screen.intervalInMinutes} min · Ordering closes automatically 15 min before ${screen.intervalTime || "interval"}.`
-                        : `Within 15 min of ${screen.intervalTime || "interval"} (or interval passed) · Closed for kitchen packing.`}
+                {/* Day's scheduled shows */}
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Today&apos;s schedule ({screenShows.length})
+                  </p>
+                  {screenShows.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-muted">
+                      No shows scheduled yet. Click &ldquo;Add show&rdquo; above.
                     </p>
                   ) : (
-                    <div className="flex items-center justify-between rounded-lg border border-line/70 bg-bg/60 px-3 py-2.5 text-xs font-semibold text-ink">
-                      <span>Manual override: Ordering open</span>
-                      <Switch
-                        size="md"
-                        isSelected={screen.orderingOpen}
-                        onChange={(val) =>
-                          updateScreenField(screen.screenNumber, {
-                            orderingOpen: val,
-                          })
-                        }
-                        aria-label={`Manual override ordering for Screen ${screen.screenNumber}`}
-                      />
+                    <div className="space-y-2">
+                      {screenShows.map((sh) => {
+                        const isLive = sh.id === screen.activeShowId;
+                        return (
+                          <div
+                            key={sh.id}
+                            className={[
+                              "flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs",
+                              isLive
+                                ? "border-gold/50 bg-gold/5"
+                                : "border-line/70 bg-bg/40",
+                            ].join(" ")}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-ink">
+                                  {sh.movieName}
+                                </span>
+                                {isLive && (
+                                  <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold">
+                                    Active show
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 text-[11px] text-muted tabular-nums">
+                                Show {sh.startTime} – {sh.endTime} · Interval{" "}
+                                {sh.intervalStartTime} – {sh.intervalEndTime}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              aria-label={`Remove ${sh.movieName} at ${sh.startTime}`}
+                              onClick={() => handleDeleteShow(sh.id)}
+                              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.95] cursor-pointer"
+                            >
+                              <RiDeleteBinLine
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
-
-                {savedScreen === screen.screenNumber && (
-                  <p className="mt-3 text-xs font-semibold text-ok">Saved</p>
-                )}
               </section>
             );
           })}

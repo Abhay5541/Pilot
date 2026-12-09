@@ -9,8 +9,8 @@ import { Switch } from "@/components/base/switch/switch";
 export default function AdminSettingsPage() {
   const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
   const [taxPct, setTaxPct] = React.useState("5");
+  const [platformFeeRupees, setPlatformFeeRupees] = React.useState("5");
   const [cutoffMin, setCutoffMin] = React.useState("15");
-  const [holdMin, setHoldMin] = React.useState("5");
   const [saving, setSaving] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -22,8 +22,10 @@ export default function AdminSettingsPage() {
         const data = (await res.json()) as { settings: TheatreSettings };
         setSettings(data.settings);
         setTaxPct(String(Math.round(data.settings.taxRate * 100)));
+        setPlatformFeeRupees(
+          String(Math.round((data.settings.platformFeePaise ?? 500) / 100))
+        );
         setCutoffMin(String(data.settings.cutoffBeforeIntervalMinutes));
-        setHoldMin(String(data.settings.paymentHoldMinutes));
       }
     })();
   }, []);
@@ -44,14 +46,15 @@ export default function AdminSettingsPage() {
           tagline: settings.tagline,
           gstNumber: settings.gstNumber,
           taxRate: Number.parseFloat(taxPct || "5") / 100,
+          platformFeePaise: Math.round(
+            Number.parseFloat(platformFeeRupees || "0") * 100
+          ),
           supportPhone: settings.supportPhone,
           ebillFooterNote: settings.ebillFooterNote,
           cutoffBeforeIntervalMinutes: Number.parseInt(cutoffMin || "15", 10),
-          paymentHoldMinutes: Number.parseInt(holdMin || "5", 10),
           pauseAllOrdering: settings.pauseAllOrdering,
-          pickupCounterLabel: settings.pickupCounterLabel,
-          tokenPrefix: settings.tokenPrefix,
-          uncollectedHoldWindow: settings.uncollectedHoldWindow,
+          screenCount: settings.screenCount,
+          screenTokenPrefixes: settings.screenTokenPrefixes,
           staffPin: settings.staffPin,
         }),
       });
@@ -66,6 +69,11 @@ export default function AdminSettingsPage() {
         return;
       }
       setSettings(data.settings);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("theatre-settings-updated", { detail: data.settings })
+        );
+      }
       setSaved(true);
       toast.success("Settings saved");
       setTimeout(() => setSaved(false), 2500);
@@ -88,7 +96,7 @@ export default function AdminSettingsPage() {
           <button
             type="submit"
             disabled={saving || !settings}
-            className="min-h-[44px] rounded-full bg-gold px-6 py-2 text-sm font-bold text-bg cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] rounded-full bg-gold px-6 py-2 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
           >
             {saving ? "Saving..." : saved ? "Saved ✓" : "Save changes"}
           </button>
@@ -130,27 +138,7 @@ export default function AdminSettingsPage() {
                   className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
                 />
               </label>
-              <label className="block text-sm">
-                Tagline
-                <input
-                  value={settings.tagline}
-                  onChange={(e) =>
-                    setSettings({ ...settings, tagline: e.target.value })
-                  }
-                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                />
-              </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm">
-                  GST number
-                  <input
-                    value={settings.gstNumber}
-                    onChange={(e) =>
-                      setSettings({ ...settings, gstNumber: e.target.value })
-                    }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 uppercase text-ink outline-none focus:border-gold"
-                  />
-                </label>
                 <label className="block text-sm">
                   Tax rate (%)
                   <input
@@ -164,8 +152,31 @@ export default function AdminSettingsPage() {
                     className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
                   />
                 </label>
+                <label className="block text-sm">
+                  Platform fee (₹)
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={platformFeeRupees}
+                    onChange={(e) =>
+                      setPlatformFeeRupees(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                  />
+                </label>
               </div>
               <div className="grid grid-cols-2 gap-3">
+                <label className="block text-sm">
+                  GST number
+                  <input
+                    value={settings.gstNumber}
+                    onChange={(e) =>
+                      setSettings({ ...settings, gstNumber: e.target.value })
+                    }
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 uppercase text-ink outline-none focus:border-gold"
+                  />
+                </label>
                 <label className="block text-sm">
                   Support phone
                   <input
@@ -173,19 +184,6 @@ export default function AdminSettingsPage() {
                     value={settings.supportPhone}
                     onChange={(e) =>
                       setSettings({ ...settings, supportPhone: e.target.value })
-                    }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                  />
-                </label>
-                <label className="block text-sm">
-                  E-bill footer note
-                  <input
-                    value={settings.ebillFooterNote}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        ebillFooterNote: e.target.value,
-                      })
                     }
                     className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
                   />
@@ -198,34 +196,19 @@ export default function AdminSettingsPage() {
               <h2 className="font-display text-xl font-bold text-gold">
                 Ordering Cutoff &amp; Checkout
               </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm">
-                  Close before interval (min)
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={cutoffMin}
-                    onChange={(e) =>
-                      setCutoffMin(e.target.value.replace(/[^0-9]/g, ""))
-                    }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                  />
-                </label>
-                <label className="block text-sm">
-                  UPI hold timer (min)
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={holdMin}
-                    onChange={(e) =>
-                      setHoldMin(e.target.value.replace(/[^0-9]/g, ""))
-                    }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                  />
-                </label>
-              </div>
+              <label className="block text-sm">
+                Close before interval (min)
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={cutoffMin}
+                  onChange={(e) =>
+                    setCutoffMin(e.target.value.replace(/[^0-9]/g, ""))
+                  }
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                />
+              </label>
 
               <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-bg/60 p-3.5">
                 <div>
@@ -251,53 +234,99 @@ export default function AdminSettingsPage() {
               </div>
             </section>
 
-            {/* 3. Pickup Counter & Tokens */}
+            {/* 3. Screens & Token Prefixes */}
             <section className="space-y-3.5 rounded-2xl border border-line bg-surface p-5">
-              <h2 className="font-display text-xl font-bold text-gold">
-                Pickup Counter &amp; Tokens
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm">
-                  Pickup counter label
-                  <input
-                    value={settings.pickupCounterLabel}
-                    onChange={(e) =>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-gold">
+                    Screens &amp; Token Prefixes
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Adjust total auditoriums and assign a token letter per
+                    screen.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Decrease number of screens"
+                    disabled={settings.screenCount <= 1}
+                    onClick={() =>
                       setSettings({
                         ...settings,
-                        pickupCounterLabel: e.target.value,
+                        screenCount: Math.max(1, settings.screenCount - 1),
                       })
                     }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                  />
-                </label>
-                <label className="block text-sm">
-                  Token prefix
-                  <input
-                    maxLength={3}
-                    value={settings.tokenPrefix}
-                    onChange={(e) =>
+                    className="grid h-10 w-10 place-items-center rounded-full border border-line bg-bg text-lg font-bold text-ink transition-transform active:scale-[0.94] disabled:opacity-35 cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span className="min-w-[80px] text-center text-sm font-bold tabular-nums text-ink">
+                    {settings.screenCount}{" "}
+                    {settings.screenCount === 1 ? "screen" : "screens"}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase number of screens"
+                    disabled={settings.screenCount >= 20}
+                    onClick={() => {
+                      const nextCount = Math.min(20, settings.screenCount + 1);
+                      const nextPrefixes = { ...settings.screenTokenPrefixes };
+                      if (!nextPrefixes[nextCount]) {
+                        nextPrefixes[nextCount] =
+                          nextCount <= 26
+                            ? String.fromCharCode(64 + nextCount)
+                            : `S${nextCount}`;
+                      }
                       setSettings({
                         ...settings,
-                        tokenPrefix: e.target.value.toUpperCase(),
-                      })
-                    }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 uppercase text-ink outline-none focus:border-gold"
-                  />
-                </label>
+                        screenCount: nextCount,
+                        screenTokenPrefixes: nextPrefixes,
+                      });
+                    }}
+                    className="grid h-10 w-10 place-items-center rounded-full bg-gold text-lg font-bold text-bg transition-transform active:scale-[0.94] disabled:opacity-35 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-              <label className="block text-sm">
-                Hold uncollected orders until
-                <input
-                  value={settings.uncollectedHoldWindow}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      uncollectedHoldWindow: e.target.value,
-                    })
-                  }
-                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
-                />
-              </label>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {Array.from(
+                  { length: settings.screenCount },
+                  (_, idx) => idx + 1
+                ).map((screenNum) => {
+                  const fallback =
+                    screenNum <= 26
+                      ? String.fromCharCode(64 + screenNum)
+                      : `S${screenNum}`;
+                  const val =
+                    settings.screenTokenPrefixes?.[screenNum] ?? fallback;
+                  return (
+                    <label
+                      key={screenNum}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-bg/60 px-3 py-2 text-xs font-semibold text-ink"
+                    >
+                      <span>Screen {screenNum}</span>
+                      <input
+                        maxLength={3}
+                        aria-label={`Screen ${screenNum} token prefix`}
+                        value={val}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            screenTokenPrefixes: {
+                              ...settings.screenTokenPrefixes,
+                              [screenNum]: e.target.value.toUpperCase(),
+                            },
+                          })
+                        }
+                        className="h-8 w-14 rounded-lg border border-line bg-surface px-2 text-center text-sm font-bold uppercase text-gold outline-none focus:border-gold"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
             </section>
 
             {/* 4. Staff & Security */}

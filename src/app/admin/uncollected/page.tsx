@@ -110,7 +110,7 @@ export default function AdminUncollectedPage() {
                 <button
                   type="button"
                   onClick={() => setRefundTarget(order)}
-                  className="min-h-[44px] shrink-0 rounded-lg border border-danger/50 px-5 py-2 text-sm font-semibold text-danger hover:bg-danger/10 cursor-pointer"
+                  className="min-h-[44px] shrink-0 rounded-lg border border-danger/50 px-5 py-2 text-sm font-semibold text-danger transition-transform hover:bg-danger/10 active:scale-[0.97] cursor-pointer"
                 >
                   Issue refund
                 </button>
@@ -173,7 +173,7 @@ export default function AdminUncollectedPage() {
                     <AlertDialog.Cancel asChild>
                       <button
                         type="button"
-                        className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-semibold text-ink cursor-pointer"
+                        className="min-h-[44px] rounded-lg border border-line px-4 text-sm font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -182,7 +182,7 @@ export default function AdminUncollectedPage() {
                       <button
                         type="button"
                         onClick={confirmRefund}
-                        className="min-h-[44px] rounded-lg bg-danger px-4 text-sm font-bold text-ink cursor-pointer"
+                        className="min-h-[44px] rounded-lg bg-danger px-4 text-sm font-bold text-ink transition-transform active:scale-[0.97] cursor-pointer"
                       >
                         Confirm refund
                       </button>

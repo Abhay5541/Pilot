@@ -171,9 +171,17 @@ export function PayClient({ order }: { order: Order }) {
               <span>{formatRupees(order.subtotalPaise)}</span>
             </div>
             <div className="flex justify-between text-muted">
-              <span>Taxes (5%)</span>
+              <span>
+                Taxes ({Math.round((order.taxRate ?? 0.05) * 100)}%)
+              </span>
               <span>{formatRupees(order.taxPaise)}</span>
             </div>
+            {(order.platformFeePaise ?? 0) > 0 && (
+              <div className="flex justify-between text-muted">
+                <span>Platform fee</span>
+                <span>{formatRupees(order.platformFeePaise ?? 0)}</span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between pt-2 text-base font-bold text-ink">
               <span>Total to pay</span>
               <span className="font-display text-3xl font-bold text-gold">
@@ -181,6 +189,12 @@ export function PayClient({ order }: { order: Order }) {
               </span>
             </div>
           </div>
+
+          {order.gstNumber && (
+            <p className="mt-2 text-[11px] text-muted">
+              GSTIN: <span className="font-mono text-ink/80">{order.gstNumber}</span>
+            </p>
+          )}
 
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
             <svg

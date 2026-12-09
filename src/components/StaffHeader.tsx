@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { useTheatreName } from "@/components/CartContext";
 
 const STAFF_TABS = [
   { href: "/staff", key: "board", label: "Orders" },
@@ -75,6 +75,7 @@ function StaffHeaderView({
   active?: StaffTabKey;
   right?: string;
 }) {
+  const theatreName = useTheatreName();
   return (
     <header className="w-full px-4 pt-3">
       <div className="glass-chrome mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 p-3 md:grid md:grid-cols-[1fr_auto_1fr]">
@@ -82,7 +83,7 @@ function StaffHeaderView({
           href="/staff"
           className="font-display text-lg font-bold tracking-wide text-ink md:justify-self-start"
         >
-          {THEATRE_CONFIG.name} · KITCHEN
+          {theatreName} · KITCHEN
         </Link>
 
         {active !== "login" ? (

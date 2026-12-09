@@ -24,6 +24,8 @@ interface CartContextValue {
   idempotencyKey: string;
   customerDetails: CustomerDetails;
   totalCount: number;
+  theatreName: string;
+  supportPhone: string;
   setCustomerDetails: (details: Partial<CustomerDetails>) => void;
   syncShowSession: (screen: ScreenInfo) => void;
   setQty: (itemId: string, qty: number) => void;
@@ -73,6 +75,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     customerDetails: DEFAULT_CUSTOMER,
   });
   const [hydrated, setHydrated] = React.useState(false);
+  const [theatreName, setTheatreName] = React.useState("GRAND CINEMA");
+  const [supportPhone, setSupportPhone] = React.useState("+91 80 4123 4567");
+
+  React.useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            settings?: { name?: string; supportPhone?: string };
+          };
+          if (data.settings?.name) setTheatreName(data.settings.name);
+          if (data.settings?.supportPhone) {
+            setSupportPhone(data.settings.supportPhone);
+          }
+        }
+      } catch {
+        // Ignore settings fetch errors
+      }
+    })();
+
+    const onUpdated = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ name?: string; supportPhone?: string }>
+      ).detail;
+      if (detail?.name) setTheatreName(detail.name);
+      if (detail?.supportPhone) setSupportPhone(detail.supportPhone);
+    };
+    window.addEventListener("theatre-settings-updated", onUpdated);
+    return () => window.removeEventListener("theatre-settings-updated", onUpdated);
+  }, []);
 
   React.useEffect(() => {
     try {
@@ -229,6 +262,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       idempotencyKey: state.idempotencyKey,
       customerDetails: state.customerDetails,
       totalCount,
+      theatreName,
+      supportPhone,
       setCustomerDetails,
       syncShowSession,
       setQty,
@@ -240,6 +275,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       totalCount,
+      theatreName,
+      supportPhone,
       setCustomerDetails,
       syncShowSession,
       setQty,
@@ -263,4 +300,24 @@ export function useCart(): CartContextValue {
     throw new Error("useCart must be used within a CartProvider");
   }
   return ctx;
+}
+
+export function useTheatreName(): string {
+  const ctx = React.useContext(CartContext);
+  return ctx?.theatreName || "GRAND CINEMA";
+}
+
+export function TheatreNameText() {
+  const name = useTheatreName();
+  return <>{name}</>;
+}
+
+export function useSupportPhone(): string {
+  const ctx = React.useContext(CartContext);
+  return ctx?.supportPhone || "+91 80 4123 4567";
+}
+
+export function SupportPhoneText() {
+  const phone = useSupportPhone();
+  return <>{phone}</>;
 }
