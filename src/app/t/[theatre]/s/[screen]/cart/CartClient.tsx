@@ -57,6 +57,27 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
   const [platformFeePaise, setPlatformFeePaise] = React.useState(500);
   const [undoRemainingMs, setUndoRemainingMs] = React.useState(5000);
   const [undoPaused, setUndoPaused] = React.useState(false);
+  const [fieldErrors, setFieldErrors] = React.useState<{
+    name?: string;
+    seat?: string;
+    phone?: string;
+  }>({});
+
+  const validateField = (field: "name" | "seat" | "phone") => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (field === "name") {
+        next.name = customerName.trim().length < 2 ? "Enter at least 2 characters." : undefined;
+      } else if (field === "seat") {
+        next.seat = seatNumber.trim().length < 1 ? "Enter your seat (e.g. J-12)." : undefined;
+      } else if (field === "phone") {
+        next.phone = !/^[+]?[0-9\s-]{10,15}$/.test(phone.trim())
+          ? "Enter a valid 10-digit phone number."
+          : undefined;
+      }
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     setSubmitting(false);
@@ -443,7 +464,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3.5">
               <div>
                 <label
                   htmlFor="customer-name"
@@ -464,12 +485,23 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                   <input
                     id="customer-name"
                     type="text"
+                    autoComplete="name"
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (fieldErrors.name) validateField("name");
+                    }}
+                    onBlur={() => validateField("name")}
+                    aria-invalid={Boolean(fieldErrors.name)}
                     placeholder="Rahul Sharma"
                     className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
                   />
                 </div>
+                {fieldErrors.name && (
+                  <p className="mt-1 text-xs font-medium text-danger">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -493,16 +525,27 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                   <input
                     id="customer-seat"
                     type="text"
+                    autoCapitalize="characters"
                     value={seatNumber}
-                    onChange={(e) => setSeatNumber(e.target.value)}
+                    onChange={(e) => {
+                      setSeatNumber(e.target.value);
+                      if (fieldErrors.seat) validateField("seat");
+                    }}
+                    onBlur={() => validateField("seat")}
+                    aria-invalid={Boolean(fieldErrors.seat)}
                     placeholder="J-12"
                     className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base uppercase text-ink outline-none focus:border-gold"
                   />
                 </div>
+                {fieldErrors.seat && (
+                  <p className="mt-1 text-xs font-medium text-danger">
+                    {fieldErrors.seat}
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="mt-3">
+            <div className="mt-3.5">
               <label
                 htmlFor="customer-phone"
                 className="block text-sm font-semibold text-ink"
@@ -521,12 +564,24 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                 <input
                   id="customer-phone"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (fieldErrors.phone) validateField("phone");
+                  }}
+                  onBlur={() => validateField("phone")}
+                  aria-invalid={Boolean(fieldErrors.phone)}
                   placeholder="+91 98765 43210"
                   className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
                 />
               </div>
+              {fieldErrors.phone && (
+                <p className="mt-1 text-xs font-medium text-danger">
+                  {fieldErrors.phone}
+                </p>
+              )}
             </div>
 
             <Card className="mt-4">
@@ -544,7 +599,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                   <span>{formatRupees(previewPlatformFeePaise)}</span>
                 </div>
               )}
-              <div className="mt-2 flex justify-between border-t border-dashed border-line pt-3 text-[17px] font-bold text-ink">
+              <div className="mt-2 flex justify-between border-t border-dashed border-white/[0.08] pt-3 text-[17px] font-bold text-ink">
                 <span>Total</span>
                 <RollingRupees paise={previewTotalPaise} />
               </div>

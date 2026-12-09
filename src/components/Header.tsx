@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheatreName } from "./CartContext";
 
@@ -53,9 +54,10 @@ export function Header({
         )}
 
         {brandIcon && !showBack && (
-          <div
-            aria-hidden="true"
-            className="w-10 h-10 shrink-0 rounded-xl bg-gold flex items-center justify-center shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)]"
+          <Link
+            href="/"
+            aria-label="Go to home"
+            className="w-10 h-10 shrink-0 rounded-xl bg-gold flex items-center justify-center shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
             <svg
               width="22"
@@ -67,7 +69,7 @@ export function Header({
             >
               <path d="M3 8a2 2 0 0 0 0 8v2h18v-2a2 2 0 0 1 0-8V6H3z" />
             </svg>
-          </div>
+          </Link>
         )}
 
         <div className="min-w-0 flex-1">

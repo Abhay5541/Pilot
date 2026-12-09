@@ -115,9 +115,24 @@ export default function FindOrderPage() {
         </div>
 
         {!loading && orders.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">
-            No active orders found for the current show.
-          </p>
+          <div className="mt-3 rounded-xl border border-white/[0.07] bg-surface p-4 text-sm text-muted">
+            <p>
+              No active orders found. Enter the 10-digit phone number used at
+              checkout (e.g. 98765 43210).
+            </p>
+            {phone.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPhone("");
+                  void search("");
+                }}
+                className="mt-2.5 inline-flex min-h-[36px] items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-gold cursor-pointer"
+              >
+                Clear search
+              </button>
+            )}
+          </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {orders.map((order) => {

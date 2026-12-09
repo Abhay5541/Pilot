@@ -155,6 +155,27 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [phoneInput, setPhoneInput] = React.useState(customerDetails.phone);
   const [seatInput, setSeatInput] = React.useState(customerDetails.seatNumber);
   const [detailsError, setDetailsError] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<{
+    seat?: string;
+    name?: string;
+    phone?: string;
+  }>({});
+
+  const validateField = (field: "seat" | "name" | "phone") => {
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (field === "seat") {
+        next.seat = seatInput.trim().length < 1 ? "Enter your seat (e.g. J-12)." : undefined;
+      } else if (field === "name") {
+        next.name = nameInput.trim().length < 2 ? "Enter at least 2 characters." : undefined;
+      } else if (field === "phone") {
+        next.phone = !/^[+]?[0-9\s-]{10,15}$/.test(phoneInput.trim())
+          ? "Enter a valid 10-digit phone number."
+          : undefined;
+      }
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     setNameInput(customerDetails.name);
@@ -371,7 +392,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3.5">
                 <div>
                   <label
                     htmlFor="cust-seat"
@@ -393,12 +414,23 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <input
                       id="cust-seat"
                       type="text"
+                      autoCapitalize="characters"
                       value={seatInput}
-                      onChange={(e) => setSeatInput(e.target.value)}
+                      onChange={(e) => {
+                        setSeatInput(e.target.value);
+                        if (fieldErrors.seat) validateField("seat");
+                      }}
+                      onBlur={() => validateField("seat")}
+                      aria-invalid={Boolean(fieldErrors.seat)}
                       placeholder="J-12"
                       className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-3 text-base uppercase text-ink outline-none focus:border-gold"
                     />
                   </div>
+                  {fieldErrors.seat && (
+                    <p className="mt-1 text-xs font-medium text-danger">
+                      {fieldErrors.seat}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -421,12 +453,23 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <input
                       id="cust-name"
                       type="text"
+                      autoComplete="name"
                       value={nameInput}
-                      onChange={(e) => setNameInput(e.target.value)}
+                      onChange={(e) => {
+                        setNameInput(e.target.value);
+                        if (fieldErrors.name) validateField("name");
+                      }}
+                      onBlur={() => validateField("name")}
+                      aria-invalid={Boolean(fieldErrors.name)}
                       placeholder="Rahul"
                       className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-3 text-base text-ink outline-none focus:border-gold"
                     />
                   </div>
+                  {fieldErrors.name && (
+                    <p className="mt-1 text-xs font-medium text-danger">
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -450,12 +493,23 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     id="cust-phone"
                     type="tel"
                     inputMode="tel"
+                    autoComplete="tel"
                     value={phoneInput}
-                    onChange={(e) => setPhoneInput(e.target.value)}
+                    onChange={(e) => {
+                      setPhoneInput(e.target.value);
+                      if (fieldErrors.phone) validateField("phone");
+                    }}
+                    onBlur={() => validateField("phone")}
+                    aria-invalid={Boolean(fieldErrors.phone)}
                     placeholder="+91 98765 43210"
                     className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-4 text-base text-ink outline-none focus:border-gold"
                   />
                 </div>
+                {fieldErrors.phone && (
+                  <p className="mt-1 text-xs font-medium text-danger">
+                    {fieldErrors.phone}
+                  </p>
+                )}
               </div>
 
               <div className="pt-2">

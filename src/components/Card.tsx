@@ -6,8 +6,8 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const TONE_CLASSES: Record<NonNullable<CardProps["tone"]>, string> = {
-  surface: "bg-surface border border-line text-ink",
-  elevated: "bg-surface-elevated border border-line text-ink",
+  surface: "bg-surface border border-white/[0.07] text-ink",
+  elevated: "bg-surface-elevated border border-white/[0.08] text-ink",
   gold: "bg-gold text-bg border border-transparent",
   ok: "bg-ok text-bg border border-transparent",
 };

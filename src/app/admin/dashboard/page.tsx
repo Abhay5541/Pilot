@@ -73,7 +73,18 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = React.useState(true);
   const [lastSynced, setLastSynced] = React.useState<string>("");
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const inFlightRef = React.useRef(false);
   const [ordersExpanded, setOrdersExpanded] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!search.trim()) {
+      setDebouncedSearch("");
+      return;
+    }
+    const timer = setTimeout(() => setDebouncedSearch(search), 180);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
@@ -81,6 +92,8 @@ export default function AdminDashboardPage() {
   });
 
   const fetchAll = React.useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const [ordersRes, screensRes, stockRes, settingsRes] = await Promise.all([
         fetch("/api/orders", { cache: "no-store" }),
@@ -112,6 +125,7 @@ export default function AdminDashboardPage() {
         })
       );
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, []);
@@ -179,7 +193,7 @@ export default function AdminDashboardPage() {
   const alertsFade = useScrollFade();
 
   const filteredOrders = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (!q) return orders;
     return orders.filter(
       (o) =>
@@ -188,7 +202,7 @@ export default function AdminDashboardPage() {
         o.phone.toLowerCase().includes(q) ||
         o.movieName.toLowerCase().includes(q)
     );
-  }, [orders, search]);
+  }, [orders, debouncedSearch]);
 
   const columns = React.useMemo<ColumnDef<Order>[]>(
     () => [
@@ -424,8 +438,17 @@ export default function AdminDashboardPage() {
                 </TableHeader>
                 <TableBody
                   renderEmptyState={() => (
-                    <div className="py-8 text-center text-sm text-text-tertiary">
-                      No matching orders found.
+                    <div className="space-y-2 py-8 text-center text-sm text-text-tertiary">
+                      <p>No matching orders found.</p>
+                      {search.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => setSearch("")}
+                          className="inline-flex min-h-[36px] items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-gold cursor-pointer"
+                        >
+                          Clear search
+                        </button>
+                      )}
                     </div>
                   )}
                 >

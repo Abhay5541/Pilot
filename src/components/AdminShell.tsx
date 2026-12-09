@@ -30,7 +30,7 @@ const ADMIN_TABS = [
   { href: "/admin/screens", key: "screens", label: "Screens", icon: RiMovie2Line },
   { href: "/admin/qr", key: "qr", label: "QR codes", icon: RiQrCodeLine },
   { href: "/admin/reports", key: "reports", label: "Reports", icon: RiBarChartBoxLine },
-  { href: "/admin/uncollected", key: "uncollected", label: "Uncollected", icon: RiRefund2Line },
+  { href: "/admin/uncollected", key: "uncollected", label: "Refunds", icon: RiRefund2Line },
   { href: "/admin/settings", key: "settings", label: "Settings", icon: RiSettings3Line },
 ] as const;
 

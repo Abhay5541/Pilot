@@ -13,7 +13,17 @@ import { SearchField } from "@/components/base/search-field/search-field";
 
 export default function StaffSearchPage() {
   const [query, setQuery] = React.useState("");
+  const [debouncedQuery, setDebouncedQuery] = React.useState("");
   const [orders, setOrders] = React.useState<Order[]>([]);
+
+  React.useEffect(() => {
+    if (!query.trim()) {
+      setDebouncedQuery("");
+      return;
+    }
+    const timer = setTimeout(() => setDebouncedQuery(query), 180);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const loadOrders = React.useCallback(async () => {
     const res = await fetch("/api/orders", { cache: "no-store" });
@@ -28,7 +38,7 @@ export default function StaffSearchPage() {
   }, [loadOrders]);
 
   const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     if (!q) return orders.filter((o) => o.status === "collected");
     const nq = q.replace(/[\s-]/g, "");
     const matches = (value: string) => {
@@ -45,7 +55,7 @@ export default function StaffSearchPage() {
         matches(o.seatNumber) ||
         matches(o.customerName)
     );
-  }, [orders, query]);
+  }, [orders, debouncedQuery]);
 
   const markCollected = async (orderId: string) => {
     const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {

@@ -121,9 +121,9 @@ export default function AdminSettingsPage() {
             ))}
           </div>
         ) : (
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             {/* 1. Theatre & Billing */}
-            <section className="space-y-3.5 rounded-2xl border border-line bg-surface p-5">
+            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
               <h2 className="font-display text-xl font-bold text-gold">
                 Theatre &amp; Billing
               </h2>
@@ -135,7 +135,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setSettings({ ...settings, name: e.target.value })
                   }
-                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -149,7 +149,7 @@ export default function AdminSettingsPage() {
                     onChange={(e) =>
                       setTaxPct(e.target.value.replace(/[^0-9]/g, ""))
                     }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                   />
                 </label>
                 <label className="block text-sm">
@@ -162,7 +162,7 @@ export default function AdminSettingsPage() {
                     onChange={(e) =>
                       setPlatformFeeRupees(e.target.value.replace(/[^0-9]/g, ""))
                     }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                   />
                 </label>
               </div>
@@ -174,7 +174,7 @@ export default function AdminSettingsPage() {
                     onChange={(e) =>
                       setSettings({ ...settings, gstNumber: e.target.value })
                     }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 uppercase text-ink outline-none focus:border-gold"
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base uppercase text-ink outline-none focus:border-gold sm:text-sm"
                   />
                 </label>
                 <label className="block text-sm">
@@ -185,14 +185,14 @@ export default function AdminSettingsPage() {
                     onChange={(e) =>
                       setSettings({ ...settings, supportPhone: e.target.value })
                     }
-                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                   />
                 </label>
               </div>
             </section>
 
             {/* 2. Ordering Cutoff & Checkout */}
-            <section className="space-y-3.5 rounded-2xl border border-line bg-surface p-5">
+            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
               <h2 className="font-display text-xl font-bold text-gold">
                 Ordering Cutoff &amp; Checkout
               </h2>
@@ -206,11 +206,11 @@ export default function AdminSettingsPage() {
                   onChange={(e) =>
                     setCutoffMin(e.target.value.replace(/[^0-9]/g, ""))
                   }
-                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                 />
               </label>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-bg/60 p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-bg/60 p-3.5">
                 <div>
                   <p className="text-sm font-semibold text-ink">
                     Pause all ordering
@@ -235,7 +235,7 @@ export default function AdminSettingsPage() {
             </section>
 
             {/* 3. Screens & Token Prefixes */}
-            <section className="space-y-3.5 rounded-2xl border border-line bg-surface p-5">
+            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl font-bold text-gold">
@@ -305,7 +305,7 @@ export default function AdminSettingsPage() {
                   return (
                     <label
                       key={screenNum}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-bg/60 px-3 py-2 text-xs font-semibold text-ink"
+                      className="flex items-center justify-between gap-2 rounded-xl bg-bg/60 px-3 py-2 text-xs font-semibold text-ink"
                     >
                       <span>Screen {screenNum}</span>
                       <input
@@ -330,7 +330,7 @@ export default function AdminSettingsPage() {
             </section>
 
             {/* 4. Staff & Security */}
-            <section className="space-y-3.5 rounded-2xl border border-line bg-surface p-5">
+            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
               <h2 className="font-display text-xl font-bold text-gold">
                 Staff Access
               </h2>
@@ -348,7 +348,7 @@ export default function AdminSettingsPage() {
                       staffPin: e.target.value.replace(/[^0-9]/g, "").slice(0, 4),
                     })
                   }
-                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 tracking-[0.3em] text-ink outline-none focus:border-gold"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base tracking-[0.3em] text-ink outline-none focus:border-gold sm:text-sm"
                 />
               </label>
               <p className="text-xs text-muted">

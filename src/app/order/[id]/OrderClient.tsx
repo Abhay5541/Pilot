@@ -193,7 +193,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
           }
         />
 
-        {isCollected ? (
+            {isCollected ? (
           <Card className="text-sm text-muted">
             {order.items.map((item) => (
               <div key={item.itemId} className="flex justify-between py-1">
@@ -209,7 +209,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
                 <span>{formatRupees(order.platformFeePaise ?? 0)}</span>
               </div>
             )}
-            <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold text-ink">
+            <div className="mt-2 flex justify-between border-t border-white/[0.07] pt-3 font-semibold text-ink">
               <span>Total paid</span>
               <span>{formatRupees(order.totalPaise)}</span>
             </div>
@@ -228,12 +228,12 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
           />
         )}
 
-        <details className="rounded-[16px] border border-line bg-surface p-3.5 text-xs text-muted">
+        <details className="rounded-[16px] border border-white/[0.07] bg-surface p-3.5 text-xs text-muted">
           <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink">
             <span>GST Tax Invoice · {formatRupees(order.totalPaise)}</span>
             <span className="text-gold">View details ▾</span>
           </summary>
-          <div className="mt-3 space-y-1 border-t border-line pt-2.5">
+          <div className="mt-3 space-y-1 border-t border-white/[0.07] pt-2.5">
             {order.gstNumber && (
               <p className="mb-1.5">GSTIN: {order.gstNumber}</p>
             )}

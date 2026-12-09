@@ -166,7 +166,7 @@ export default function AdminMenuPage() {
               ? "border-danger/60 bg-danger/5"
               : isLowStock
                 ? "border-gold/50 bg-gold/5"
-                : "border-line bg-surface",
+                : "border-white/[0.07] bg-surface",
         ].join(" ")}
       >
         <div className="flex items-center gap-3">
@@ -180,7 +180,7 @@ export default function AdminMenuPage() {
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 aria-label="Edit item name"
-                className="h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm font-semibold text-ink outline-none focus:border-gold"
+                className="h-10 w-full rounded-lg border border-line bg-bg px-2.5 text-base font-semibold text-ink outline-none focus:border-gold sm:text-sm"
               />
             ) : (
               <>
@@ -233,7 +233,7 @@ export default function AdminMenuPage() {
               }
               className="overflow-hidden"
             >
-              <div className="space-y-2.5 border-t border-line/60 pt-2.5">
+              <div className="space-y-2.5 border-t border-white/[0.07] pt-2.5">
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <label className="block text-muted">
                     Price (₹)
@@ -268,14 +268,14 @@ export default function AdminMenuPage() {
                   <button
                     type="button"
                     onClick={() => saveEdit(item.id)}
-                    className="min-h-[38px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
+                    className="min-h-[44px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
                   >
                     Save
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="min-h-[38px] rounded-lg border border-line px-3 text-xs font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
+                    className="min-h-[44px] rounded-lg border border-line px-3 text-xs font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -289,7 +289,7 @@ export default function AdminMenuPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2.5 text-xs"
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-xs"
             >
               <span
                 className={
@@ -322,7 +322,7 @@ export default function AdminMenuPage() {
                 <button
                   type="button"
                   onClick={() => startEdit(item)}
-                  className="min-h-[36px] rounded-lg border border-line px-3.5 text-xs font-semibold text-ink transition-transform hover:border-gold active:scale-[0.97] cursor-pointer"
+                  className="min-h-[44px] rounded-lg border border-line px-3.5 text-xs font-semibold text-ink transition-transform hover:border-gold active:scale-[0.97] cursor-pointer"
                 >
                   Edit
                 </button>

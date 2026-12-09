@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import type { MenuItem } from "@/lib/types";
 
 const IMAGE_MAP: Record<MenuItem["icon"], string> = {
@@ -21,13 +22,19 @@ export function FoodArt({
   className?: string;
 }) {
   return (
-    <img
-      src={IMAGE_MAP[icon]}
-      alt=""
+    <span
       aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-      className={`rounded-[12px] object-cover ${className}`}
-    />
+      className={`relative block overflow-hidden rounded-[12px] ${className}`}
+    >
+      <Image
+        src={IMAGE_MAP[icon]}
+        alt=""
+        fill
+        loading="lazy"
+        quality={75}
+        sizes="(max-width: 640px) 180px, 240px"
+        className="object-cover"
+      />
+    </span>
   );
 }

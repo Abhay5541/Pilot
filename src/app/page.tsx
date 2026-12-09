@@ -38,7 +38,7 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/find"
-                className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] bg-ink px-6 text-base font-semibold text-bg transition-transform hover:brightness-95 active:scale-[0.98]"
+                className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] border border-line bg-surface px-6 text-base font-semibold text-ink transition-transform hover:border-gold/50 hover:bg-surface-elevated active:scale-[0.98]"
               >
                 Find my order
               </Link>

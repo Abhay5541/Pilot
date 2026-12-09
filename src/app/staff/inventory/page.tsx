@@ -150,7 +150,7 @@ export default function StaffInventoryPage() {
             ? "border-danger/60 bg-danger/5"
             : isLowStock
               ? "border-gold/50 bg-gold/5"
-              : "border-line bg-surface",
+              : "border-white/[0.07] bg-surface",
         ].join(" ")}
       >
         <div className="flex items-center gap-3">
@@ -180,14 +180,14 @@ export default function StaffInventoryPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={item.stockQty <= 0}
               aria-label={`Decrease ${item.name} stock`}
               onClick={() => updateQty(item.id, item.stockQty - 1)}
-              className="h-10 w-10 shrink-0 rounded-full border border-line bg-bg text-lg font-semibold text-ink transition-transform active:scale-[0.94] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              className="h-11 w-11 shrink-0 rounded-full border border-line bg-bg text-lg font-semibold text-ink transition-transform active:scale-[0.94] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
               −
             </button>
@@ -205,7 +205,7 @@ export default function StaffInventoryPage() {
                     digits ? Number.parseInt(digits, 10) : 0
                   );
                 }}
-                className="h-10 w-14 rounded-lg border border-line bg-bg px-1.5 text-center text-sm font-bold tabular-nums text-ink outline-none focus:border-gold"
+                className="h-11 w-14 rounded-lg border border-line bg-bg px-1.5 text-center text-base font-bold tabular-nums text-ink outline-none focus:border-gold sm:text-sm"
               />
               <span className="mt-0.5 text-[10px] font-medium text-muted">
                 left
@@ -215,7 +215,7 @@ export default function StaffInventoryPage() {
               type="button"
               aria-label={`Increase ${item.name} stock`}
               onClick={() => updateQty(item.id, item.stockQty + 1)}
-              className="h-10 w-10 shrink-0 rounded-full bg-gold text-lg font-bold text-bg transition-transform active:scale-[0.94] cursor-pointer"
+              className="h-11 w-11 shrink-0 rounded-full bg-gold text-lg font-bold text-bg transition-transform active:scale-[0.94] cursor-pointer"
             >
               +
             </button>
@@ -229,7 +229,7 @@ export default function StaffInventoryPage() {
                   type="button"
                   aria-label={`Add ${delta} ${item.name}`}
                   onClick={() => updateQty(item.id, item.stockQty + delta)}
-                  className="h-10 rounded-full border border-line bg-bg px-2.5 text-xs font-semibold tabular-nums text-ink transition-transform hover:border-gold/60 active:scale-[0.95] cursor-pointer"
+                  className="h-11 min-w-[44px] rounded-full border border-line bg-bg px-3 text-xs font-semibold tabular-nums text-ink transition-transform hover:border-gold/60 active:scale-[0.95] cursor-pointer"
                 >
                   +{delta}
                 </button>

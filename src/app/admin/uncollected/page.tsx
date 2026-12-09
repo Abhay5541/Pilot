@@ -79,7 +79,7 @@ export default function AdminUncollectedPage() {
             {orders.map((order) => (
               <article
                 key={order.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-surface p-4"
               >
                 <div className="flex min-w-[220px] flex-1 items-center gap-4">
                   <div className="flex h-14 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-surface-elevated px-2 text-center">

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
@@ -24,11 +25,15 @@ export default function AdminLoginPage() {
 
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-bg p-5 text-ink">
-      <img
+      <Image
         src="/images/cinema-backdrop.jpg"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+        fill
+        priority
+        quality={70}
+        sizes="100vw"
+        className="pointer-events-none object-cover opacity-25"
       />
       <div
         aria-hidden="true"

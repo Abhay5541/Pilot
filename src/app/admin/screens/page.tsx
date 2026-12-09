@@ -380,7 +380,7 @@ export default function AdminScreensPage() {
             return (
               <section
                 key={screen.screenNumber}
-                className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5"
+                className="flex flex-col gap-5 rounded-2xl border border-white/[0.07] bg-surface p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -412,7 +412,7 @@ export default function AdminScreensPage() {
                 </div>
 
                 {/* Active show summary */}
-                <div className="rounded-xl border border-line/70 bg-bg/60 px-3.5 py-2.5 text-xs">
+                <div className="rounded-xl bg-bg/60 px-3.5 py-2.5 text-xs">
                   <p className="font-semibold text-ink">
                     Active: {screen.movieName}{" "}
                     <span className="font-normal text-muted">
@@ -445,10 +445,10 @@ export default function AdminScreensPage() {
                           <div
                             key={sh.id}
                             className={[
-                              "flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs",
+                              "flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-xs",
                               isLive
-                                ? "border-gold/50 bg-gold/5"
-                                : "border-line/70 bg-bg/40",
+                                ? "border border-gold/50 bg-gold/5"
+                                : "bg-bg/45",
                             ].join(" ")}
                           >
                             <div className="min-w-0 flex-1">
