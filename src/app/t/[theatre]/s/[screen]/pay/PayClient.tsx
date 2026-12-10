@@ -2,10 +2,25 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Script from "next/script";
 import { usePathname, useRouter } from "next/navigation";
 import { formatRupees, getErrorRoute, type Order } from "@/lib/types";
 import { Button, Card, Header, useCart } from "@/components";
 import { ProgressCircle } from "@/components/base/progress/progress";
+
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (
+    event: "payment.failed",
+    handler: (response: { error?: { description?: string } }) => void
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
+  }
+}
 
 export function PayClient({ order }: { order: Order }) {
   const router = useRouter();
@@ -39,44 +54,110 @@ export function PayClient({ order }: { order: Order }) {
   const ss = String(secondsLeft % 60).padStart(2, "0");
   const progress = secondsLeft / 300;
 
-  const handlePay = async (
-    outcome: "success" | "failed" | "pending" = "success"
-  ) => {
+  const handlePay = async () => {
     if (paying) return;
     setError(null);
-
-    if (outcome === "failed") {
-      router.push(getErrorRoute("PAYMENT_FAILED", order.id));
-      return;
-    }
-
-    if (outcome === "pending") {
-      router.push(getErrorRoute("PAYMENT_PENDING", order.id));
-      return;
-    }
-
     setPaying(true);
 
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
-        method: "PATCH",
+      const res = await fetch("/api/razorpay/order", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "paid" }),
+        body: JSON.stringify({ orderId: order.id }),
       });
 
-      if (!res.ok) {
-        setError("Could not confirm payment. Please retry.");
+      const data = (await res.json()) as {
+        keyId?: string;
+        razorpayOrderId?: string;
+        amountPaise?: number;
+        currency?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.keyId || !data.razorpayOrderId) {
+        setError(data.error ?? "Could not start UPI payment. Please retry.");
         setPaying(false);
         return;
       }
 
-      try {
-        window.localStorage.setItem("theatre_snacks_last_order_v1", order.id);
-      } catch {
-        // Ignore storage write errors
+      if (!window.Razorpay) {
+        setError("Payment popup is still loading. Please tap again.");
+        setPaying(false);
+        return;
       }
-      clearCart();
-      router.push(`/order/${encodeURIComponent(order.id)}`);
+
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amountPaise,
+        currency: data.currency ?? "INR",
+        name: order.theatreName,
+        description: `Screen ${order.screenNumber} · Seat ${order.seatNumber}`,
+        order_id: data.razorpayOrderId,
+        prefill: {
+          name: order.customerName,
+          contact: order.phone,
+        },
+        config: {
+          display: {
+            blocks: {
+              upi: {
+                name: "Pay via UPI",
+                instruments: [{ method: "upi" }],
+              },
+            },
+            sequence: ["block.upi"],
+            preferences: {
+              show_default_blocks: false,
+            },
+          },
+        },
+        theme: {
+          color: "#C8FF00",
+        },
+        modal: {
+          ondismiss: () => {
+            setPaying(false);
+          },
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch("/api/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderId: order.id,
+                ...response,
+              }),
+            });
+
+            if (!verifyRes.ok) {
+              router.push(getErrorRoute("PAYMENT_PENDING", order.id));
+              return;
+            }
+
+            try {
+              window.localStorage.setItem("theatre_snacks_last_order_v1", order.id);
+            } catch {
+              // Ignore storage write errors
+            }
+            clearCart();
+            router.push(`/order/${encodeURIComponent(order.id)}`);
+          } catch {
+            router.push(getErrorRoute("PAYMENT_PENDING", order.id));
+          }
+        },
+      });
+
+      rzp.on("payment.failed", () => {
+        setPaying(false);
+        router.push(getErrorRoute("PAYMENT_FAILED", order.id));
+      });
+
+      rzp.open();
     } catch {
       router.push(getErrorRoute("PAYMENT_PENDING", order.id));
     }
@@ -84,6 +165,10 @@ export function PayClient({ order }: { order: Order }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">
+      <Script
+        src="https://checkout.razorpay.com/v1/checkout.js"
+        strategy="afterInteractive"
+      />
       <Header
         title="Payment"
         subtitle={`Screen ${order.screenNumber} · Seat ${order.seatNumber}`}
@@ -227,19 +312,10 @@ export function PayClient({ order }: { order: Order }) {
               <p className="mt-1 text-sm text-muted">
                 Your 5-minute payment window ended before payment was completed.
               </p>
-              <div className="mt-4 space-y-2.5">
-                <Button
-                  fullWidth
-                  onClick={() => {
-                    setError(null);
-                    setSecondsLeft(300);
-                  }}
-                >
-                  Retry payment
-                </Button>
+              <div className="mt-4">
                 <Link
                   href={`/t/${order.theatreSlug}/s/${order.screenNumber}/cart`}
-                  className="inline-flex min-h-[44px] items-center justify-center px-4 text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink"
+                  className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
                 >
                   Return to cart
                 </Link>
@@ -249,48 +325,14 @@ export function PayClient({ order }: { order: Order }) {
             <Button
               fullWidth
               disabled={paying}
-              onClick={() => handlePay("success")}
+              onClick={handlePay}
             >
               {paying
-                ? "Confirming payment..."
+                ? "Opening Razorpay..."
                 : `Pay securely · ${formatRupees(order.totalPaise)}`}
             </Button>
           )}
         </div>
-
-        <details className="mt-5 text-center text-xs text-muted">
-          <summary className="cursor-pointer list-none underline hover:text-ink">
-            Demo controls
-          </summary>
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              disabled={paying}
-              onClick={() => handlePay("failed")}
-              className="underline hover:text-ink cursor-pointer"
-            >
-              Simulate failed
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              disabled={paying}
-              onClick={() => handlePay("pending")}
-              className="underline hover:text-ink cursor-pointer"
-            >
-              Simulate pending
-            </button>
-            <span>·</span>
-            <button
-              type="button"
-              disabled={paying}
-              onClick={() => setSecondsLeft(0)}
-              className="underline hover:text-ink cursor-pointer"
-            >
-              Simulate expired
-            </button>
-          </div>
-        </details>
       </main>
 
       <footer className="mt-auto w-full px-4 pb-4">

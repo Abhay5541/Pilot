@@ -27,17 +27,95 @@ export default function StaffBoardPage() {
   const [uncollectedOpen, setUncollectedOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [isOffline, setIsOffline] = React.useState(false);
+  const [soundEnabled, setSoundEnabled] = React.useState(false);
   const [lastSynced, setLastSynced] = React.useState<string>("");
+  const lastOrderUpdateRef = React.useRef<number>(0);
+  const seenPaidIdsRef = React.useRef<Set<string> | null>(null);
+  const soundEnabledRef = React.useRef(false);
+
+  React.useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  React.useEffect(() => {
+    try {
+      setIsOffline(!navigator.onLine);
+      const saved = window.localStorage.getItem("cuepop_staff_sound_v1");
+      if (saved === "1") setSoundEnabled(true);
+    } catch {
+      // Ignore storage/navigator errors
+    }
+  }, []);
+
+  const playOrderChime = React.useCallback(() => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const playTone = (freq: number, startOffset: number, duration: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration);
+      };
+      playTone(660, 0, 0.16);
+      playTone(880, 0.14, 0.22);
+      setTimeout(() => void ctx.close(), 600);
+    } catch {
+      // Ignore audio errors if blocked by browser autoplay policy
+    }
+  }, []);
 
   const fetchAll = React.useCallback(async () => {
     try {
+      const ordersUrl =
+        lastOrderUpdateRef.current > 0
+          ? `/api/orders?since=${lastOrderUpdateRef.current}`
+          : "/api/orders";
       const [ordersRes, screensRes] = await Promise.all([
-        fetch("/api/orders", { cache: "no-store" }),
+        fetch(ordersUrl, { cache: "no-store" }),
         fetch("/api/screens", { cache: "no-store" }),
       ]);
-      if (ordersRes.ok) {
+      if (ordersRes.status === 304) {
+        // Unchanged in DB; skip JSON parse and state update
+      } else if (ordersRes.ok) {
         const data = (await ordersRes.json()) as { orders: Order[] };
-        setOrders(data.orders ?? []);
+        const nextOrders = data.orders ?? [];
+        const paidIds = new Set(
+          nextOrders.filter((o) => o.status === "paid").map((o) => o.id)
+        );
+        if (seenPaidIdsRef.current !== null) {
+          let hasNewPaid = false;
+          for (const id of paidIds) {
+            if (!seenPaidIdsRef.current.has(id)) {
+              hasNewPaid = true;
+              break;
+            }
+          }
+          if (hasNewPaid && soundEnabledRef.current) {
+            playOrderChime();
+          }
+        }
+        seenPaidIdsRef.current = paidIds;
+        setOrders(nextOrders);
+        let maxTs = lastOrderUpdateRef.current;
+        for (const o of nextOrders) {
+          const ts = Date.parse(o.updatedAt);
+          if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+        }
+        lastOrderUpdateRef.current = maxTs;
       }
       if (screensRes.ok) {
         const data = (await screensRes.json()) as { screens: ScreenInfo[] };
@@ -64,16 +142,22 @@ export default function StaffBoardPage() {
     const onVisible = () => {
       if (!document.hidden) void fetchAll();
     };
-    const onOnline = () => void fetchAll();
+    const onOnline = () => {
+      setIsOffline(false);
+      void fetchAll();
+    };
+    const onOffline = () => setIsOffline(true);
 
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     return () => {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
-  }, [fetchAll]);
+  }, [fetchAll, playOrderChime]);
 
   const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
     const previous = orders;
@@ -281,7 +365,16 @@ export default function StaffBoardPage() {
         }`}
       />
 
-      {error && (
+      {isOffline && (
+        <div
+          role="status"
+          className="mx-4 mt-3 rounded-lg border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-sm font-medium text-ink"
+        >
+          Offline — Reconnecting. New orders will appear automatically once Wi-Fi returns.
+        </div>
+      )}
+
+      {error && !isOffline && (
         <div
           role="alert"
           className="mx-4 mt-3 rounded-lg border border-danger bg-danger/15 px-4 py-2 text-sm text-ink"
@@ -342,6 +435,29 @@ export default function StaffBoardPage() {
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = !soundEnabled;
+            setSoundEnabled(next);
+            try {
+              window.localStorage.setItem("cuepop_staff_sound_v1", next ? "1" : "0");
+            } catch {
+              // Ignore storage errors
+            }
+            if (next) playOrderChime();
+          }}
+          aria-pressed={soundEnabled}
+          className={[
+            "ml-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer transition-colors",
+            soundEnabled
+              ? "border-ok/45 bg-ok/15 text-ok hover:bg-ok/25"
+              : "border-line bg-surface text-muted hover:text-ink",
+          ].join(" ")}
+        >
+          <span>{soundEnabled ? "Chime On" : "Chime Off"}</span>
+        </button>
 
         <button
           type="button"

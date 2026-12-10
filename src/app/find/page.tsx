@@ -13,7 +13,8 @@ export default function FindOrderPage() {
   const [phone, setPhone] = React.useState(customerDetails.phone || "");
   const [lastOrderId, setLastOrderId] = React.useState<string | null>(null);
   const [orders, setOrders] = React.useState<Order[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(false);
+  const [searched, setSearched] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -32,7 +33,17 @@ export default function FindOrderPage() {
   }, [customerDetails.phone, phone]);
 
   const search = React.useCallback(async (query: string) => {
+    const digits = query.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setOrders([]);
+      setSearched(false);
+      setError(
+        query.trim() ? "Please enter your full 10-digit phone number." : null
+      );
+      return;
+    }
     setLoading(true);
+    setSearched(true);
     setError(null);
     try {
       const res = await fetch(
@@ -53,8 +64,10 @@ export default function FindOrderPage() {
   }, []);
 
   React.useEffect(() => {
-    void search("");
-  }, [search]);
+    if (customerDetails.phone && customerDetails.phone.replace(/\D/g, "").length >= 10) {
+      void search(customerDetails.phone);
+    }
+  }, [customerDetails.phone, search]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col bg-bg text-ink">
@@ -106,7 +119,7 @@ export default function FindOrderPage() {
         )}
 
         <div className="mt-6 flex items-center justify-between">
-          <h2 className="font-semibold text-ink">Current show orders</h2>
+          <h2 className="font-semibold text-ink">Your active orders</h2>
           {!loading && orders.length > 0 && (
             <span className="text-xs text-muted">
               {orders.length} {orders.length === 1 ? "order" : "orders"}
@@ -117,8 +130,9 @@ export default function FindOrderPage() {
         {!loading && orders.length === 0 ? (
           <div className="mt-3 rounded-xl border border-white/[0.07] bg-surface p-4 text-sm text-muted">
             <p>
-              No active orders found. Enter the 10-digit phone number used at
-              checkout (e.g. 98765 43210).
+              {searched
+                ? "No active orders found for that phone number. Double-check the 10-digit number used at checkout."
+                : "Enter your 10-digit phone number above to look up your active e-bills."}
             </p>
             {phone.trim() && (
               <button

@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
-import { getOrder, updateOrderStatus } from "@/lib/data";
+import { requireRole } from "@/lib/auth";
+import {
+  getOrder,
+  getOrderPaymentMeta,
+  updateOrderStatus,
+} from "@/lib/data";
+import { isRazorpayConfigured, refundRazorpayPayment } from "@/lib/razorpay";
 import { UpdateOrderStatusSchema } from "@/lib/types";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
@@ -11,6 +17,22 @@ export async function GET(
 
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const sinceParam = searchParams.get("since");
+  const sinceMs = sinceParam ? Number.parseInt(sinceParam, 10) : NaN;
+  const updatedMs = Date.parse(order.updatedAt);
+  if (
+    Number.isFinite(sinceMs) &&
+    sinceMs > 0 &&
+    Number.isFinite(updatedMs) &&
+    updatedMs <= sinceMs
+  ) {
+    return new NextResponse(null, {
+      status: 304,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   return NextResponse.json({ order }, { headers: { "Cache-Control": "no-store" } });
@@ -34,6 +56,28 @@ export async function PATCH(
         { error: parsed.success ? "Nothing to update" : parsed.error.issues[0]?.message ?? "Invalid status" },
         { status: 400 }
       );
+    }
+
+    const requiredRoles =
+      parsed.data.status === "refunded"
+        ? (["admin"] as const)
+        : (["staff", "admin"] as const);
+    const auth = await requireRole(request, requiredRoles);
+    if ("error" in auth) return auth.error;
+
+    if (parsed.data.status === "refunded" && isRazorpayConfigured()) {
+      const meta = await getOrderPaymentMeta(id);
+      if (meta?.razorpayPaymentId && meta.status !== "refunded") {
+        try {
+          await refundRazorpayPayment(meta.razorpayPaymentId, meta.totalPaise);
+        } catch (err) {
+          console.error("Razorpay refund failed:", err);
+          return NextResponse.json(
+            { error: "Refund failed at payment gateway. Please retry." },
+            { status: 502 }
+          );
+        }
+      }
     }
 
     const updated = await updateOrderStatus(

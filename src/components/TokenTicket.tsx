@@ -97,7 +97,10 @@ export function TokenTicket({
   if (status === "collected") {
     return (
       <div className="relative rounded-[20px] border border-line bg-surface-elevated p-6 text-center">
-        <div className="font-display text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through">
+        <div
+          translate="no"
+          className="font-display text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through"
+        >
           {token}
         </div>
         <div className="absolute top-[66px] left-12 -rotate-12 border-4 border-ok text-ok rounded-[10px] px-3.5 py-0.5 font-display text-[32px] font-bold tracking-wide">
@@ -110,7 +113,10 @@ export function TokenTicket({
   if (status === "refunded" || status === "cancelled") {
     return (
       <div className="relative rounded-[20px] border border-line bg-surface-elevated p-6 text-center">
-        <div className="font-display text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through">
+        <div
+          translate="no"
+          className="font-display text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through"
+        >
           {token}
         </div>
         <div className="mt-2 inline-block border-2 border-danger text-danger rounded-[10px] px-3 py-0.5 font-display text-xl font-bold uppercase tracking-wide">
@@ -161,7 +167,10 @@ export function TokenTicket({
             {customerName ? ` · ${customerName}` : ""}
           </div>
 
-          <div className="font-display text-[84px] font-bold tracking-[3px] leading-[1.1] mt-2">
+          <div
+            translate="no"
+            className="font-display text-[84px] font-bold tracking-[3px] leading-[1.1] mt-2"
+          >
             {token}
           </div>
           <div className="text-xs font-semibold tracking-wider uppercase">

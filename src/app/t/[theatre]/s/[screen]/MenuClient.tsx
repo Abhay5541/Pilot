@@ -130,6 +130,17 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [intervalMinutesLeft, setIntervalMinutesLeft] = React.useState(
     screen.intervalInMinutes
   );
+  const [hasRecentOrder, setHasRecentOrder] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      setHasRecentOrder(
+        Boolean(window.localStorage.getItem("theatre_snacks_last_order_v1"))
+      );
+    } catch {
+      // Ignore storage read errors
+    }
+  }, []);
 
   React.useEffect(() => {
     syncShowSession(screen);
@@ -531,17 +542,27 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         brandIcon
         title={screen.theatreName}
         rightSlot={
-          <motion.button
-            type="button"
-            whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-            onClick={() => setEditingDetails(true)}
-            aria-label="Wrong seat number? Change seat or details"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gold/40 bg-surface px-3.5 text-xs font-semibold text-gold cursor-pointer hover:border-gold"
-          >
-            <span>Seat {customerDetails.seatNumber}</span>
-            <span className="text-muted">·</span>
-            <span className="underline underline-offset-2">Edit</span>
-          </motion.button>
+          <div className="flex items-center gap-2">
+            {hasRecentOrder && (
+              <Link
+                href="/find"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink transition-transform hover:border-gold/50 active:scale-[0.97]"
+              >
+                Track
+              </Link>
+            )}
+            <motion.button
+              type="button"
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+              onClick={() => setEditingDetails(true)}
+              aria-label="Wrong seat number? Change seat or details"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gold/40 bg-surface px-3.5 text-xs font-semibold text-gold cursor-pointer hover:border-gold"
+            >
+              <span>Seat {customerDetails.seatNumber}</span>
+              <span className="text-muted">·</span>
+              <span className="underline underline-offset-2">Edit</span>
+            </motion.button>
+          </div>
         }
       />
 

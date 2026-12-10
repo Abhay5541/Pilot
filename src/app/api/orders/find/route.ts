@@ -1,14 +1,24 @@
 import { NextResponse } from "next/server";
-import { findOrdersByPhone, listCurrentShowOrders } from "@/lib/data";
+import { findOrdersByPhone } from "@/lib/data";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`orders-find:${ip}`, 30, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${rl.retryAfterSec}s.` },
+      { status: 429 }
+    );
+  }
   const { searchParams } = new URL(request.url);
   const phone = searchParams.get("phone")?.trim() ?? "";
+  const digits = phone.replace(/\D/g, "");
 
-  if (!phone) {
-    const recent = await listCurrentShowOrders();
+  // Privacy guard: never return other customers' orders on empty or partial queries.
+  if (digits.length < 10) {
     return NextResponse.json(
-      { orders: recent.slice(0, 6) },
+      { orders: [] },
       { headers: { "Cache-Control": "no-store" } }
     );
   }

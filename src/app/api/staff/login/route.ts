@@ -1,12 +1,27 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  getCookieOptions,
+  SESSION_COOKIE_NAME,
+  signSessionToken,
+} from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const PinSchema = z.object({
   pin: z.string().regex(/^[0-9]{4}$/, "Enter a 4-digit PIN"),
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`staff-login:${ip}`, 10, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many PIN attempts. Retry in ${rl.retryAfterSec}s.` },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await request.json();
     const parsed = PinSchema.safeParse(body);
@@ -25,7 +40,10 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true });
+    const token = await signSessionToken("staff", "kitchen-staff");
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set(SESSION_COOKIE_NAME, token, getCookieOptions("staff"));
+    return res;
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }

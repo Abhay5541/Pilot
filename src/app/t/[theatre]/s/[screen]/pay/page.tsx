@@ -24,6 +24,13 @@ async function PayLoader({
     redirect(`/t/${theatre}/s/${screen}/cart`);
   }
 
+  if (order.status === "cancelled" || order.status === "refunded") {
+    redirect(`/order/${encodeURIComponent(order.id)}/failed`);
+  }
+  if (order.status !== "pending_payment") {
+    redirect(`/order/${encodeURIComponent(order.id)}`);
+  }
+
   return <PayClient order={order} />;
 }
 

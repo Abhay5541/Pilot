@@ -286,20 +286,36 @@ export default function AdminReportsPage() {
         : `${fromDate} to ${toDate}`
       : period;
 
+  const csvCell = (val: string | number) => {
+    const raw = String(val ?? "");
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
   const exportCsv = () => {
     const rows = [
-      ["Token", "Name", "Screen", "Seat", "Status", "Date", "Total (INR)"].join(
-        ","
-      ),
+      [
+        "Token",
+        "Name",
+        "Screen",
+        "Seat",
+        "Items",
+        "Payment Ref",
+        "Status",
+        "Date",
+        "Total (INR)",
+      ].join(","),
       ...validPeriodOrders.map((o) =>
         [
-          o.token,
-          `"${o.customerName}"`,
-          o.screenNumber,
-          o.seatNumber,
-          o.status,
-          toLocalYmd(new Date(o.createdAt)),
-          (o.totalPaise / 100).toFixed(2),
+          csvCell(o.token),
+          csvCell(o.customerName),
+          csvCell(o.screenNumber),
+          csvCell(o.seatNumber),
+          csvCell(o.items.map((i) => `${i.quantity}x ${i.name}`).join("; ")),
+          csvCell(o.upiRef ?? ""),
+          csvCell(o.status),
+          csvCell(toLocalYmd(new Date(o.createdAt))),
+          csvCell((o.totalPaise / 100).toFixed(2)),
         ].join(",")
       ),
     ].join("\n");

@@ -30,15 +30,26 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
 
     let cancelled = false;
     let timerId: ReturnType<typeof setTimeout>;
+    let lastUpdatedMs = Date.parse(order.updatedAt) || 0;
 
     const poll = async () => {
       try {
-        const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
+        const url =
+          lastUpdatedMs > 0
+            ? `/api/orders/${encodeURIComponent(order.id)}?since=${lastUpdatedMs}`
+            : `/api/orders/${encodeURIComponent(order.id)}`;
+        const res = await fetch(url, {
           cache: "no-store",
         });
-        if (res.ok) {
+        if (res.status === 304) {
+          if (!cancelled) setRetrying(false);
+        } else if (res.ok) {
           const data = (await res.json()) as { order?: Order };
           if (!cancelled && data.order) {
+            const ts = Date.parse(data.order.updatedAt);
+            if (Number.isFinite(ts) && ts > lastUpdatedMs) {
+              lastUpdatedMs = ts;
+            }
             setOrder(data.order);
             setRetrying(false);
           }
@@ -136,6 +147,8 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
 
       <main className="flex flex-1 flex-col gap-4 px-5 pb-6 pt-4">
         <div
+          role="status"
+          aria-live="polite"
           className={[
             "rounded-[12px] px-3.5 py-3 text-sm font-semibold",
             isReady

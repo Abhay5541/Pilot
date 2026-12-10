@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireRole } from "@/lib/auth";
 import {
   addScreen,
   addShow,
@@ -47,7 +48,9 @@ const UpdateScreenSchema = z.object({
   orderingOpen: z.boolean().optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await requireRole(request, ["staff", "admin"]);
+  if ("error" in auth) return auth.error;
   const [screens, shows] = await Promise.all([listScreens(), listShows()]);
   return NextResponse.json(
     { screens, shows },
@@ -56,6 +59,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(request, ["admin"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = (await request.json()) as Record<string, unknown>;
     if ("startTime" in body && "endTime" in body) {
@@ -105,6 +110,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireRole(request, ["admin"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = (await request.json()) as Record<string, unknown>;
     if (typeof body.showId === "string") {
@@ -138,6 +145,8 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireRole(request, ["admin"]);
+  if ("error" in auth) return auth.error;
   const url = new URL(request.url);
   const showId = url.searchParams.get("showId");
   if (!showId) {

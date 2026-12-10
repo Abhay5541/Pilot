@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useTheatreName } from "@/components/CartContext";
 
@@ -75,7 +75,13 @@ function StaffHeaderView({
   active?: StaffTabKey;
   right?: string;
 }) {
+  const router = useRouter();
   const theatreName = useTheatreName();
+
+  const handleLogout = async () => {
+    await fetch("/api/logout", { method: "POST" });
+    router.push("/staff/login");
+  };
   return (
     <header className="w-full px-4 pt-3">
       <div className="glass-chrome mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 p-3 md:grid md:grid-cols-[1fr_auto_1fr]">
@@ -122,8 +128,17 @@ function StaffHeaderView({
           <div className="hidden md:block" />
         )}
 
-        <div className="md:justify-self-end">
+        <div className="flex items-center gap-3 md:justify-self-end">
           {right && <span className="text-xs text-muted">{right}</span>}
+          {active !== "login" && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="min-h-[36px] rounded-full border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-gold/50 hover:text-ink active:scale-[0.97] cursor-pointer"
+            >
+              Log out
+            </button>
+          )}
         </div>
       </div>
     </header>

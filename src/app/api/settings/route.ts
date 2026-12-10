@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSessionFromRequest, requireRole } from "@/lib/auth";
 import { getSettings, updateSettings } from "@/lib/data";
 
 const UpdateSettingsSchema = z.object({
@@ -23,15 +24,22 @@ const UpdateSettingsSchema = z.object({
   staffPin: z.string().regex(/^[0-9]{4}$/).optional(),
 });
 
-export async function GET() {
-  const settings = await getSettings();
+export async function GET(request: Request) {
+  const [settings, session] = await Promise.all([
+    getSettings(),
+    getSessionFromRequest(request),
+  ]);
+  const payload =
+    session?.role === "admin" ? settings : { ...settings, staffPin: "" };
   return NextResponse.json(
-    { settings },
+    { settings: payload },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireRole(request, ["admin"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = await request.json();
     const parsed = UpdateSettingsSchema.safeParse(body);

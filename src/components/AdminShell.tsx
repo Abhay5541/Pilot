@@ -82,6 +82,32 @@ function AdminShellView({
   const theatreName = useTheatreName();
   const prefersReducedMotion = useReducedMotion();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const [orderingPaused, setOrderingPaused] = React.useState(false);
+
+  React.useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            settings?: { pauseAllOrdering?: boolean };
+          };
+          setOrderingPaused(Boolean(data.settings?.pauseAllOrdering));
+        }
+      } catch {
+        // Ignore banner fetch errors
+      }
+    })();
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ pauseAllOrdering?: boolean }>).detail;
+      if (typeof detail?.pauseAllOrdering === "boolean") {
+        setOrderingPaused(detail.pauseAllOrdering);
+      }
+    };
+    window.addEventListener("theatre-settings-updated", onSettingsUpdated);
+    return () =>
+      window.removeEventListener("theatre-settings-updated", onSettingsUpdated);
+  }, []);
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -97,8 +123,22 @@ function AdminShellView({
   return (
     <div className="min-h-dvh bg-bg text-ink lg:grid lg:grid-cols-[220px_1fr]">
       <aside className="border-b border-line bg-surface p-5 lg:border-b-0 lg:border-r">
-        <p className="font-display text-xl font-bold">{theatreName}</p>
-        <p className="font-display text-sm text-muted">ADMIN</p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="font-display text-xl font-bold">{theatreName}</p>
+            <p className="font-display text-sm text-muted">ADMIN</p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await fetch("/api/logout", { method: "POST" });
+              router.push("/admin/login");
+            }}
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-line px-2.5 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:hidden cursor-pointer"
+          >
+            Log out
+          </button>
+        </div>
 
         <button
           type="button"
@@ -146,8 +186,39 @@ function AdminShellView({
             );
           })}
         </motion.nav>
+
+        <button
+          type="button"
+          onClick={async () => {
+            await fetch("/api/logout", { method: "POST" });
+            router.push("/admin/login");
+          }}
+          className="mt-4 hidden min-h-[40px] w-full items-center justify-center rounded-xl border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:flex cursor-pointer"
+        >
+          Log out
+        </button>
       </aside>
-      <main className="p-5 lg:p-8">{children}</main>
+      <main className="p-5 lg:p-8">
+        {orderingPaused && (
+          <div
+            role="status"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/60 bg-danger/15 px-4 py-3 text-xs text-ink"
+          >
+            <span>
+              <strong className="text-danger">All ordering is paused:</strong>{" "}
+              Moviegoers scanning any screen QR see the closed screen until you
+              resume ordering.
+            </span>
+            <Link
+              href="/admin/settings"
+              className="rounded-lg border border-danger/50 bg-bg/60 px-3 py-1.5 font-semibold text-ink hover:border-danger"
+            >
+              Resume in Settings
+            </Link>
+          </div>
+        )}
+        {children}
+      </main>
 
       <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen}>
         <CommandPaletteSection title="Admin">

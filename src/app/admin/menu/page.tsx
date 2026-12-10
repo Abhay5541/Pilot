@@ -35,11 +35,13 @@ export default function AdminMenuPage() {
   const [description, setDescription] = React.useState("");
   const [savingsRupees, setSavingsRupees] = React.useState("");
   const [isFeatured, setIsFeatured] = React.useState(false);
+  const [isVeg, setIsVeg] = React.useState(true);
 
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
   const [editPrice, setEditPrice] = React.useState("");
   const [editQty, setEditQty] = React.useState("");
+  const [editIsVeg, setEditIsVeg] = React.useState(true);
 
   React.useEffect(() => {
     void (async () => {
@@ -89,6 +91,7 @@ export default function AdminMenuPage() {
         stockQty: Number.parseInt(stockQty || "0", 10),
         description: description.trim() || undefined,
         isFeatured: isFeatured || category === "combos",
+        isVeg,
         savingsPaise:
           Number.isFinite(savingsVal) && savingsVal > 0
             ? Math.round(savingsVal * 100)
@@ -102,6 +105,7 @@ export default function AdminMenuPage() {
       setDescription("");
       setSavingsRupees("");
       setIsFeatured(false);
+      setIsVeg(true);
       setShowAdd(false);
     }
   };
@@ -111,6 +115,7 @@ export default function AdminMenuPage() {
     setEditName(item.name);
     setEditPrice(String(Math.round(item.pricePaise / 100)));
     setEditQty(String(item.stockQty));
+    setEditIsVeg(item.isVeg !== false);
   };
 
   const saveEdit = async (itemId: string) => {
@@ -122,6 +127,7 @@ export default function AdminMenuPage() {
         name: editName.trim(),
         pricePaise: Math.round(Number.parseFloat(editPrice || "0") * 100),
         stockQty: Number.parseInt(editQty || "0", 10),
+        isVeg: editIsVeg,
       }),
     });
     if (res.ok) {
@@ -263,6 +269,20 @@ export default function AdminMenuPage() {
                       className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
                     />
                   </label>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                  <span>Dietary type</span>
+                  <div className="inline-flex items-center gap-2">
+                    <Switch
+                      size="sm"
+                      isSelected={editIsVeg}
+                      onChange={setEditIsVeg}
+                      aria-label="Vegetarian item"
+                    />
+                    <span className="font-semibold text-ink">
+                      {editIsVeg ? "Veg" : "Non-veg"}
+                    </span>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -534,6 +554,18 @@ export default function AdminMenuPage() {
                 className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
               />
             </label>
+
+            <div className="flex h-11 items-center gap-2.5 rounded-lg border border-line bg-bg px-3">
+              <Switch
+                size="sm"
+                isSelected={isVeg}
+                onChange={setIsVeg}
+                aria-label="Vegetarian item"
+              />
+              <span className="text-xs font-semibold text-ink">
+                {isVeg ? "Veg" : "Non-veg"}
+              </span>
+            </div>
 
             <div className="flex h-11 items-center gap-2.5 rounded-lg border border-line bg-bg px-3">
               <Switch

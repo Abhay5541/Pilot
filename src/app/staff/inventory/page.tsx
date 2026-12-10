@@ -103,6 +103,39 @@ export default function StaffInventoryPage() {
     });
   };
 
+  const adjustQty = async (itemId: string, delta: number) => {
+    setPinnedItemId(itemId);
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => {
+      setPinnedItemId(null);
+    }, 1200);
+
+    setItems((curr) =>
+      curr.map((m) => {
+        if (m.id !== itemId) return m;
+        const next = Math.max(0, m.stockQty + delta);
+        return { ...m, stockQty: next, inStock: next > 0 };
+      })
+    );
+    const res = await fetch("/api/menu/stock", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        itemId,
+        inStock: true,
+        stockDelta: delta,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { item?: MenuItem };
+      if (data.item) {
+        setItems((curr) =>
+          curr.map((m) => (m.id === itemId ? data.item! : m))
+        );
+      }
+    }
+  };
+
   const soldOutCount = items.filter((m) => !m.inStock || m.stockQty === 0).length;
   const lowStockCount = items.filter((m) => m.inStock && m.stockQty > 0 && m.stockQty <= 5).length;
 
@@ -186,7 +219,7 @@ export default function StaffInventoryPage() {
               type="button"
               disabled={item.stockQty <= 0}
               aria-label={`Decrease ${item.name} stock`}
-              onClick={() => updateQty(item.id, item.stockQty - 1)}
+              onClick={() => adjustQty(item.id, -1)}
               className="h-11 w-11 shrink-0 rounded-full border border-line bg-bg text-lg font-semibold text-ink transition-transform active:scale-[0.94] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
             >
               −
@@ -214,7 +247,7 @@ export default function StaffInventoryPage() {
             <button
               type="button"
               aria-label={`Increase ${item.name} stock`}
-              onClick={() => updateQty(item.id, item.stockQty + 1)}
+              onClick={() => adjustQty(item.id, 1)}
               className="h-11 w-11 shrink-0 rounded-full bg-gold text-lg font-bold text-bg transition-transform active:scale-[0.94] cursor-pointer"
             >
               +
@@ -228,7 +261,7 @@ export default function StaffInventoryPage() {
                   key={delta}
                   type="button"
                   aria-label={`Add ${delta} ${item.name}`}
-                  onClick={() => updateQty(item.id, item.stockQty + delta)}
+                  onClick={() => adjustQty(item.id, delta)}
                   className="h-11 min-w-[44px] rounded-full border border-line bg-bg px-3 text-xs font-semibold tabular-nums text-ink transition-transform hover:border-gold/60 active:scale-[0.95] cursor-pointer"
                 >
                   +{delta}

@@ -15,12 +15,30 @@ export default function AdminLoginPage() {
   const [password, setPassword] = React.useState("password");
   const [showPassword, setShowPassword] = React.useState(false);
   const [signingIn, setSigningIn] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (signingIn) return;
     setSigningIn(true);
-    router.push("/admin/dashboard");
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(data.error ?? "Invalid email or password.");
+        return;
+      }
+      router.push("/admin/dashboard");
+    } catch {
+      setError("Network error. Please retry.");
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   return (
@@ -200,6 +218,15 @@ export default function AdminLoginPage() {
             </div>
           </div>
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 rounded-xl border border-danger bg-danger/15 px-3.5 py-2.5 text-xs font-medium text-ink"
+          >
+            {error}
+          </div>
+        )}
 
         <motion.button
           type="submit"

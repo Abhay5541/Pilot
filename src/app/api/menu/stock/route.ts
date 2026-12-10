@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireRole } from "@/lib/auth";
 import {
   addMenuItem,
   listAllMenuItems,
@@ -12,6 +13,7 @@ const StockPatchSchema = z.object({
   itemId: z.string().min(1),
   inStock: z.boolean(),
   stockQty: z.number().int().min(0).optional(),
+  stockDelta: z.number().int().min(-500).max(500).optional(),
 });
 
 const AddItemSchema = z.object({
@@ -34,14 +36,19 @@ const EditItemSchema = z.object({
   description: z.string().trim().optional(),
   isFeatured: z.boolean().optional(),
   savingsPaise: z.number().int().min(0).optional(),
+  isVeg: z.boolean().optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await requireRole(request, ["staff", "admin"]);
+  if ("error" in auth) return auth.error;
   const items = await listAllMenuItems();
   return NextResponse.json({ items }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireRole(request, ["staff", "admin"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = await request.json();
     const parsed = StockPatchSchema.safeParse(body);
@@ -54,7 +61,8 @@ export async function PATCH(request: Request) {
     const updated = await setMenuItemStock(
       parsed.data.itemId,
       parsed.data.inStock,
-      parsed.data.stockQty
+      parsed.data.stockQty,
+      parsed.data.stockDelta
     );
     if (!updated) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
@@ -66,6 +74,8 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(request, ["staff", "admin"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = await request.json();
     const parsed = AddItemSchema.safeParse(body);
@@ -83,6 +93,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const auth = await requireRole(request, ["admin"]);
+  if ("error" in auth) return auth.error;
   try {
     const body = await request.json();
     const parsed = EditItemSchema.safeParse(body);

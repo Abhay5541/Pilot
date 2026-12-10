@@ -3,7 +3,7 @@
 import * as React from "react";
 import * as Select from "@radix-ui/react-select";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
+import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import type { ScreenInfo, ShowSlot } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
@@ -25,6 +25,13 @@ export default function AdminScreensPage() {
   const [endTime, setEndTime] = React.useState("1:00 PM");
   const [addError, setAddError] = React.useState<string | null>(null);
   const [adding, setAdding] = React.useState(false);
+
+  const [editingShowId, setEditingShowId] = React.useState<string | null>(null);
+  const [editMovie, setEditMovie] = React.useState("");
+  const [editStart, setEditStart] = React.useState("");
+  const [editIntStart, setEditIntStart] = React.useState("");
+  const [editIntEnd, setEditIntEnd] = React.useState("");
+  const [editEnd, setEditEnd] = React.useState("");
 
   const loadAll = React.useCallback(async () => {
     const [screensRes, settingsRes] = await Promise.all([
@@ -77,6 +84,42 @@ export default function AdminScreensPage() {
       };
       setScreens(data.screens ?? []);
       if (data.shows) setShows(data.shows);
+    }
+  };
+
+  const startEditShow = (sh: ShowSlot) => {
+    setEditingShowId(sh.id);
+    setEditMovie(sh.movieName);
+    setEditStart(sh.startTime);
+    setEditIntStart(sh.intervalStartTime);
+    setEditIntEnd(sh.intervalEndTime);
+    setEditEnd(sh.endTime);
+  };
+
+  const handleSaveShowEdit = async (showId: string) => {
+    const res = await fetch("/api/screens", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        showId,
+        movieName: editMovie.trim(),
+        startTime: editStart.trim(),
+        intervalStartTime: editIntStart.trim(),
+        intervalEndTime: editIntEnd.trim(),
+        endTime: editEnd.trim(),
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        screens: ScreenInfo[];
+        shows?: ShowSlot[];
+      };
+      setScreens(data.screens ?? []);
+      if (data.shows) setShows(data.shows);
+      setEditingShowId(null);
+      toast.success("Showtimes updated");
+    } else {
+      toast.error("Could not update showtimes");
     }
   };
 
@@ -441,44 +484,117 @@ export default function AdminScreensPage() {
                     <div className="space-y-2">
                       {screenShows.map((sh) => {
                         const isLive = sh.id === screen.activeShowId;
+                        const isEditing = editingShowId === sh.id;
                         return (
                           <div
                             key={sh.id}
                             className={[
-                              "flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-xs",
+                              "rounded-xl p-3 text-xs",
                               isLive
                                 ? "border border-gold/50 bg-gold/5"
                                 : "bg-bg/45",
                             ].join(" ")}
                           >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-semibold text-ink">
-                                  {sh.movieName}
-                                </span>
-                                {isLive && (
-                                  <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold">
-                                    Active show
-                                  </span>
-                                )}
+                            {isEditing ? (
+                              <div className="space-y-2">
+                                <input
+                                  value={editMovie}
+                                  onChange={(e) => setEditMovie(e.target.value)}
+                                  aria-label="Edit movie name"
+                                  className="h-10 w-full rounded-lg border border-line bg-bg px-2.5 text-base font-semibold text-ink outline-none focus:border-gold sm:text-xs"
+                                />
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                  <input
+                                    value={editStart}
+                                    onChange={(e) => setEditStart(e.target.value)}
+                                    aria-label="Edit start time"
+                                    placeholder="Start"
+                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
+                                  />
+                                  <input
+                                    value={editIntStart}
+                                    onChange={(e) => setEditIntStart(e.target.value)}
+                                    aria-label="Edit interval start"
+                                    placeholder="Int. start"
+                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
+                                  />
+                                  <input
+                                    value={editIntEnd}
+                                    onChange={(e) => setEditIntEnd(e.target.value)}
+                                    aria-label="Edit interval end"
+                                    placeholder="Int. end"
+                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
+                                  />
+                                  <input
+                                    value={editEnd}
+                                    onChange={(e) => setEditEnd(e.target.value)}
+                                    aria-label="Edit show end"
+                                    placeholder="End"
+                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
+                                  />
+                                </div>
+                                <div className="flex gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveShowEdit(sh.id)}
+                                    className="min-h-[38px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
+                                  >
+                                    Save
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingShowId(null)}
+                                    className="min-h-[38px] rounded-lg border border-line px-3 text-xs font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
                               </div>
-                              <p className="mt-1 text-[11px] text-muted tabular-nums">
-                                Show {sh.startTime} – {sh.endTime} · Interval{" "}
-                                {sh.intervalStartTime} – {sh.intervalEndTime}
-                              </p>
-                            </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold text-ink">
+                                      {sh.movieName}
+                                    </span>
+                                    {isLive && (
+                                      <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold">
+                                        Active show
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mt-1 text-[11px] text-muted tabular-nums">
+                                    Show {sh.startTime} – {sh.endTime} · Interval{" "}
+                                    {sh.intervalStartTime} – {sh.intervalEndTime}
+                                  </p>
+                                </div>
 
-                            <button
-                              type="button"
-                              aria-label={`Remove ${sh.movieName} at ${sh.startTime}`}
-                              onClick={() => handleDeleteShow(sh.id)}
-                              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.95] cursor-pointer"
-                            >
-                              <RiDeleteBinLine
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                            </button>
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    aria-label={`Edit ${sh.movieName} at ${sh.startTime}`}
+                                    onClick={() => startEditShow(sh)}
+                                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-muted transition-all hover:border-gold/60 hover:text-gold active:scale-[0.95] cursor-pointer"
+                                  >
+                                    <RiEditLine
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove ${sh.movieName} at ${sh.startTime}`}
+                                    onClick={() => handleDeleteShow(sh.id)}
+                                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.95] cursor-pointer"
+                                  >
+                                    <RiDeleteBinLine
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         );
                       })}

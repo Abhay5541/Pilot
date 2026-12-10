@@ -36,6 +36,11 @@ function PaymentPendingContent() {
             data.order.status === "collected"
           ) {
             router.push(`/order/${encodeURIComponent(orderId)}`);
+          } else if (
+            data.order.status === "cancelled" ||
+            data.order.status === "refunded"
+          ) {
+            router.push(`/order/${encodeURIComponent(orderId)}/failed`);
           }
         }
       }
