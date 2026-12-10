@@ -33,6 +33,8 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
     let lastUpdatedMs = Date.parse(order.updatedAt) || 0;
 
     const poll = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       try {
         const url =
           lastUpdatedMs > 0
@@ -40,6 +42,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
             : `/api/orders/${encodeURIComponent(order.id)}`;
         const res = await fetch(url, {
           cache: "no-store",
+          signal: controller.signal,
         });
         if (res.status === 304) {
           if (!cancelled) setRetrying(false);
@@ -58,6 +61,8 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
         }
       } catch {
         if (!cancelled) setRetrying(true);
+      } finally {
+        clearTimeout(timeoutId);
       }
 
       if (!cancelled) {

@@ -17,6 +17,15 @@ async function OrderLoader({
     redirect("/find");
   }
 
+  if (order.status === "pending_payment") {
+    redirect(
+      `/t/${encodeURIComponent(order.theatreSlug)}/s/${order.screenNumber}/pay?orderId=${encodeURIComponent(order.id)}`
+    );
+  }
+  if (order.status === "cancelled") {
+    redirect(`/order/${encodeURIComponent(order.id)}/failed`);
+  }
+
   return <OrderClient initialOrder={order} />;
 }
 

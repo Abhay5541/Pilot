@@ -29,7 +29,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`orders-create:${ip}`, 15, 5 * 60 * 1000);
+  // Generous limit to accommodate many moviegoers sharing cinema Wi-Fi NAT.
+  const rl = checkRateLimit(`orders-create:${ip}`, 150, 5 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       {

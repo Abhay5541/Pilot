@@ -3,6 +3,11 @@
 import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  RiVolumeMuteLine,
+  RiVolumeUpLine,
+  RiWifiOffLine,
+} from "@remixicon/react";
+import {
   AnimatePresence,
   LayoutGroup,
   motion,
@@ -33,6 +38,7 @@ export default function StaffBoardPage() {
   const lastOrderUpdateRef = React.useRef<number>(0);
   const seenPaidIdsRef = React.useRef<Set<string> | null>(null);
   const soundEnabledRef = React.useRef(false);
+  const inFlightMutationsRef = React.useRef(0);
 
   React.useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -79,14 +85,16 @@ export default function StaffBoardPage() {
   }, []);
 
   const fetchAll = React.useCallback(async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
       const ordersUrl =
         lastOrderUpdateRef.current > 0
           ? `/api/orders?since=${lastOrderUpdateRef.current}`
           : "/api/orders";
       const [ordersRes, screensRes] = await Promise.all([
-        fetch(ordersUrl, { cache: "no-store" }),
-        fetch("/api/screens", { cache: "no-store" }),
+        fetch(ordersUrl, { cache: "no-store", signal: controller.signal }),
+        fetch("/api/screens", { cache: "no-store", signal: controller.signal }),
       ]);
       if (ordersRes.status === 304) {
         // Unchanged in DB; skip JSON parse and state update
@@ -109,13 +117,16 @@ export default function StaffBoardPage() {
           }
         }
         seenPaidIdsRef.current = paidIds;
-        setOrders(nextOrders);
-        let maxTs = lastOrderUpdateRef.current;
-        for (const o of nextOrders) {
-          const ts = Date.parse(o.updatedAt);
-          if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+        // Skip overwriting optimistic state while a status/refund PATCH is in-flight
+        if (inFlightMutationsRef.current === 0) {
+          setOrders(nextOrders);
+          let maxTs = lastOrderUpdateRef.current;
+          for (const o of nextOrders) {
+            const ts = Date.parse(o.updatedAt);
+            if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+          }
+          lastOrderUpdateRef.current = maxTs;
         }
-        lastOrderUpdateRef.current = maxTs;
       }
       if (screensRes.ok) {
         const data = (await screensRes.json()) as { screens: ScreenInfo[] };
@@ -132,9 +143,10 @@ export default function StaffBoardPage() {
     } catch {
       setError("Connection lost. Retrying...");
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
-  }, []);
+  }, [playOrderChime]);
 
   React.useEffect(() => {
     void fetchAll();
@@ -161,6 +173,7 @@ export default function StaffBoardPage() {
 
   const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
     const previous = orders;
+    inFlightMutationsRef.current += 1;
     setOrders((curr) =>
       curr.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
     );
@@ -178,11 +191,14 @@ export default function StaffBoardPage() {
     } catch {
       setOrders(previous);
       setError("Network error. Reverted.");
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   };
 
   const handleRequestRefund = async (orderId: string) => {
     const previous = orders;
+    inFlightMutationsRef.current += 1;
     setOrders((curr) =>
       curr.map((o) =>
         o.id === orderId ? { ...o, refundRequested: true } : o
@@ -206,6 +222,8 @@ export default function StaffBoardPage() {
       setOrders(previous);
       setError("Network error. Reverted.");
       toast.error("Network error while sending request");
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   };
 
@@ -245,6 +263,20 @@ export default function StaffBoardPage() {
     });
 
   const newOrders = visibleOrders.filter((o) => o.status === "paid");
+  const otherScreenActiveCount =
+    screenFilter === "all"
+      ? 0
+      : orders.filter(
+          (o) =>
+            o.screenNumber !== screenFilter &&
+            !o.refundRequested &&
+            !isOrderUncollected(o) &&
+            (o.status === "paid" ||
+              o.status === "accepted" ||
+              o.status === "preparing" ||
+              o.status === "packing" ||
+              o.status === "ready")
+        ).length;
   const preparingOrders = visibleOrders.filter(
     (o) =>
       o.status === "accepted" ||
@@ -252,7 +284,24 @@ export default function StaffBoardPage() {
       o.status === "packing"
   );
   const readyOrders = visibleOrders.filter((o) => o.status === "ready");
-  const collectedCount = orders.filter((o) => o.status === "collected").length;
+  const istDateFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+      }),
+    []
+  );
+  const [todayIstYmd, setTodayIstYmd] = React.useState("");
+
+  React.useEffect(() => {
+    setTodayIstYmd(istDateFmt.format(new Date()));
+  }, [istDateFmt]);
+
+  const collectedCount = orders.filter((o) => {
+    if (o.status !== "collected" || !todayIstYmd) return false;
+    const createdMs = Date.parse(o.createdAt);
+    return Number.isFinite(createdMs) && istDateFmt.format(new Date(createdMs)) === todayIstYmd;
+  }).length;
 
   const renderOrderCard = (order: Order) => {
     const nextAction: { status: OrderStatus; label: string; green?: boolean } =
@@ -365,14 +414,24 @@ export default function StaffBoardPage() {
         }`}
       />
 
-      {isOffline && (
-        <div
-          role="status"
-          className="mx-4 mt-3 rounded-lg border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-sm font-medium text-ink"
-        >
-          Offline — Reconnecting. New orders will appear automatically once Wi-Fi returns.
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {isOffline && (
+          <motion.div
+            key="staff-offline-banner"
+            role="status"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.24 }}
+            className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-gold/45 bg-gold/15 px-4 py-2.5 text-sm font-medium text-ink"
+          >
+            <RiWifiOffLine className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+            <span>
+              Offline — Reconnecting. New orders will appear automatically once Wi-Fi returns.
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {error && !isOffline && (
         <div
@@ -436,8 +495,10 @@ export default function StaffBoardPage() {
           })}
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.16 }}
           onClick={() => {
             const next = !soundEnabled;
             setSoundEnabled(next);
@@ -450,14 +511,19 @@ export default function StaffBoardPage() {
           }}
           aria-pressed={soundEnabled}
           className={[
-            "ml-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer transition-colors",
+            "ml-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer transition-colors",
             soundEnabled
               ? "border-ok/45 bg-ok/15 text-ok hover:bg-ok/25"
               : "border-line bg-surface text-muted hover:text-ink",
           ].join(" ")}
         >
+          {soundEnabled ? (
+            <RiVolumeUpLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <RiVolumeMuteLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
           <span>{soundEnabled ? "Chime On" : "Chime Off"}</span>
-        </button>
+        </motion.button>
 
         <button
           type="button"
@@ -475,6 +541,32 @@ export default function StaffBoardPage() {
           </span>
         </button>
       </div>
+
+      <AnimatePresence initial={false}>
+        {otherScreenActiveCount > 0 && (
+          <motion.div
+            key="staff-other-screens-banner"
+            role="status"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.22 }}
+            className="mx-auto mt-3 flex w-fit items-center gap-3 rounded-full border border-gold/40 bg-gold/10 px-4 py-1.5 text-xs font-medium text-ink"
+          >
+            <span>
+              <strong className="text-gold">{otherScreenActiveCount}</strong>{" "}
+              active {otherScreenActiveCount === 1 ? "order" : "orders"} on other screens
+            </span>
+            <button
+              type="button"
+              onClick={() => setScreenFilter("all")}
+              className="font-bold text-gold underline-offset-2 hover:underline cursor-pointer"
+            >
+              Show all
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <LayoutGroup>
         <main className="grid gap-4 p-4 md:grid-cols-3">

@@ -7,7 +7,7 @@ import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import QRCode from "qrcode";
 import { AdminShell } from "@/components/AdminShell";
 import { useTheatreName } from "@/components/CartContext";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { THEATRE_CONFIG } from "@/lib/types";
 import type { ScreenInfo } from "@/lib/types";
 
 export default function AdminQrPage() {

@@ -33,19 +33,11 @@ import {
   PickupTiming,
   ScreenInfo,
   ShowSlot,
-  TheatreConfig,
+  THEATRE_CONFIG,
   TheatreSettings,
 } from "./types";
 
-/**
- * Central theatre brand configuration (hydrated from DB settings on read/update).
- */
-export const THEATRE_CONFIG: TheatreConfig = {
-  slug: "grand-cinema",
-  name: "GRAND CINEMA",
-  tagline: "Order now, collect at the interval",
-  taxRate: 0.05,
-};
+export { THEATRE_CONFIG };
 
 type DbExecutor = ReturnType<typeof getDb>;
 
@@ -589,7 +581,11 @@ export async function createOrder(
       const unavailableIds: string[] = [];
       const lineItems: OrderLineItem[] = [];
 
-      for (const requested of input.items) {
+      // Sort by itemId to guarantee consistent row-lock ordering and avoid 40P01 deadlocks.
+      const sortedItems = [...input.items].sort((a, b) =>
+        a.itemId.localeCompare(b.itemId)
+      );
+      for (const requested of sortedItems) {
         const [decremented] = await tx
           .update(menuItems)
           .set({
@@ -658,33 +654,37 @@ export async function createOrder(
         const seq = existingCount + 1 + attempt;
         const candidateToken = `${prefix}-${String(seq).padStart(3, "0")}`;
         try {
-          const [row] = await tx
-            .insert(orders)
-            .values({
-              id: orderId,
-              idempotencyKey: input.idempotencyKey,
-              token: candidateToken,
-              tokenScope,
-              screenNumber: resolvedScreen.screenNumber,
-              movieName: resolvedScreen.movieName,
-              showId: resolvedScreen.activeShowId ?? null,
-              customerName: input.customerName,
-              seatNumber: input.seatNumber.toUpperCase(),
-              phone: input.phone,
-              pickupTiming: input.pickupTiming,
-              status: "pending_payment",
-              subtotalPaise,
-              taxPaise,
-              platformFeePaise,
-              totalPaise,
-              taxRateBps: cfg.taxRateBps,
-              gstNumber: cfg.gstNumber,
-              createdAt: now,
-              updatedAt: now,
-              expiresAt,
-            })
-            .returning();
-          insertedOrder = row;
+          // Nested tx creates a PostgreSQL SAVEPOINT so 23505 doesn't abort the outer transaction.
+          const row = await tx.transaction(async (sp) => {
+            const [created] = await sp
+              .insert(orders)
+              .values({
+                id: orderId,
+                idempotencyKey: input.idempotencyKey,
+                token: candidateToken,
+                tokenScope,
+                screenNumber: resolvedScreen.screenNumber,
+                movieName: resolvedScreen.movieName,
+                showId: resolvedScreen.activeShowId ?? null,
+                customerName: input.customerName,
+                seatNumber: input.seatNumber.toUpperCase(),
+                phone: input.phone,
+                pickupTiming: input.pickupTiming,
+                status: "pending_payment",
+                subtotalPaise,
+                taxPaise,
+                platformFeePaise,
+                totalPaise,
+                taxRateBps: cfg.taxRateBps,
+                gstNumber: cfg.gstNumber,
+                createdAt: now,
+                updatedAt: now,
+                expiresAt,
+              })
+              .returning();
+            return created;
+          });
+          insertedOrder = row ?? null;
           break;
         } catch (err: unknown) {
           const pgErr = err as { code?: string };
@@ -791,6 +791,7 @@ export async function listOrders(status?: OrderStatus): Promise<Order[]> {
 export async function listCurrentShowOrders(): Promise<Order[]> {
   await ensureSeeded();
   const db = getDb();
+  const recentCutoff = new Date(Date.now() - 36 * 60 * 60 * 1000);
   const [cfg, screenRows, showRows, orderRows] = await Promise.all([
     loadSettingsRow(db),
     db.select().from(screens),
@@ -799,14 +800,17 @@ export async function listCurrentShowOrders(): Promise<Order[]> {
       .select()
       .from(orders)
       .where(
-        inArray(orders.status, [
-          "paid",
-          "accepted",
-          "preparing",
-          "packing",
-          "ready",
-          "collected",
-        ])
+        and(
+          gte(orders.createdAt, recentCutoff),
+          inArray(orders.status, [
+            "paid",
+            "accepted",
+            "preparing",
+            "packing",
+            "ready",
+            "collected",
+          ])
+        )
       )
       .orderBy(desc(orders.createdAt)),
   ]);

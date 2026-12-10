@@ -3,14 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { Button, Card, Header } from "@/components";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { THEATRE_CONFIG } from "@/lib/types";
 
 function PaymentPendingContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const orderId = params.id;
 
   const [order, setOrder] = React.useState<Order | null>(null);
@@ -19,9 +20,12 @@ function PaymentPendingContent() {
   const checkStatus = React.useCallback(async () => {
     if (!orderId) return;
     setChecking(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
       const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
         cache: "no-store",
+        signal: controller.signal,
       });
       if (res.ok) {
         const data = (await res.json()) as { order?: Order };
@@ -44,7 +48,10 @@ function PaymentPendingContent() {
           }
         }
       }
+    } catch {
+      // Retry cleanly on next poll
     } finally {
+      clearTimeout(timeoutId);
       setChecking(false);
     }
   }, [orderId, router]);
@@ -68,8 +75,12 @@ function PaymentPendingContent() {
             className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gold/15"
           >
             <motion.span
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, ease: "linear", duration: 1.1 }}
+              animate={prefersReducedMotion ? undefined : { rotate: 360 }}
+              transition={
+                prefersReducedMotion
+                  ? undefined
+                  : { repeat: Infinity, ease: "linear", duration: 1.1 }
+              }
               className="h-9 w-9 rounded-full border-3 border-line border-t-gold"
             />
           </div>

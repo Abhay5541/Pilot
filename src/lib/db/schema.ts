@@ -145,6 +145,7 @@ export const orders = pgTable(
     index("idx_orders_phone_created").on(table.phone, table.createdAt),
     index("idx_orders_status_expires").on(table.status, table.expiresAt),
     index("idx_orders_updated_at").on(table.updatedAt),
+    index("idx_orders_razorpay_order_id").on(table.razorpayOrderId),
   ]
 );
 

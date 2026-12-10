@@ -72,6 +72,13 @@ export interface TheatreConfig {
   taxRate: number;
 }
 
+export const THEATRE_CONFIG: TheatreConfig = {
+  slug: "grand-cinema",
+  name: "GRAND CINEMA",
+  tagline: "Order now, collect at the interval",
+  taxRate: 0.05,
+};
+
 export interface TheatreSettings {
   slug: string;
   name: string;

@@ -74,7 +74,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireRole(request, ["staff", "admin"]);
+  const auth = await requireRole(request, ["admin"]);
   if ("error" in auth) return auth.error;
   try {
     const body = await request.json();

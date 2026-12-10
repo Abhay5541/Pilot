@@ -4,7 +4,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`orders-find:${ip}`, 30, 60 * 1000);
+  const rl = checkRateLimit(`orders-find:${ip}`, 120, 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Retry in ${rl.retryAfterSec}s.` },

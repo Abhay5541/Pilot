@@ -12,9 +12,12 @@ async function CartLoader({
 }) {
   await connection();
   const { theatre, screen } = await params;
+  if (!/^\d+$/.test(screen)) {
+    redirect(getErrorRoute("INVALID_QR"));
+  }
   const screenNumber = Number.parseInt(screen, 10);
 
-  if (!Number.isFinite(screenNumber) || screenNumber < 1) {
+  if (!Number.isSafeInteger(screenNumber) || screenNumber < 1 || screenNumber > 99) {
     redirect(getErrorRoute("INVALID_QR"));
   }
 

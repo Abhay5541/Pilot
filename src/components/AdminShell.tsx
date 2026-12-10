@@ -14,8 +14,8 @@ import {
   RiSettings3Line,
   RiStore2Line,
 } from "@remixicon/react";
-import { motion, useReducedMotion } from "motion/react";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { THEATRE_CONFIG } from "@/lib/types";
 import { useTheatreName } from "@/components/CartContext";
 import {
   CommandPalette,
@@ -199,24 +199,31 @@ function AdminShellView({
         </button>
       </aside>
       <main className="p-5 lg:p-8">
-        {orderingPaused && (
-          <div
-            role="status"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/60 bg-danger/15 px-4 py-3 text-xs text-ink"
-          >
-            <span>
-              <strong className="text-danger">All ordering is paused:</strong>{" "}
-              Moviegoers scanning any screen QR see the closed screen until you
-              resume ordering.
-            </span>
-            <Link
-              href="/admin/settings"
-              className="rounded-lg border border-danger/50 bg-bg/60 px-3 py-1.5 font-semibold text-ink hover:border-danger"
+        <AnimatePresence initial={false}>
+          {orderingPaused && (
+            <motion.div
+              key="admin-ordering-paused-banner"
+              role="status"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.24 }}
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/60 bg-danger/15 px-4 py-3 text-xs text-ink"
             >
-              Resume in Settings
-            </Link>
-          </div>
-        )}
+              <span>
+                <strong className="text-danger">All ordering is paused:</strong>{" "}
+                Moviegoers scanning any screen QR see the closed screen until you
+                resume ordering.
+              </span>
+              <Link
+                href="/admin/settings"
+                className="inline-flex min-h-[36px] items-center rounded-lg border border-danger/50 bg-bg/60 px-3 py-1.5 font-semibold text-ink transition-transform hover:border-danger active:scale-[0.97]"
+              >
+                Resume in Settings
+              </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {children}
       </main>
 

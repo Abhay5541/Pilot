@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     if (!meta) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
-    if (meta.razorpayOrderId && meta.razorpayOrderId !== razorpay_order_id) {
+    if (!meta.razorpayOrderId || meta.razorpayOrderId !== razorpay_order_id) {
       return NextResponse.json(
         { error: "Order ID mismatch." },
         { status: 400 }
