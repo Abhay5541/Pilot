@@ -13,6 +13,7 @@ const UpdateSettingsSchema = z.object({
   ebillFooterNote: z.string().optional(),
   cutoffBeforeIntervalMinutes: z.number().int().min(0).max(120).optional(),
   paymentHoldMinutes: z.number().int().min(1).max(30).optional(),
+  lowStockThreshold: z.number().int().min(1).max(50).optional(),
   pauseAllOrdering: z.boolean().optional(),
   screenCount: z.number().int().min(1).max(20).optional(),
   screenTokenPrefixes: z

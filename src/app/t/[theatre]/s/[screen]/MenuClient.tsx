@@ -118,9 +118,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [editingDetails, setEditingDetails] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const cartSheetFade = useScrollFade();
-  const [selectedCombo, setSelectedCombo] = React.useState<MenuItem | null>(
-    null
-  );
+  const [selectedItem, setSelectedItem] = React.useState<MenuItem | null>(null);
   const [hoveredItemId, setHoveredItemId] = React.useState<string | null>(null);
   const [comboPopcorn, setComboPopcorn] = React.useState<"Salted" | "Caramel">(
     "Salted"
@@ -286,6 +284,15 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   ) => {
     if (info.offset.y > 90 || info.velocity.y > 420) {
       setSheetOpen(false);
+    }
+  };
+
+  const handleItemSheetDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.y > 90 || info.velocity.y > 420) {
+      setSelectedItem(null);
     }
   };
 
@@ -870,8 +877,8 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
 
       <motion.main
         animate={{
-          scale: sheetOpen || Boolean(selectedCombo) ? 0.975 : 1,
-          opacity: sheetOpen || Boolean(selectedCombo) ? 0.7 : 1,
+          scale: sheetOpen || Boolean(selectedItem) ? 0.975 : 1,
+          opacity: sheetOpen || Boolean(selectedItem) ? 0.7 : 1,
         }}
         transition={{ type: "spring", bounce: 0, duration: 0.3 }}
         className="mx-auto w-full max-w-5xl flex-1 pb-24 origin-top"
@@ -901,11 +908,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             <ComboCarousel
               combos={combos}
               onSelectCombo={(item) => {
-                if (item.isCombo) {
-                  setSelectedCombo(item);
-                } else {
-                  increment(item.id);
-                }
+                setSelectedItem(item);
               }}
             />
           </motion.section>
@@ -915,7 +918,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         <div className="mt-4 flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
           <nav
             aria-label="Food categories"
-            className="glass-chrome flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1 sm:w-auto"
+            className="glass-chrome flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto"
           >
             {ORDERED_CATEGORIES.map((cat) => {
               const active = activeTab === cat;
@@ -1067,6 +1070,16 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               return (
                 <motion.article
                   key={item.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${item.name} details`}
+                  onClick={() => setSelectedItem(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedItem(item);
+                    }
+                  }}
                   onMouseEnter={() => {
                     if (canHover) setHoveredItemId(item.id);
                   }}
@@ -1078,6 +1091,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       setHoveredItemId(null);
                     }
                   }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.975 }}
                   animate={{
                     scale: isHovered
                       ? prefersReducedMotion
@@ -1098,7 +1112,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   transition={{ type: "spring", bounce: 0, duration: 0.28 }}
                   style={{ zIndex: isHovered ? 20 : 1 }}
                   className={[
-                    "relative flex flex-col rounded-2xl border bg-surface p-2 transition-colors",
+                    "relative flex flex-col rounded-2xl border bg-surface p-2 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
                     isHovered
                       ? "depth-elevated border-gold/55 bg-surface-elevated"
                       : "depth-card border-line",
@@ -1144,11 +1158,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       </span>
                     )}
                   </div>
-                  {item.description && (
-                    <p className="mt-0.5 line-clamp-1 px-1 text-xs text-muted">
-                      {item.description}
-                    </p>
-                  )}
 
                   <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-1.5 px-1 pt-3">
                     <span className="text-sm font-semibold tabular-nums text-ink">
@@ -1159,27 +1168,34 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       <span className="text-xs font-semibold text-muted">
                         Sold out
                       </span>
-                    ) : qty > 0 ? (
-                      <Stepper
-                        compact
-                        value={qty}
-                        itemName={item.name}
-                        onDecrement={() => decrement(item.id)}
-                        onIncrement={() => increment(item.id)}
-                      />
                     ) : (
-                      <motion.button
-                        type="button"
-                        whileTap={
-                          prefersReducedMotion ? undefined : { scale: 0.88 }
-                        }
-                        transition={{ type: "spring", bounce: 0, duration: 0.2 }}
-                        onClick={() => increment(item.id)}
-                        aria-label={`Add ${item.name}`}
-                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold text-2xl font-bold text-bg shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
                       >
-                        +
-                      </motion.button>
+                        {qty > 0 ? (
+                          <Stepper
+                            compact
+                            value={qty}
+                            itemName={item.name}
+                            onDecrement={() => decrement(item.id)}
+                            onIncrement={() => increment(item.id)}
+                          />
+                        ) : (
+                          <motion.button
+                            type="button"
+                            whileTap={
+                              prefersReducedMotion ? undefined : { scale: 0.88 }
+                            }
+                            transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+                            onClick={() => increment(item.id)}
+                            aria-label={`Add ${item.name}`}
+                            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold text-2xl font-bold text-bg shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                          >
+                            +
+                          </motion.button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </motion.article>
@@ -1334,21 +1350,24 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         </AnimatePresence>
       </Dialog.Root>
 
-      {/* Accessible Radix + Motion combo customisation sheet */}
+      {/* Accessible Radix + Motion item detail & combo customisation bottom sheet */}
       <Dialog.Root
-        open={Boolean(selectedCombo)}
+        open={Boolean(selectedItem)}
         onOpenChange={(open) => {
-          if (!open) setSelectedCombo(null);
+          if (!open) setSelectedItem(null);
         }}
       >
         <AnimatePresence>
-          {selectedCombo && (
+          {selectedItem && (
             <Dialog.Portal forceMount>
               <Dialog.Overlay asChild>
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0.12 : 0.22,
+                  }}
                   className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
                 />
               </Dialog.Overlay>
@@ -1359,114 +1378,291 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     animate={{
                       y: 0,
                       transition: prefersReducedMotion
-                        ? { duration: 0.01 }
-                        : { type: "spring", bounce: 0.04, duration: 0.32 },
+                        ? { duration: 0.15 }
+                        : { type: "spring", bounce: 0, duration: 0.36 },
                     }}
                     exit={{
                       y: "100%",
                       transition: prefersReducedMotion
-                        ? { duration: 0.01 }
-                        : { duration: 0.24, ease: "easeIn" },
+                        ? { duration: 0.12 }
+                        : { duration: 0.24, ease: [0.32, 0.72, 0, 1] },
                     }}
-                    className="glass-chrome pointer-events-auto w-full max-w-xl rounded-t-[24px] border-t border-white/15 px-5 pb-7 pt-4 shadow-2xl outline-none"
+                    drag="y"
+                    dragConstraints={{ top: 0 }}
+                    dragElastic={{ top: 0.06, bottom: 0.45 }}
+                    onDragEnd={handleItemSheetDragEnd}
+                    className="pointer-events-auto relative w-full max-w-xl outline-none"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-xs font-bold text-gold">
-                          Customise combo
-                        </span>
-                        <Dialog.Title className="font-display text-2xl font-bold">
-                          {selectedCombo.name}
-                        </Dialog.Title>
-                      </div>
-                      <Dialog.Close asChild>
-                        <button
-                          type="button"
-                          aria-label="Close"
-                          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-ink cursor-pointer"
-                        >
-                          ×
-                        </button>
-                      </Dialog.Close>
-                    </div>
-
-                    <div className="mt-4 space-y-4">
-                      <div>
-                        <p className="mb-2 text-xs font-semibold text-muted">
-                          1. Choose Popcorn flavour
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {(["Salted", "Caramel"] as const).map((choice) => (
-                            <button
-                              key={choice}
-                              type="button"
-                              onClick={() => setComboPopcorn(choice)}
-                              className={[
-                                "flex min-h-[52px] items-center gap-2.5 rounded-[12px] border px-2.5 text-left text-sm font-semibold cursor-pointer",
-                                comboPopcorn === choice
-                                  ? "border-gold bg-gold/15 text-gold"
-                                  : "border-line bg-surface text-ink",
-                              ].join(" ")}
-                            >
-                              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[8px] border border-line/60">
-                                <FoodArt
-                                  icon={
-                                    choice === "Caramel"
-                                      ? "caramel_popcorn"
-                                      : "popcorn"
-                                  }
-                                />
-                              </div>
-                              <span>{choice} Large</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="mb-2 text-xs font-semibold text-muted">
-                          2. Choose Drink (500 ml)
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {(["Cola", "Masala Soda"] as const).map((choice) => (
-                            <button
-                              key={choice}
-                              type="button"
-                              onClick={() => setComboDrink(choice)}
-                              className={[
-                                "flex min-h-[52px] items-center gap-2.5 rounded-[12px] border px-2.5 text-left text-sm font-semibold cursor-pointer",
-                                comboDrink === choice
-                                  ? "border-gold bg-gold/15 text-gold"
-                                  : "border-line bg-surface text-ink",
-                              ].join(" ")}
-                            >
-                              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[8px] border border-line/60">
-                                <FoodArt
-                                  icon={
-                                    choice === "Masala Soda"
-                                      ? "masala_soda"
-                                      : "cola"
-                                  }
-                                />
-                              </div>
-                              <span>{choice}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-6">
-                      <Button
-                        fullWidth
-                        onClick={() => {
-                          increment(selectedCombo.id);
-                          setSelectedCombo(null);
-                        }}
+                    {/* Floating circular close button centered above sheet */}
+                    <Dialog.Close asChild>
+                      <motion.button
+                        type="button"
+                        aria-label="Close item details"
+                        whileTap={
+                          prefersReducedMotion ? undefined : { scale: 0.9 }
+                        }
+                        className="glass-chrome absolute -top-14 left-1/2 z-20 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-white/20 bg-surface/95 text-xl font-semibold text-ink shadow-2xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                       >
-                        Add {comboPopcorn} + {comboDrink} ·{" "}
-                        {formatRupees(selectedCombo.pricePaise)}
-                      </Button>
+                        ×
+                      </motion.button>
+                    </Dialog.Close>
+
+                    <div className="glass-chrome overflow-hidden rounded-t-[28px] border-t border-white/15 bg-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+                      {/* Hero food image */}
+                      <div
+                        className={[
+                          "food-stage relative w-full overflow-hidden rounded-t-[28px]",
+                          selectedItem.isCombo ? "h-28 sm:h-40" : "h-36 sm:h-48",
+                        ].join(" ")}
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-2.5 left-1/2 z-20 h-1.5 w-11 -translate-x-1/2 rounded-full bg-white/45 backdrop-blur-md"
+                        />
+                        {!selectedItem.inStock && (
+                          <span className="absolute right-3 top-3 z-20 rounded-full border border-white/15 bg-bg/80 px-3 py-1 text-xs font-semibold text-ink backdrop-blur-md">
+                            Sold out
+                          </span>
+                        )}
+                        <FoodArt
+                          icon={selectedItem.icon}
+                          imageUrl={selectedItem.imageUrl}
+                          className="h-full w-full"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface/95 to-transparent"
+                        />
+                      </div>
+
+                      <div className="px-4 pt-2.5">
+                        {/* Veg/Non-veg + Name + Rate + Add/Stepper */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                aria-label={
+                                  selectedItem.isVeg !== false
+                                    ? "Vegetarian"
+                                    : "Non-vegetarian"
+                                }
+                                className={[
+                                  "grid h-5 w-5 shrink-0 place-items-center rounded border bg-bg/75",
+                                  selectedItem.isVeg !== false
+                                    ? "border-ok/60"
+                                    : "border-danger/60",
+                                ].join(" ")}
+                              >
+                                <span
+                                  className={[
+                                    "h-2 w-2 rounded-full",
+                                    selectedItem.isVeg !== false
+                                      ? "bg-ok"
+                                      : "bg-danger",
+                                  ].join(" ")}
+                                />
+                              </span>
+                              {selectedItem.savingsPaise ? (
+                                <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-bold text-gold">
+                                  Save {formatRupees(selectedItem.savingsPaise)}
+                                </span>
+                              ) : selectedItem.isCombo ? (
+                                <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-bold text-gold">
+                                  Combo deal
+                                </span>
+                              ) : selectedItem.isFeatured ? (
+                                <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-bold text-gold">
+                                  Featured special
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <Dialog.Title className="mt-1.5 font-display text-xl font-bold leading-tight text-ink sm:text-2xl">
+                              {selectedItem.name}
+                            </Dialog.Title>
+
+                            <p className="mt-0.5 text-base font-bold tabular-nums text-gold">
+                              {formatRupees(selectedItem.pricePaise)}
+                            </p>
+                          </div>
+
+                          <div className="shrink-0 pt-1">
+                            {!selectedItem.inStock ? (
+                              <span className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface-elevated px-3.5 text-xs font-semibold text-muted">
+                                Sold out
+                              </span>
+                            ) : (cart[selectedItem.id] ?? 0) > 0 ? (
+                              <Stepper
+                                value={cart[selectedItem.id] ?? 0}
+                                itemName={selectedItem.name}
+                                onDecrement={() => decrement(selectedItem.id)}
+                                onIncrement={() => increment(selectedItem.id)}
+                              />
+                            ) : !selectedItem.isCombo ? (
+                              <motion.button
+                                type="button"
+                                whileTap={
+                                  prefersReducedMotion
+                                    ? undefined
+                                    : { scale: 0.94 }
+                                }
+                                transition={{
+                                  type: "spring",
+                                  bounce: 0,
+                                  duration: 0.2,
+                                }}
+                                onClick={() => increment(selectedItem.id)}
+                                aria-label={`Add ${selectedItem.name}`}
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-gold px-5 text-sm font-bold text-bg shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                              >
+                                <span>Add</span>
+                                <span className="text-base leading-none">+</span>
+                              </motion.button>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {selectedItem.description && (
+                          <p className="mt-2 text-xs leading-relaxed text-muted sm:text-sm">
+                            {selectedItem.description}
+                          </p>
+                        )}
+
+                        {selectedItem.isCombo && selectedItem.inStock && (
+                          <div className="mt-3 space-y-2.5 border-t border-line/70 pt-3">
+                            <div>
+                              <p className="mb-1.5 text-xs font-semibold text-muted">
+                                1. Choose Popcorn flavour
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {(["Salted", "Caramel"] as const).map(
+                                  (choice) => {
+                                    const isActive = comboPopcorn === choice;
+                                    return (
+                                      <motion.button
+                                        key={choice}
+                                        type="button"
+                                        whileTap={
+                                          prefersReducedMotion
+                                            ? undefined
+                                            : { scale: 0.97 }
+                                        }
+                                        onClick={() => setComboPopcorn(choice)}
+                                        className={[
+                                          "relative flex min-h-[44px] items-center gap-2 rounded-[12px] border px-2.5 text-left text-xs font-semibold cursor-pointer transition-colors sm:text-sm",
+                                          isActive
+                                            ? "border-transparent text-gold"
+                                            : "border-line bg-surface-elevated text-ink",
+                                        ].join(" ")}
+                                      >
+                                        {isActive && (
+                                          <motion.span
+                                            layoutId="combo-popcorn-pill"
+                                            transition={
+                                              prefersReducedMotion
+                                                ? { duration: 0.01 }
+                                                : {
+                                                    type: "spring",
+                                                    bounce: 0.12,
+                                                    duration: 0.32,
+                                                  }
+                                            }
+                                            className="absolute inset-0 rounded-[12px] border border-gold bg-gold/15"
+                                          />
+                                        )}
+                                        <div className="relative z-10 h-8 w-8 shrink-0 overflow-hidden rounded-[8px] border border-line/60">
+                                          <FoodArt
+                                            icon={
+                                              choice === "Caramel"
+                                                ? "caramel_popcorn"
+                                                : "popcorn"
+                                            }
+                                          />
+                                        </div>
+                                        <span className="relative z-10">
+                                          {choice} Large
+                                        </span>
+                                      </motion.button>
+                                    );
+                                  }
+                                )}
+                              </div>
+                            </div>
+
+                            <div>
+                              <p className="mb-1.5 text-xs font-semibold text-muted">
+                                2. Choose Drink (500 ml)
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {(["Cola", "Masala Soda"] as const).map(
+                                  (choice) => {
+                                    const isActive = comboDrink === choice;
+                                    return (
+                                      <motion.button
+                                        key={choice}
+                                        type="button"
+                                        whileTap={
+                                          prefersReducedMotion
+                                            ? undefined
+                                            : { scale: 0.97 }
+                                        }
+                                        onClick={() => setComboDrink(choice)}
+                                        className={[
+                                          "relative flex min-h-[44px] items-center gap-2 rounded-[12px] border px-2.5 text-left text-xs font-semibold cursor-pointer transition-colors sm:text-sm",
+                                          isActive
+                                            ? "border-transparent text-gold"
+                                            : "border-line bg-surface-elevated text-ink",
+                                        ].join(" ")}
+                                      >
+                                        {isActive && (
+                                          <motion.span
+                                            layoutId="combo-drink-pill"
+                                            transition={
+                                              prefersReducedMotion
+                                                ? { duration: 0.01 }
+                                                : {
+                                                    type: "spring",
+                                                    bounce: 0.12,
+                                                    duration: 0.32,
+                                                  }
+                                            }
+                                            className="absolute inset-0 rounded-[12px] border border-gold bg-gold/15"
+                                          />
+                                        )}
+                                        <div className="relative z-10 h-9 w-9 shrink-0 overflow-hidden rounded-[8px] border border-line/60">
+                                          <FoodArt
+                                            icon={
+                                              choice === "Masala Soda"
+                                                ? "masala_soda"
+                                                : "cola"
+                                            }
+                                          />
+                                        </div>
+                                        <span className="relative z-10">
+                                          {choice}
+                                        </span>
+                                      </motion.button>
+                                    );
+                                  }
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="pt-1">
+                              <Button
+                                fullWidth
+                                onClick={() => {
+                                  increment(selectedItem.id);
+                                  setSelectedItem(null);
+                                }}
+                              >
+                                Add {comboPopcorn} + {comboDrink} ·{" "}
+                                {formatRupees(selectedItem.pricePaise)}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </motion.div>
                 </Dialog.Content>

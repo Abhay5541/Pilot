@@ -29,6 +29,7 @@ export const settings = pgTable("settings", {
     .notNull()
     .default(15),
   paymentHoldMinutes: integer("payment_hold_minutes").notNull().default(5),
+  lowStockThreshold: integer("low_stock_threshold").notNull().default(5),
   pauseAllOrdering: boolean("pause_all_ordering").notNull().default(false),
   screenCount: integer("screen_count").notNull().default(3),
   screenTokenPrefixes: jsonb("screen_token_prefixes")

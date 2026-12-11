@@ -120,7 +120,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
               aria-hidden={!isVisible}
               aria-label={
                 isCenter
-                  ? `${combo.name}, ${formatRupees(combo.pricePaise)}. ${combo.isCombo ? "Customise and add" : "Add to cart"}`
+                  ? `${combo.name}, ${formatRupees(combo.pricePaise)}. ${combo.isCombo ? "Customise and add" : "View details and add"}`
                   : `View ${combo.name}`
               }
               initial={false}
@@ -186,7 +186,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
                 </p>
 
                 <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-gold">
-                  {combo.isCombo ? "Tap to customise ›" : "Tap to add +1 ›"}
+                  {combo.isCombo ? "Tap to customise ›" : "Tap to view & add ›"}
                 </span>
               </div>
 

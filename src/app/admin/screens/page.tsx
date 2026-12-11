@@ -8,6 +8,7 @@ import type { ScreenInfo, ShowSlot } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
+import { TimePicker } from "@/components/TimePicker";
 
 export default function AdminScreensPage() {
   const prefersReducedMotion = useReducedMotion();
@@ -32,6 +33,7 @@ export default function AdminScreensPage() {
   const [editIntStart, setEditIntStart] = React.useState("");
   const [editIntEnd, setEditIntEnd] = React.useState("");
   const [editEnd, setEditEnd] = React.useState("");
+  const [savingShowId, setSavingShowId] = React.useState<string | null>(null);
 
   const loadAll = React.useCallback(async () => {
     const [screensRes, settingsRes] = await Promise.all([
@@ -97,44 +99,63 @@ export default function AdminScreensPage() {
   };
 
   const handleSaveShowEdit = async (showId: string) => {
-    const res = await fetch("/api/screens", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        showId,
-        movieName: editMovie.trim(),
-        startTime: editStart.trim(),
-        intervalStartTime: editIntStart.trim(),
-        intervalEndTime: editIntEnd.trim(),
-        endTime: editEnd.trim(),
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        screens: ScreenInfo[];
+    if (!editMovie.trim() || savingShowId) return;
+    setSavingShowId(showId);
+    try {
+      const res = await fetch("/api/screens", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          showId,
+          movieName: editMovie.trim(),
+          startTime: editStart.trim(),
+          intervalStartTime: editIntStart.trim(),
+          intervalEndTime: editIntEnd.trim(),
+          endTime: editEnd.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        screens?: ScreenInfo[];
         shows?: ShowSlot[];
+        error?: string;
       };
-      setScreens(data.screens ?? []);
-      if (data.shows) setShows(data.shows);
-      setEditingShowId(null);
-      toast.success("Showtimes updated");
-    } else {
-      toast.error("Could not update showtimes");
+      if (res.ok) {
+        if (data.screens) setScreens(data.screens);
+        if (data.shows) setShows(data.shows);
+        setEditingShowId(null);
+        toast.success("Showtimes updated");
+      } else {
+        toast.error(data.error ?? "Could not update showtimes");
+      }
+    } catch {
+      toast.error("Network error while updating showtimes");
+    } finally {
+      setSavingShowId(null);
     }
   };
 
   const handleDeleteShow = async (showId: string) => {
-    const res = await fetch(`/api/screens?showId=${encodeURIComponent(showId)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        screens: ScreenInfo[];
-        shows?: ShowSlot[];
-      };
-      setScreens(data.screens ?? []);
-      if (data.shows) setShows(data.shows);
-      toast.success("Show removed");
+    try {
+      const res = await fetch(
+        `/api/screens?showId=${encodeURIComponent(showId)}`,
+        {
+          method: "DELETE",
+        }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          screens: ScreenInfo[];
+          shows?: ShowSlot[];
+        };
+        setScreens(data.screens ?? []);
+        if (data.shows) setShows(data.shows);
+        toast.success("Show removed");
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(err.error ?? "Could not delete show");
+      }
+    } catch {
+      toast.error("Network error while deleting show");
     }
   };
 
@@ -156,7 +177,7 @@ export default function AdminScreensPage() {
           endTime: endTime.trim(),
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         screens?: ScreenInfo[];
         shows?: ShowSlot[];
         error?: string;
@@ -168,7 +189,10 @@ export default function AdminScreensPage() {
       if (data.screens) setScreens(data.screens);
       if (data.shows) setShows(data.shows);
       setMovieName("");
+      setShowAddForm(false);
       toast.success(`Show scheduled on Screen ${targetScreen}`);
+    } catch {
+      setAddError("Network error while adding show.");
     } finally {
       setAdding(false);
     }
@@ -309,49 +333,41 @@ export default function AdminScreensPage() {
                   />
                 </label>
 
-                <label className="block font-semibold text-muted">
-                  Show starts
-                  <input
-                    required
+                <div className="block font-semibold text-muted">
+                  <span>Show starts</span>
+                  <TimePicker
+                    ariaLabel="Show starts"
                     value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    placeholder="10:00 AM"
-                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                    onChange={setStartTime}
                   />
-                </label>
+                </div>
 
-                <label className="block font-semibold text-muted">
-                  Interval starts
-                  <input
-                    required
+                <div className="block font-semibold text-muted">
+                  <span>Interval starts</span>
+                  <TimePicker
+                    ariaLabel="Interval starts"
                     value={intervalStartTime}
-                    onChange={(e) => setIntervalStartTime(e.target.value)}
-                    placeholder="11:25 AM"
-                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                    onChange={setIntervalStartTime}
                   />
-                </label>
+                </div>
 
-                <label className="block font-semibold text-muted">
-                  Interval ends
-                  <input
-                    required
+                <div className="block font-semibold text-muted">
+                  <span>Interval ends</span>
+                  <TimePicker
+                    ariaLabel="Interval ends"
                     value={intervalEndTime}
-                    onChange={(e) => setIntervalEndTime(e.target.value)}
-                    placeholder="11:40 AM"
-                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                    onChange={setIntervalEndTime}
                   />
-                </label>
+                </div>
 
-                <label className="block font-semibold text-muted">
-                  Show ends
-                  <input
-                    required
+                <div className="block font-semibold text-muted">
+                  <span>Show ends</span>
+                  <TimePicker
+                    ariaLabel="Show ends"
                     value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    placeholder="1:00 PM"
-                    className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                    onChange={setEndTime}
                   />
-                </label>
+                </div>
 
                 <div className="sm:col-span-2 lg:col-span-5" />
 
@@ -504,42 +520,61 @@ export default function AdminScreensPage() {
                                   className="h-10 w-full rounded-lg border border-line bg-bg px-2.5 text-base font-semibold text-ink outline-none focus:border-gold sm:text-xs"
                                 />
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                  <input
-                                    value={editStart}
-                                    onChange={(e) => setEditStart(e.target.value)}
-                                    aria-label="Edit start time"
-                                    placeholder="Start"
-                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
-                                  />
-                                  <input
-                                    value={editIntStart}
-                                    onChange={(e) => setEditIntStart(e.target.value)}
-                                    aria-label="Edit interval start"
-                                    placeholder="Int. start"
-                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
-                                  />
-                                  <input
-                                    value={editIntEnd}
-                                    onChange={(e) => setEditIntEnd(e.target.value)}
-                                    aria-label="Edit interval end"
-                                    placeholder="Int. end"
-                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
-                                  />
-                                  <input
-                                    value={editEnd}
-                                    onChange={(e) => setEditEnd(e.target.value)}
-                                    aria-label="Edit show end"
-                                    placeholder="End"
-                                    className="h-9 rounded-lg border border-line bg-bg px-2 text-xs text-ink outline-none focus:border-gold"
-                                  />
+                                  <div className="space-y-1">
+                                    <span className="block text-[11px] font-semibold text-muted">
+                                      Start
+                                    </span>
+                                    <TimePicker
+                                      compact
+                                      ariaLabel="Edit start time"
+                                      value={editStart}
+                                      onChange={setEditStart}
+                                    />
+                                  </div>
+                                  <div className="space-y-1">
+                                    <span className="block text-[11px] font-semibold text-muted">
+                                      Int. start
+                                    </span>
+                                    <TimePicker
+                                      compact
+                                      ariaLabel="Edit interval start"
+                                      value={editIntStart}
+                                      onChange={setEditIntStart}
+                                    />
+                                  </div>
+                                  <div className="space-y-1">
+                                    <span className="block text-[11px] font-semibold text-muted">
+                                      Int. end
+                                    </span>
+                                    <TimePicker
+                                      compact
+                                      ariaLabel="Edit interval end"
+                                      value={editIntEnd}
+                                      onChange={setEditIntEnd}
+                                    />
+                                  </div>
+                                  <div className="space-y-1">
+                                    <span className="block text-[11px] font-semibold text-muted">
+                                      Show end
+                                    </span>
+                                    <TimePicker
+                                      compact
+                                      ariaLabel="Edit show end"
+                                      value={editEnd}
+                                      onChange={setEditEnd}
+                                    />
+                                  </div>
                                 </div>
                                 <div className="flex gap-2 pt-1">
                                   <button
                                     type="button"
+                                    disabled={savingShowId === sh.id}
                                     onClick={() => handleSaveShowEdit(sh.id)}
-                                    className="min-h-[38px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
+                                    className="min-h-[40px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg transition-transform active:scale-[0.97] disabled:opacity-50 cursor-pointer"
                                   >
-                                    Save
+                                    {savingShowId === sh.id
+                                      ? "Saving..."
+                                      : "Save"}
                                   </button>
                                   <button
                                     type="button"

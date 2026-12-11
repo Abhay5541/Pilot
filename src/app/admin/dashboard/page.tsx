@@ -33,6 +33,7 @@ import {
 import { AdminShell } from "@/components/AdminShell";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { InputBase } from "@/components/base/input/input";
 import { Pagination } from "@/components/base/pagination/pagination";
 import {
@@ -183,7 +184,10 @@ export default function AdminDashboardPage() {
       o.status !== "collected"
   ).length;
   const openScreensCount = screens.filter((s) => s.orderingOpen).length;
-  const lowStockItems = items.filter((m) => !m.inStock || m.stockQty <= 5);
+  const lowStockThreshold = settings?.lowStockThreshold ?? 5;
+  const lowStockItems = items.filter(
+    (m) => !m.inStock || m.stockQty <= lowStockThreshold
+  );
   const refundAlerts = orders.filter(
     (o) =>
       o.refundRequested === true &&
@@ -357,38 +361,57 @@ export default function AdminDashboardPage() {
               Edit showtimes ›
             </Link>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {screens.map((s) => (
-              <div
-                key={s.screenNumber}
-                className="rounded-xl border border-line bg-surface p-4"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-lg font-bold text-gold">
-                    Screen {s.screenNumber}
-                  </span>
-                  <span
-                    className={[
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
-                      s.orderingOpen
-                        ? "bg-ok/20 text-ok"
-                        : "bg-danger/20 text-danger",
-                    ].join(" ")}
-                  >
-                    {s.orderingOpen ? "Open" : "Closed"}
-                  </span>
+          <div
+            aria-busy={loading && screens.length === 0}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {loading && screens.length === 0 ? (
+              Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={`screen-skel-${idx}`}
+                  className="rounded-xl border border-line bg-surface p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <Skeleton shape="text" className="h-5 w-24" />
+                    <Skeleton shape="rect" className="h-5 w-14 rounded-full" />
+                  </div>
+                  <Skeleton shape="text" className="mt-2.5 h-4 w-40" />
+                  <Skeleton shape="text" className="mt-1.5 h-3 w-32" />
                 </div>
-                <p className="mt-1.5 truncate text-sm font-semibold text-ink">
-                  {s.movieName}
-                </p>
-                <p className="mt-0.5 text-xs text-muted">
-                  Show {s.showTime} ·{" "}
-                  {s.intervalInMinutes > 0
-                    ? `${s.intervalInMinutes}m to interval`
-                    : "Interval passed"}
-                </p>
-              </div>
-            ))}
+              ))
+            ) : (
+              screens.map((s) => (
+                <div
+                  key={s.screenNumber}
+                  className="rounded-xl border border-line bg-surface p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-display text-lg font-bold text-gold">
+                      Screen {s.screenNumber}
+                    </span>
+                    <span
+                      className={[
+                        "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+                        s.orderingOpen
+                          ? "bg-ok/20 text-ok"
+                          : "bg-danger/20 text-danger",
+                      ].join(" ")}
+                    >
+                      {s.orderingOpen ? "Open" : "Closed"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 truncate text-sm font-semibold text-ink">
+                    {s.movieName}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Show {s.showTime} ·{" "}
+                    {s.intervalInMinutes > 0
+                      ? `${s.intervalInMinutes}m to interval`
+                      : "Interval passed"}
+                  </p>
+                </div>
+              ))
+            )}
           </div>
         </section>
 
@@ -412,8 +435,36 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            {!mounted ? (
-              <div className="h-48 animate-pulse rounded-xl bg-surface" />
+            {!mounted || (loading && orders.length === 0) ? (
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading orders"
+                className="space-y-2.5 rounded-xl border border-separator-border bg-background-primary-default p-3"
+              >
+                <div className="grid grid-cols-5 gap-3 border-b border-separator-border pb-2.5">
+                  <Skeleton shape="text" className="h-3.5 w-14" />
+                  <Skeleton shape="text" className="h-3.5 w-16" />
+                  <Skeleton shape="text" className="h-3.5 w-20" />
+                  <Skeleton shape="text" className="h-3.5 w-14" />
+                  <Skeleton shape="text" className="h-3.5 w-12" />
+                </div>
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={`order-skel-${idx}`}
+                    className="grid grid-cols-5 items-center gap-3 py-2"
+                  >
+                    <Skeleton shape="text" className="h-5 w-14" />
+                    <Skeleton shape="text" className="h-4 w-20" />
+                    <Skeleton shape="text" className="h-4 w-24" />
+                    <Skeleton shape="rect" className="h-5 w-16 rounded-full" />
+                    <Skeleton shape="text" className="h-4 w-12" />
+                  </div>
+                ))}
+                <p className="pt-1 text-center text-xs text-text-tertiary">
+                  Loading live orders…
+                </p>
+              </div>
             ) : (
               <Table size="sm" aria-label="Live orders table">
                 <TableHeader>
@@ -524,7 +575,22 @@ export default function AdminDashboardPage() {
               </Link>
             </div>
 
-            {lowStockItems.length === 0 && refundAlerts.length === 0 ? (
+            {loading && items.length === 0 && orders.length === 0 ? (
+              <div className="space-y-2.5" aria-busy="true">
+                {Array.from({ length: 2 }).map((_, idx) => (
+                  <div
+                    key={`alert-skel-${idx}`}
+                    className="flex items-center gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3.5"
+                  >
+                    <Skeleton shape="circle" className="size-8 shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton shape="text" className="h-3.5 w-36" />
+                      <Skeleton shape="text" className="h-3 w-24" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : lowStockItems.length === 0 && refundAlerts.length === 0 ? (
               <div className="flex items-center gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3.5 text-sm text-text-secondary">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ok/20 text-ok">
                   <RiCheckDoubleLine className="size-4" aria-hidden />
