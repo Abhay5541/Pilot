@@ -172,6 +172,7 @@ function toTheatreSettings(
     ebillFooterNote: row.ebillFooterNote,
     cutoffBeforeIntervalMinutes: row.cutoffBeforeIntervalMinutes,
     paymentHoldMinutes: row.paymentHoldMinutes,
+    lowStockThreshold: row.lowStockThreshold,
     pauseAllOrdering: row.pauseAllOrdering,
     screenCount: screenRows.length || row.screenCount,
     screenTokenPrefixes: prefixes,
@@ -1388,11 +1389,16 @@ export async function addShow(input: {
 export async function updateShow(
   showId: string,
   patch: Partial<Omit<ShowSlot, "id" | "screenNumber">>
-): Promise<ShowSlot | null> {
+): Promise<
+  | { ok: true; show: ShowSlot }
+  | { ok: false; status: 400 | 404 | 409; error: string }
+> {
   await ensureSeeded();
   const db = getDb();
   const [existing] = await db.select().from(shows).where(eq(shows.id, showId));
-  if (!existing) return null;
+  if (!existing) {
+    return { ok: false, status: 404, error: "Show not found" };
+  }
 
   const nextStart =
     typeof patch.startTime === "string"
@@ -1410,14 +1416,55 @@ export async function updateShow(
     typeof patch.endTime === "string" ? patch.endTime.trim() : existing.endTime;
 
   const span = normalizeShowSpan(nextStart, nextIntStart, nextIntEnd, nextEnd);
+  if (!span) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Use valid times like 10:00 AM or 2:30 PM.",
+    };
+  }
   if (
-    !span ||
     span.startMs >= span.intStartMs ||
     span.intStartMs > span.intEndMs ||
     span.intEndMs >= span.endMs ||
     span.endMs - span.startMs > 8 * 60 * 60 * 1000
   ) {
-    return null;
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Times must be in order (under 8 hours): Start < Interval Start <= Interval End < Show End.",
+    };
+  }
+
+  const timeChanged =
+    nextStart !== existing.startTime ||
+    nextIntStart !== existing.intervalStartTime ||
+    nextIntEnd !== existing.intervalEndTime ||
+    nextEnd !== existing.endTime;
+  if (timeChanged) {
+    const otherShows = await db
+      .select()
+      .from(shows)
+      .where(eq(shows.screenNumber, existing.screenNumber));
+    const overlaps = otherShows.some((s) => {
+      if (s.id === showId) return false;
+      const otherSpan = normalizeShowSpan(
+        s.startTime,
+        s.intervalStartTime,
+        s.intervalEndTime,
+        s.endTime
+      );
+      if (!otherSpan) return false;
+      return span.startMs < otherSpan.endMs && span.endMs > otherSpan.startMs;
+    });
+    if (overlaps) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Screen ${existing.screenNumber} already has an overlapping show in that time window.`,
+      };
+    }
   }
 
   const [updated] = await db
@@ -1437,7 +1484,15 @@ export async function updateShow(
     .where(eq(shows.id, showId))
     .returning();
 
-  return toShowSlot(updated);
+  await appendAudit(db, "admin", "show_updated", "show", showId, null, {
+    screenNumber: updated.screenNumber,
+    movieName: updated.movieName,
+    startTime: updated.startTime,
+    endTime: updated.endTime,
+    paused: updated.paused,
+  });
+
+  return { ok: true, show: toShowSlot(updated) };
 }
 
 export async function deleteShow(showId: string): Promise<boolean> {
@@ -1572,6 +1627,10 @@ export async function updateSettings(
         typeof patch.paymentHoldMinutes === "number"
           ? Math.max(1, Math.round(patch.paymentHoldMinutes))
           : cfg.paymentHoldMinutes,
+      lowStockThreshold:
+        typeof patch.lowStockThreshold === "number"
+          ? Math.max(1, Math.min(50, Math.round(patch.lowStockThreshold)))
+          : cfg.lowStockThreshold,
       pauseAllOrdering:
         typeof patch.pauseAllOrdering === "boolean"
           ? patch.pauseAllOrdering

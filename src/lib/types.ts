@@ -90,6 +90,7 @@ export interface TheatreSettings {
   ebillFooterNote: string;
   cutoffBeforeIntervalMinutes: number;
   paymentHoldMinutes: number;
+  lowStockThreshold: number;
   pauseAllOrdering: boolean;
   screenCount: number;
   screenTokenPrefixes: Record<number, string>;

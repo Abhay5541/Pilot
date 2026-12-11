@@ -120,12 +120,12 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: "Invalid show update" }, { status: 400 });
       }
       const { showId, ...patch } = parsed.data;
-      const updatedShow = await updateShow(showId, patch);
-      if (!updatedShow) {
-        return NextResponse.json({ error: "Show not found" }, { status: 404 });
+      const res = await updateShow(showId, patch);
+      if (!res.ok) {
+        return NextResponse.json({ error: res.error }, { status: res.status });
       }
       const [screens, shows] = await Promise.all([listScreens(), listShows()]);
-      return NextResponse.json({ show: updatedShow, screens, shows });
+      return NextResponse.json({ show: res.show, screens, shows });
     }
 
     const parsed = UpdateScreenSchema.safeParse(body);

@@ -11,6 +11,7 @@ export default function AdminSettingsPage() {
   const [taxPct, setTaxPct] = React.useState("5");
   const [platformFeeRupees, setPlatformFeeRupees] = React.useState("5");
   const [cutoffMin, setCutoffMin] = React.useState("15");
+  const [lowStockThreshold, setLowStockThreshold] = React.useState("5");
   const [saving, setSaving] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -26,6 +27,7 @@ export default function AdminSettingsPage() {
           String(Math.round((data.settings.platformFeePaise ?? 500) / 100))
         );
         setCutoffMin(String(data.settings.cutoffBeforeIntervalMinutes));
+        setLowStockThreshold(String(data.settings.lowStockThreshold ?? 5));
       }
     })();
   }, []);
@@ -52,6 +54,10 @@ export default function AdminSettingsPage() {
           supportPhone: settings.supportPhone,
           ebillFooterNote: settings.ebillFooterNote,
           cutoffBeforeIntervalMinutes: Number.parseInt(cutoffMin || "15", 10),
+          lowStockThreshold: Math.max(
+            1,
+            Math.min(50, Number.parseInt(lowStockThreshold || "5", 10) || 5)
+          ),
           pauseAllOrdering: settings.pauseAllOrdering,
           screenCount: settings.screenCount,
           screenTokenPrefixes: settings.screenTokenPrefixes,
@@ -196,19 +202,39 @@ export default function AdminSettingsPage() {
               <h2 className="font-display text-xl font-bold text-gold">
                 Ordering Cutoff &amp; Checkout
               </h2>
-              <label className="block text-sm">
-                Close before interval (min)
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={cutoffMin}
-                  onChange={(e) =>
-                    setCutoffMin(e.target.value.replace(/[^0-9]/g, ""))
-                  }
-                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
-                />
-              </label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-sm">
+                  Close before interval (min)
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={cutoffMin}
+                    onChange={(e) =>
+                      setCutoffMin(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
+                  />
+                </label>
+
+                <label className="block text-sm">
+                  Low stock alert threshold
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={lowStockThreshold}
+                    onChange={(e) =>
+                      setLowStockThreshold(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    placeholder="5"
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
+                  />
+                  <span className="mt-1 block text-[11px] text-muted">
+                    Alert kitchen &amp; admin when stock is at or below this count (1–50).
+                  </span>
+                </label>
+              </div>
 
               <div className="flex items-center justify-between gap-3 rounded-xl bg-bg/60 p-3.5">
                 <div>

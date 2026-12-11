@@ -23,6 +23,7 @@ export default function StaffInventoryPage() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = React.useState<MenuItem[]>([]);
+  const [lowStockThreshold, setLowStockThreshold] = React.useState(5);
   const [restockIds, setRestockIds] = React.useState<string[]>([]);
   const [pinnedItemId, setPinnedItemId] = React.useState<string | null>(null);
   const settleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -34,10 +35,21 @@ export default function StaffInventoryPage() {
 
   const load = React.useCallback(async () => {
     if (pinnedRef.current) return;
-    const res = await fetch("/api/menu/stock", { cache: "no-store" });
+    const [res, settingsRes] = await Promise.all([
+      fetch("/api/menu/stock", { cache: "no-store" }),
+      fetch("/api/settings", { cache: "no-store" }),
+    ]);
     if (res.status === 401) {
       router.replace("/staff/login");
       return;
+    }
+    if (settingsRes.ok) {
+      const sData = (await settingsRes.json()) as {
+        settings?: { lowStockThreshold?: number };
+      };
+      if (typeof sData.settings?.lowStockThreshold === "number") {
+        setLowStockThreshold(sData.settings.lowStockThreshold);
+      }
     }
     if (res.ok && !pinnedRef.current) {
       const data = (await res.json()) as { items: MenuItem[] };
@@ -70,10 +82,10 @@ export default function StaffInventoryPage() {
     setRestockIds(
       [...items]
         .sort((a, b) => a.stockQty - b.stockQty)
-        .filter((m) => !m.inStock || m.stockQty <= 5)
+        .filter((m) => !m.inStock || m.stockQty <= lowStockThreshold)
         .map((m) => m.id)
     );
-  }, [items, pinnedItemId]);
+  }, [items, pinnedItemId, lowStockThreshold]);
 
   const updateQty = async (itemId: string, nextQty: number) => {
     const clamped = Math.max(0, nextQty);
@@ -135,7 +147,7 @@ export default function StaffInventoryPage() {
   };
 
   const soldOutCount = items.filter((m) => !m.inStock || m.stockQty === 0).length;
-  const lowStockCount = items.filter((m) => m.inStock && m.stockQty > 0 && m.stockQty <= 5).length;
+  const lowStockCount = items.filter((m) => m.inStock && m.stockQty > 0 && m.stockQty <= lowStockThreshold).length;
 
   const restockSet = React.useMemo(() => new Set(restockIds), [restockIds]);
   const restockItems = React.useMemo(
@@ -148,7 +160,7 @@ export default function StaffInventoryPage() {
 
   const renderItemCard = (item: MenuItem) => {
     const isSoldOut = !item.inStock || item.stockQty === 0;
-    const isLowStock = !isSoldOut && item.stockQty <= 5;
+    const isLowStock = !isSoldOut && item.stockQty <= lowStockThreshold;
     return (
       <article
         key={item.id}

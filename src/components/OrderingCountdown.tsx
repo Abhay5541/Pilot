@@ -9,7 +9,8 @@ function formatCountdown(seconds: number): string {
   if (seconds >= 3600) {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
-    return `${hrs}h ${String(mins).padStart(2, "0")}m`;
+    const secs = seconds % 60;
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
