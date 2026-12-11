@@ -127,7 +127,8 @@ export function PayClient({ order }: { order: Order }) {
               upi: {
                 name: "Pay via UPI",
                 instruments: [
-                  { method: "upi", flows: ["intent", "collect", "qr"] },
+                  { method: "upi", flows: ["collect"] },
+                  { method: "upi", flows: ["intent", "qr"] },
                 ],
               },
             },
