@@ -298,26 +298,96 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
 
   if (showDetailsGate) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-bg text-ink">
-        <Header brandIcon title={screen.theatreName} />
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-hidden bg-[#0c0b08] text-[#f8f8f8]">
+        {/* Subtle cinema ambient glow + top-right 35mm filmstrip roll */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(203,255,10,0.12)_0%,transparent_68%)]"
+        />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 260 110"
+          fill="none"
+          className="pointer-events-none absolute -right-10 -top-4 h-[110px] w-[260px] -rotate-12 opacity-25"
+        >
+          <rect x="2" y="10" width="256" height="84" rx="4" stroke="#d7ff00" strokeWidth="2" fill="#18160c" />
+          <line x1="2" y1="26" x2="258" y2="26" stroke="#d7ff00" strokeOpacity="0.45" strokeWidth="1.2" />
+          <line x1="2" y1="78" x2="258" y2="78" stroke="#d7ff00" strokeOpacity="0.45" strokeWidth="1.2" />
+          {[14, 38, 62, 86, 110, 134, 158, 182, 206, 230].map((x) => (
+            <g key={x}>
+              <rect x={x} y="14" width="12" height="8" rx="1.5" fill="#d7ff00" fillOpacity="0.65" />
+              <rect x={x} y="82" width="12" height="8" rx="1.5" fill="#d7ff00" fillOpacity="0.65" />
+            </g>
+          ))}
+          {[18, 78, 138, 198].map((x) => (
+            <rect key={x} x={x} y="32" width="48" height="40" rx="2" stroke="#d7ff00" strokeOpacity="0.3" strokeWidth="1.2" />
+          ))}
+        </svg>
 
-        <main className="flex-1 px-5 pb-10 pt-4">
+        {/* Cinema Header */}
+        <header className="relative z-10 flex items-center gap-3 px-5 pb-2 pt-5">
+          <div className="grid h-[41px] w-[40px] shrink-0 place-items-center rounded-[11px] bg-gradient-to-b from-[#ddff00] to-[#c3fa00] text-[#08080a] shadow-[0_0_14px_0_rgba(188,242,0,0.25)]">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z" />
+              <path d="m4 11 1-4 14-3 1 4" />
+              <path d="m10 14 4 2.5-4 2.5v-5Z" fill="currentColor" />
+            </svg>
+          </div>
+          <span aria-hidden="true" className="h-[34px] w-px bg-[#e4e4e4]/30" />
+          <div className="min-w-0">
+            <h1 className="font-display text-[18px] font-bold leading-[21px] tracking-[0.2px] text-[#f8f8f8]">
+              {screen.theatreName}
+            </h1>
+            <p className="text-[12.5px] leading-[15px] text-[#a1a1aa]">
+              Express interval ordering
+            </p>
+          </div>
+        </header>
+
+        <main className="relative z-10 flex-1 px-3.5 pb-8 pt-3">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", bounce: 0, duration: 0.32 }}
-            className="space-y-6"
+            className="space-y-4"
           >
-            <div className="relative overflow-hidden rounded-[20px] border border-line bg-surface p-5">
-              <div className="relative z-10 flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-2xl font-bold leading-[1.1] tracking-[-0.02em] text-ink">
-                    {screen.movieName}
-                  </h2>
-                  <p className="mt-1 text-xs font-semibold text-gold">
-                    Screen {screen.screenNumber} · Show {screen.showTime}
-                  </p>
-                </div>
+            {/* Now Showing Ticket Card (gradient specular rim border) */}
+            <div className="rounded-[21px] bg-gradient-to-br from-[#fff3b0]/75 via-[#d7ff00]/35 to-white/10 p-[1px] shadow-[0_0_28px_-6px_rgba(215,255,0,0.25),0_14px_34px_-14px_rgba(0,0,0,0.85)]">
+              <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#191915] via-[#121210] to-[#0f0f0d] px-4 py-4">
+              {/* Popcorn bucket, clapperboard & filmstrip artwork */}
+              <img
+                src="/images/checkin-popcorn.webp"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-0 h-full w-[62%] object-cover object-right mix-blend-screen opacity-90"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141411] via-[#141411]/65 to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-8 -top-8 h-28 w-28 rounded-full bg-[#d7ff00]/15 blur-2xl"
+              />
+
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[1.8px] text-[#d7ff00]">
+                  <span
+                    className="h-2 w-2 rounded-full bg-[#d7ff00] shadow-[0_0_8px_#d7ff00]"
+                    aria-hidden="true"
+                  />
+                  Now Showing
+                </span>
                 <OrderingCountdown
                   variant="pill"
                   closesAtMs={screen.orderingClosesAtMs}
@@ -328,17 +398,49 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 />
               </div>
 
-              <div className="relative z-10 mt-4 border-t border-line/70 pt-3.5">
-                <label
-                  htmlFor="screen-select"
-                  className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-muted"
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <rect x="2" y="4" width="20" height="14" rx="2" />
-                    <path d="M8 21h8" strokeLinecap="round" />
-                  </svg>
-                  Wrong screen? Switch screen
-                </label>
+              <h2 className="relative z-10 mt-3 font-display text-[28px] font-bold leading-[1.15] tracking-[0.13px] text-[#f8f8f8]">
+                {screen.movieName}
+              </h2>
+
+              <div className="relative z-10 my-3.5 h-px w-full bg-gradient-to-r from-[#aeaaa4]/45 via-[#aeaaa4]/40 to-transparent" />
+
+              <div className="relative z-10 flex flex-nowrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2 text-[10.5px] whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 text-[#f8f8f8]">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="shrink-0 text-[#a1a1aa]"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="4" width="18" height="17" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    <span>Show at {screen.showTime}</span>
+                  </span>
+                  <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-[#5e5b58]" />
+                  <span className="inline-flex items-center gap-1 font-bold text-[#d7ff00]">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="shrink-0"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="4" width="20" height="14" rx="2" />
+                      <path d="M8 21h8" strokeLinecap="round" />
+                    </svg>
+                    <span>Screen {screen.screenNumber}</span>
+                  </span>
+                </div>
+
                 <Select.Root
                   value={String(screen.screenNumber)}
                   onValueChange={(val) => {
@@ -351,17 +453,34 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   <Select.Trigger
                     id="screen-select"
                     aria-label="Switch screen"
-                    className="flex h-[48px] w-full items-center justify-between rounded-[12px] border border-line bg-bg px-3.5 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
+                    className="inline-flex h-[29px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#777268] bg-[#0c0a07]/90 px-2.5 text-[10px] font-medium text-[#f8f8f8] outline-none transition-colors hover:border-[#d7ff00] focus:border-[#d7ff00] cursor-pointer"
                   >
-                    <Select.Value />
-                    <Select.Icon className="text-muted">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="text-[#a1a1aa]"
+                      aria-hidden="true"
+                    >
+                      <path d="m17 2 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M3 11v-1a4 4 0 0 1 4-4h14" strokeLinecap="round" />
+                      <path d="m7 22-4-4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M21 13v1a4 4 0 0 1-4 4H3" strokeLinecap="round" />
+                    </svg>
+                    <span>
+                      Switch: <Select.Value />
+                    </span>
+                    <Select.Icon className="text-[#a1a1aa]">
                       <svg
-                        width="16"
-                        height="16"
+                        width="10"
+                        height="10"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="2.2"
+                        strokeWidth="2.4"
                         aria-hidden="true"
                       >
                         <path
@@ -374,19 +493,19 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   </Select.Trigger>
 
                   <Select.Portal>
-                    <Select.Content position="popper" sideOffset={6} asChild>
+                    <Select.Content position="popper" sideOffset={6} align="end" asChild>
                       <motion.div
                         initial={{ opacity: 0, scale: 0.95, y: -4 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         transition={{ duration: 0.18, ease: "easeOut" }}
-                        className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[14px] border border-line p-1.5 shadow-2xl"
+                        className="glass-chrome z-50 min-w-[148px] overflow-hidden rounded-[14px] border border-line p-1.5 shadow-2xl"
                       >
                         <Select.Viewport className="space-y-1">
                           {availableScreens.map((num) => (
                             <Select.Item
                               key={num}
                               value={String(num)}
-                              className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-[10px] px-3 text-sm font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
+                              className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-[10px] px-3 text-xs font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
                             >
                               <Select.ItemText>Screen {num}</Select.ItemText>
                               <Select.ItemIndicator className="text-gold">
@@ -401,161 +520,327 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 </Select.Root>
               </div>
             </div>
+            </div>
 
-            <form
-              onSubmit={handleDetailsSubmit}
-              className="glass-chrome relative overflow-hidden rounded-[20px] border border-white/10 p-5 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)]"
-            >
-              <div className="relative z-10 space-y-4">
-                <h3 className="font-display text-xl font-bold tracking-[-0.015em]">
-                  Seat check-in
-                </h3>
+            {/* 3-Step Order Progress */}
+            <div className="relative grid grid-cols-3 items-start px-2 py-1">
+              {/* Connector lines behind step circles */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[22%] right-[52%] top-[15px] h-[1.5px]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(90deg, #cfff00 0%, #cfff00 45%, #898989 65%, #a2a2a2 100%)",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[52%] right-[22%] top-[15px] h-[1.5px] bg-[#434343]"
+              />
 
-              {detailsError && (
-                <div
-                  role="alert"
-                  className="rounded-[12px] border border-danger bg-danger/15 p-3 text-sm text-ink"
-                >
-                  {detailsError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3.5">
-                <div>
-                  <label
-                    htmlFor="cust-seat"
-                    className="block text-sm font-semibold text-ink"
-                  >
-                    Seat number <span className="text-danger" aria-hidden="true">*</span>
-                  </label>
-                  <div className="group relative mt-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4" />
-                        <path d="M4 11a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5H4v-5z" />
-                        <path d="M6 16v3M18 16v3" />
-                      </svg>
-                    </span>
-                    <input
-                      id="cust-seat"
-                      type="text"
-                      required
-                      aria-required="true"
-                      autoCapitalize="characters"
-                      value={seatInput}
-                      onChange={(e) => {
-                        setSeatInput(e.target.value);
-                        if (fieldErrors.seat) validateField("seat");
-                      }}
-                      onBlur={() => validateField("seat")}
-                      aria-invalid={Boolean(fieldErrors.seat)}
-                      placeholder="J-12"
-                      className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-3 text-base uppercase text-ink outline-none focus:border-gold"
-                    />
-                  </div>
-                  {fieldErrors.seat && (
-                    <p className="mt-1 text-xs font-medium text-danger">
-                      {fieldErrors.seat}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="cust-name"
-                    className="block text-sm font-semibold text-ink"
-                  >
-                    Your name <span className="text-danger" aria-hidden="true">*</span>
-                  </label>
-                  <div className="group relative mt-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
-                    >
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 20a8 8 0 0 1 16 0" />
-                      </svg>
-                    </span>
-                    <input
-                      id="cust-name"
-                      type="text"
-                      required
-                      minLength={2}
-                      aria-required="true"
-                      autoComplete="name"
-                      value={nameInput}
-                      onChange={(e) => {
-                        setNameInput(e.target.value);
-                        if (fieldErrors.name) validateField("name");
-                      }}
-                      onBlur={() => validateField("name")}
-                      aria-invalid={Boolean(fieldErrors.name)}
-                      placeholder="Rahul"
-                      className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-3 text-base text-ink outline-none focus:border-gold"
-                    />
-                  </div>
-                  {fieldErrors.name && (
-                    <p className="mt-1 text-xs font-medium text-danger">
-                      {fieldErrors.name}
-                    </p>
-                  )}
-                </div>
+              <div className="relative z-10 flex flex-col items-center gap-1">
+                <span className="grid h-[23px] w-[23px] place-items-center rounded-full bg-[#cbff0a] text-[13px] font-bold text-[#101100] shadow-[0_0_16px_2px_rgba(201,255,0,0.63)]">
+                  1
+                </span>
+                <span className="text-[11px] font-bold text-[#d7ff00]">
+                  1. Seat Check-in
+                </span>
               </div>
 
-              <div>
-                <label
-                  htmlFor="cust-phone"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  Phone number <span className="text-danger" aria-hidden="true">*</span>
-                </label>
-                <div className="group relative mt-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors group-focus-within:text-gold"
-                  >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z" />
-                    </svg>
-                  </span>
-                  <input
-                    id="cust-phone"
-                    type="tel"
-                    inputMode="tel"
-                    required
-                    aria-required="true"
-                    autoComplete="tel"
-                    value={phoneInput}
-                    onChange={(e) => {
-                      setPhoneInput(e.target.value);
-                      if (fieldErrors.phone) validateField("phone");
-                    }}
-                    onBlur={() => validateField("phone")}
-                    aria-invalid={Boolean(fieldErrors.phone)}
-                    placeholder="+91 98765 43210"
-                    className="h-[50px] w-full rounded-[12px] border border-line bg-bg/85 pl-10 pr-4 text-base text-ink outline-none focus:border-gold"
-                  />
-                </div>
-                {fieldErrors.phone && (
-                  <p className="mt-1 text-xs font-medium text-danger">
-                    {fieldErrors.phone}
+              <div className="relative z-10 flex flex-col items-center gap-1">
+                <span className="grid h-[23px] w-[23px] place-items-center rounded-full border border-[#686868] bg-gradient-to-b from-[#303030] to-[#151515] text-[13px] font-bold text-[#f8f8f8]">
+                  2
+                </span>
+                <span className="text-[11px] font-normal text-[#f8f8f8]">
+                  2. Pick Snacks
+                </span>
+              </div>
+
+              <div className="relative z-10 flex flex-col items-center gap-1">
+                <span className="grid h-[23px] w-[23px] place-items-center rounded-full border border-[#686868] bg-gradient-to-b from-[#303030] to-[#151515] text-[13px] font-bold text-[#f8f8f8]">
+                  3
+                </span>
+                <span className="text-[11px] font-normal text-[#f8f8f8]">
+                  3. Express Pickup
+                </span>
+              </div>
+            </div>
+
+            {/* Seat Check-in Panel (top-left lime gradient border) */}
+            <div className="rounded-[23px] bg-gradient-to-br from-[#cbff0a]/65 via-white/12 to-white/5 p-[1px] shadow-[0_14px_36px_-12px_rgba(0,0,0,0.85)]">
+              <form
+                onSubmit={handleDetailsSubmit}
+                className="relative overflow-hidden rounded-[22px] p-5"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(circle at 88% 85%, rgba(170,204,0,0.12) 0%, transparent 48%), linear-gradient(180deg, rgb(30,30,29) 0%, rgb(22,22,21) 28%, rgb(18,18,17) 75%, rgb(21,21,17) 100%)",
+                }}
+              >
+                <div className="relative z-10 space-y-4">
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <svg
+                        width="26"
+                        height="26"
+                        viewBox="0 0 24 24"
+                        fill="#cbff0a"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 11V6.5C5 4.57 6.57 3 8.5 3h7C17.43 3 19 4.57 19 6.5V11a3 3 0 0 1 2 2.83V17a1 1 0 0 1-1 1h-1v3a1 1 0 1 1-2 0v-3H7v3a1 1 0 1 1-2 0v-3H4a1 1 0 0 1-1-1v-3.17A3 3 0 0 1 5 11Zm2 0h10V6.5c0-.83-.67-1.5-1.5-1.5h-7C7.67 5 7 5.67 7 6.5V11Zm-2 2.83V16h14v-2.17a1 1 0 0 0-2 0V14H7v-.17a1 1 0 0 0-2 0Z" />
+                      </svg>
+                      <h3 className="font-display text-[24px] font-bold leading-[28px] tracking-[0.04px] text-[#f8f8f8]">
+                        Seat check-in
+                      </h3>
+                    </div>
+                  <p className="mt-1.5 text-[12.5px] leading-[17px] text-[#eeeeef]/90">
+                    Enter your seat &amp; details to receive your free pickup token.
                   </p>
-                )}
-              </div>
+                </div>
 
-              <div className="pt-2">
-                <Button type="submit" fullWidth>
-                  Open Snack Menu ›
-                </Button>
-              </div>
-              </div>
-            </form>
+                {detailsError && (
+                  <div
+                    role="alert"
+                    className="rounded-[12px] border border-danger bg-danger/15 p-3 text-sm text-ink"
+                  >
+                    {detailsError}
+                  </div>
+                )}
+
+                <div className="space-y-3.5">
+                  <div>
+                    <label
+                      htmlFor="cust-seat"
+                      className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[1.1px] text-[#eeeeef]"
+                    >
+                      <span>Seat number</span>
+                      <span
+                        className="h-1 w-1 rounded-full bg-[#d7ff00]"
+                        aria-hidden="true"
+                      />
+                    </label>
+                    <div className="group relative mt-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a1a1aa] transition-colors group-focus-within:text-[#d7ff00]"
+                      >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" />
+                          <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0v5Z" />
+                          <path d="M5 18v2M19 18v2" />
+                        </svg>
+                      </span>
+                      <input
+                        id="cust-seat"
+                        type="text"
+                        required
+                        aria-required="true"
+                        autoCapitalize="characters"
+                        value={seatInput}
+                        onChange={(e) => {
+                          setSeatInput(e.target.value);
+                          if (fieldErrors.seat) validateField("seat");
+                        }}
+                        onBlur={() => validateField("seat")}
+                        aria-invalid={Boolean(fieldErrors.seat)}
+                        placeholder="A-12"
+                        className="h-[44px] w-full rounded-[12px] border border-[#646464] bg-gradient-to-br from-[#0a0a09] via-[#0c0c0b] to-[#090909] pl-11 pr-3 text-[16px] uppercase text-[#f8f8f8] outline-none transition-all focus:border-[#d7ff00] focus:ring-2 focus:ring-[#d7ff00]/20"
+                      />
+                    </div>
+                    {fieldErrors.seat && (
+                      <p className="mt-1 text-xs font-medium text-danger">
+                        {fieldErrors.seat}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cust-name"
+                      className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[1.1px] text-[#eeeeef]"
+                    >
+                      <span>Your name</span>
+                      <span
+                        className="h-1 w-1 rounded-full bg-[#d7ff00]"
+                        aria-hidden="true"
+                      />
+                    </label>
+                    <div className="group relative mt-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a1a1aa] transition-colors group-focus-within:text-[#d7ff00]"
+                      >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="8" r="4" />
+                          <path d="M4 20a8 8 0 0 1 16 0" />
+                        </svg>
+                      </span>
+                      <input
+                        id="cust-name"
+                        type="text"
+                        required
+                        minLength={2}
+                        aria-required="true"
+                        autoComplete="name"
+                        value={nameInput}
+                        onChange={(e) => {
+                          setNameInput(e.target.value);
+                          if (fieldErrors.name) validateField("name");
+                        }}
+                        onBlur={() => validateField("name")}
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        placeholder="Kishore"
+                        className="h-[44px] w-full rounded-[12px] border border-[#646464] bg-gradient-to-br from-[#0a0a09] via-[#0c0c0b] to-[#090909] pl-11 pr-3 text-[16px] text-[#f8f8f8] outline-none transition-all focus:border-[#d7ff00] focus:ring-2 focus:ring-[#d7ff00]/20"
+                      />
+                    </div>
+                    {fieldErrors.name && (
+                      <p className="mt-1 text-xs font-medium text-danger">
+                        {fieldErrors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cust-phone"
+                      className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[1.1px] text-[#eeeeef]"
+                    >
+                      <span>Phone number</span>
+                      <span
+                        className="h-1 w-1 rounded-full bg-[#d7ff00]"
+                        aria-hidden="true"
+                      />
+                    </label>
+                    <div className="group relative mt-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a1a1aa] transition-colors group-focus-within:text-[#d7ff00]"
+                      >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z" />
+                        </svg>
+                      </span>
+                      <input
+                        id="cust-phone"
+                        type="tel"
+                        inputMode="tel"
+                        required
+                        aria-required="true"
+                        autoComplete="tel"
+                        value={phoneInput}
+                        onChange={(e) => {
+                          setPhoneInput(e.target.value);
+                          if (fieldErrors.phone) validateField("phone");
+                        }}
+                        onBlur={() => validateField("phone")}
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        placeholder="+91 98765 43210"
+                        className="h-[44px] w-full rounded-[12px] border border-[#646464] bg-gradient-to-br from-[#0a0a09] via-[#0c0c0b] to-[#090909] pl-11 pr-4 text-[16px] text-[#f8f8f8] outline-none transition-all focus:border-[#d7ff00] focus:ring-2 focus:ring-[#d7ff00]/20"
+                      />
+                    </div>
+                    {fieldErrors.phone && (
+                      <p className="mt-1 text-xs font-medium text-danger">
+                        {fieldErrors.phone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-1">
+                  <button
+                    type="submit"
+                    className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[19px] bg-gradient-to-b from-[#ddff00] via-[#bdeb00] to-[#d3ff00] text-[16px] font-bold text-[#101100] shadow-[0_0_10px_1px_rgba(207,255,0,0.55),inset_0_1.5px_5px_0_rgba(231,255,69,0.48)] transition-transform active:scale-[0.98]"
+                  >
+                    <span>Browse Snack Menu</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span aria-hidden="true" className="h-px flex-1 bg-[#81817d]/60" />
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] text-[#d4d4d8]">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#d7ff00"
+                        strokeWidth="2.1"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <span>No app download · Pay via UPI, Cards or Netbanking</span>
+                    </span>
+                    <span aria-hidden="true" className="h-px flex-1 bg-[#81817d]/60" />
+                  </div>
+                </div>
+                </div>
+              </form>
+            </div>
+
+            <div className="pt-0.5 text-center">
+              <Link
+                href="/find"
+                className="inline-flex min-h-[36px] items-center justify-center gap-2 text-[12px] font-medium text-[#f8f8f8] underline underline-offset-4 hover:text-[#d7ff00]"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M12 7v5l3 2" strokeLinecap="round" />
+                </svg>
+                <span>Already ordered? Track your pickup token</span>
+              </Link>
+            </div>
           </motion.div>
         </main>
+
+        {/* Bottom cinema filmstrip rolls */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 220 90"
+          fill="none"
+          className="pointer-events-none absolute -bottom-5 -left-10 h-[90px] w-[220px] rotate-12 opacity-20"
+        >
+          <rect x="2" y="8" width="216" height="72" rx="4" stroke="#d7ff00" strokeWidth="2" fill="#18160c" />
+          <line x1="2" y1="22" x2="218" y2="22" stroke="#d7ff00" strokeOpacity="0.45" strokeWidth="1.2" />
+          <line x1="2" y1="66" x2="218" y2="66" stroke="#d7ff00" strokeOpacity="0.45" strokeWidth="1.2" />
+          {[12, 34, 56, 78, 100, 122, 144, 166, 188].map((x) => (
+            <g key={x}>
+              <rect x={x} y="12" width="11" height="7" rx="1.5" fill="#d7ff00" fillOpacity="0.65" />
+              <rect x={x} y="69" width="11" height="7" rx="1.5" fill="#d7ff00" fillOpacity="0.65" />
+            </g>
+          ))}
+          {[16, 70, 124, 178].map((x) => (
+            <rect key={x} x={x} y="27" width="42" height="34" rx="2" stroke="#d7ff00" strokeOpacity="0.3" strokeWidth="1.2" />
+          ))}
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 220 90"
+          fill="none"
+          className="pointer-events-none absolute -bottom-5 -right-10 h-[90px] w-[220px] -rotate-12 opacity-20"
+        >
+          <rect x="2" y="8" width="216" height="72" rx="4" stroke="#d7ff00" strokeWidth="2" fill="#18160c" />
+          <line x1="2" y1="22" x2="218" y2="22" stroke="#d7ff00" strokeOpacity="0.45" strokeWidth="1.2" />
+          <line x1="2" y1="66" x2="218" y2="66" stroke="#d7ff00" strokeOpacity="0.45" strokeWidth="1.2" />
+          {[12, 34, 56, 78, 100, 122, 144, 166, 188].map((x) => (
+            <g key={x}>
+              <rect x={x} y="12" width="11" height="7" rx="1.5" fill="#d7ff00" fillOpacity="0.65" />
+              <rect x={x} y="69" width="11" height="7" rx="1.5" fill="#d7ff00" fillOpacity="0.65" />
+            </g>
+          ))}
+          {[16, 70, 124, 178].map((x) => (
+            <rect key={x} x={x} y="27" width="42" height="34" rx="2" stroke="#d7ff00" strokeOpacity="0.3" strokeWidth="1.2" />
+          ))}
+        </svg>
       </div>
     );
   }

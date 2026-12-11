@@ -40,6 +40,7 @@ export default function StaffBoardPage() {
   const lastOrderUpdateRef = React.useRef<number>(0);
   const seenPaidIdsRef = React.useRef<Set<string> | null>(null);
   const soundEnabledRef = React.useRef(false);
+  const audioCtxRef = React.useRef<AudioContext | null>(null);
   const inFlightMutationsRef = React.useRef(0);
 
   React.useEffect(() => {
@@ -56,35 +57,85 @@ export default function StaffBoardPage() {
     }
   }, []);
 
-  const playOrderChime = React.useCallback(() => {
+  const getOrUnlockAudioContext = React.useCallback(async () => {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+      audioCtxRef.current = new AudioCtx();
+    }
+    if (audioCtxRef.current.state === "suspended") {
+      try {
+        await audioCtxRef.current.resume();
+      } catch {
+        // Ignore if browser still requires a direct user gesture
+      }
+    }
+    return audioCtxRef.current;
+  }, []);
+
+  React.useEffect(() => {
+    if (!soundEnabled) return;
+    const unlockOnGesture = () => {
+      void getOrUnlockAudioContext();
+    };
+    window.addEventListener("pointerdown", unlockOnGesture, { passive: true });
+    window.addEventListener("keydown", unlockOnGesture, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlockOnGesture);
+      window.removeEventListener("keydown", unlockOnGesture);
+    };
+  }, [soundEnabled, getOrUnlockAudioContext]);
+
+  const playOrderChime = React.useCallback(async () => {
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const ctx = await getOrUnlockAudioContext();
+      if (!ctx || ctx.state !== "running") return;
       const now = ctx.currentTime;
-      const playTone = (freq: number, startOffset: number, duration: number) => {
-        const osc = ctx.createOscillator();
+
+      const playBell = (
+        freq: number,
+        startOffset: number,
+        duration: number,
+        peakGain = 0.36
+      ) => {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + startOffset);
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, now + startOffset);
+        osc2.frequency.setValueAtTime(freq * 2, now + startOffset);
+
+        const overtoneGain = ctx.createGain();
+        overtoneGain.gain.setValueAtTime(0.25, now + startOffset);
+
         gain.gain.setValueAtTime(0.001, now + startOffset);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
-        osc.connect(gain);
+
+        osc1.connect(gain);
+        osc2.connect(overtoneGain);
+        overtoneGain.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + startOffset);
-        osc.stop(now + startOffset + duration);
+
+        osc1.start(now + startOffset);
+        osc2.start(now + startOffset);
+        osc1.stop(now + startOffset + duration);
+        osc2.stop(now + startOffset + duration);
       };
-      playTone(660, 0, 0.16);
-      playTone(880, 0.14, 0.22);
-      setTimeout(() => void ctx.close(), 600);
+
+      // Rising 4-note POS chime (C6 -> E6 -> G6 -> C7)
+      playBell(1046.5, 0, 0.22, 0.36);
+      playBell(1318.51, 0.11, 0.24, 0.38);
+      playBell(1567.98, 0.22, 0.26, 0.4);
+      playBell(2093.0, 0.34, 0.55, 0.44);
     } catch {
       // Ignore audio errors if blocked by browser autoplay policy
     }
-  }, []);
+  }, [getOrUnlockAudioContext]);
 
   const fetchAll = React.useCallback(async () => {
     const controller = new AbortController();
@@ -119,7 +170,15 @@ export default function StaffBoardPage() {
             }
           }
           if (hasNewPaid && soundEnabledRef.current) {
-            playOrderChime();
+            void playOrderChime();
+            if (
+              typeof Notification !== "undefined" &&
+              Notification.permission === "granted"
+            ) {
+              new Notification("New Paid Order!", {
+                body: "A new snack order is waiting in the kitchen.",
+              });
+            }
           }
         }
         seenPaidIdsRef.current = paidIds;
@@ -513,7 +572,15 @@ export default function StaffBoardPage() {
             } catch {
               // Ignore storage errors
             }
-            if (next) playOrderChime();
+            if (next) {
+              void playOrderChime();
+              if (
+                typeof Notification !== "undefined" &&
+                Notification.permission === "default"
+              ) {
+                void Notification.requestPermission();
+              }
+            }
           }}
           aria-pressed={soundEnabled}
           className={[

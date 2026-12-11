@@ -5,15 +5,15 @@ import Image from "next/image";
 import type { MenuItem } from "@/lib/types";
 
 export const STUDIO_FOOD_IMAGES: Record<MenuItem["icon"], string> = {
-  popcorn: "/images/popcorn.jpg",
-  caramel_popcorn: "/images/caramel-popcorn.jpg",
-  cola: "/images/cola.jpg",
-  masala_soda: "/images/masala-soda.jpg",
-  nachos: "/images/nachos.jpg",
-  samosa: "/images/samosa.jpg",
-  nuggets: "/images/nuggets.jpg",
-  chicken_popcorn: "/images/chicken-popcorn.jpg",
-  combo: "/images/combo.jpg",
+  popcorn: "/images/popcorn.webp",
+  caramel_popcorn: "/images/caramel-popcorn.webp",
+  cola: "/images/cola.webp",
+  masala_soda: "/images/masala-soda.webp",
+  nachos: "/images/nachos.webp",
+  samosa: "/images/samosa.webp",
+  nuggets: "/images/nuggets.webp",
+  chicken_popcorn: "/images/chicken-popcorn.webp",
+  combo: "/images/combo.webp",
 };
 
 export function FoodArt({

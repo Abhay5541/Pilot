@@ -30,6 +30,79 @@ export function PayClient({ order }: { order: Order }) {
   const [secondsLeft, setSecondsLeft] = React.useState(300);
   const [paying, setPaying] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const audioCtxRef = React.useRef<AudioContext | null>(null);
+
+  const unlockAudio = React.useCallback(() => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === "suspended") {
+        void audioCtxRef.current.resume();
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const playPaymentSuccessChime = React.useCallback(async () => {
+    try {
+      const ctx = unlockAudio();
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+      if (ctx.state !== "running") return;
+      const now = ctx.currentTime;
+      const playCrystalNote = (
+        freq: number,
+        startOffset: number,
+        duration: number,
+        peakGain: number
+      ) => {
+        const osc = ctx.createOscillator();
+        const shimmer = ctx.createOscillator();
+        const shimmerGain = ctx.createGain();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+
+        // Subtle crystal overtone (2x) for GPay/Amazon Pay bell sparkle
+        shimmer.type = "sine";
+        shimmer.frequency.setValueAtTime(freq * 2, now + startOffset);
+        shimmerGain.gain.setValueAtTime(0.18, now + startOffset);
+
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+
+        osc.connect(gain);
+        shimmer.connect(shimmerGain);
+        shimmerGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + startOffset);
+        shimmer.start(now + startOffset);
+        osc.stop(now + startOffset + duration);
+        shimmer.stop(now + startOffset + duration);
+      };
+
+      // GPay / Amazon Pay style rapid crystal major-chord flourish (G5 -> B5 -> D6 -> G6)
+      playCrystalNote(783.99, 0, 0.16, 0.28);
+      playCrystalNote(987.77, 0.065, 0.18, 0.3);
+      playCrystalNote(1174.66, 0.13, 0.2, 0.32);
+      playCrystalNote(1567.98, 0.2, 0.65, 0.38);
+    } catch {
+      // Ignore audio errors if blocked by browser autoplay policy
+    }
+  }, [unlockAudio]);
 
   React.useEffect(() => {
     const calcRemaining = () => {
@@ -64,6 +137,7 @@ export function PayClient({ order }: { order: Order }) {
 
   const handlePay = async () => {
     if (paying) return;
+    unlockAudio();
     setError(null);
     setPaying(true);
 
@@ -154,6 +228,7 @@ export function PayClient({ order }: { order: Order }) {
             } catch {
               // Ignore storage write errors
             }
+            void playPaymentSuccessChime();
             clearCart();
             router.push(`/order/${encodeURIComponent(order.id)}`);
           } catch {
