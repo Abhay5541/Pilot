@@ -330,7 +330,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
         </details>
       </main>
 
-      <footer className="mt-auto w-full px-4 pb-4">
+      <footer className="mt-auto w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="glass-chrome mx-auto w-full max-w-5xl rounded-[20px] border border-white/10 px-5 py-4 text-center shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]">
           {isCollected ? (
             <Link

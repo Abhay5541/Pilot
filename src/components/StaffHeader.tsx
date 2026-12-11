@@ -104,7 +104,7 @@ function StaffHeaderView({
                   key={tab.key}
                   href={tab.href}
                   className={[
-                    "relative inline-flex min-h-[36px] flex-1 items-center justify-center rounded-full px-4 font-semibold transition-colors md:flex-none",
+                    "relative inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full px-4 font-semibold transition-colors md:flex-none",
                     isActive ? "text-bg" : "text-muted hover:text-ink",
                   ].join(" ")}
                 >

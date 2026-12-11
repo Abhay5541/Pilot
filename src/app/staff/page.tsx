@@ -448,7 +448,7 @@ export default function StaffBoardPage() {
         </div>
       )}
 
-      <div className="mt-4 flex justify-center px-4">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 px-4">
         <div
           role="group"
           aria-label="Filter by screen"
@@ -517,7 +517,7 @@ export default function StaffBoardPage() {
           }}
           aria-pressed={soundEnabled}
           className={[
-            "ml-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer transition-colors",
+            "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold cursor-pointer transition-colors",
             soundEnabled
               ? "border-ok/45 bg-ok/15 text-ok hover:bg-ok/25"
               : "border-line bg-surface text-muted hover:text-ink",
@@ -535,7 +535,7 @@ export default function StaffBoardPage() {
           type="button"
           onClick={() => setUncollectedOpen(true)}
           className={[
-            "ml-2 inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer transition-colors",
+            "inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer transition-colors",
             uncollectedOrders.length > 0
               ? "border-gold/50 bg-gold/15 text-gold hover:bg-gold/25"
               : "border-line bg-surface text-muted hover:text-ink",
@@ -575,7 +575,7 @@ export default function StaffBoardPage() {
       </AnimatePresence>
 
       <LayoutGroup>
-        <main className="grid gap-4 p-4 md:grid-cols-3">
+        <main className="grid gap-4 p-4 md:grid-cols-2 lg:grid-cols-3">
           <section>
             <h2 className="mb-3 font-display text-lg font-bold">
               NEW / ACCEPT{" "}

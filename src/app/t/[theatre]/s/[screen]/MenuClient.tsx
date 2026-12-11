@@ -848,8 +848,8 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     </p>
                   )}
 
-                  <div className="mt-auto flex min-h-11 items-center justify-between gap-2 px-1 pt-3">
-                    <span className="text-sm font-semibold text-ink">
+                  <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-1.5 px-1 pt-3">
+                    <span className="text-sm font-semibold tabular-nums text-ink">
                       {formatRupees(item.pricePaise)}
                     </span>
 
@@ -896,7 +896,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full px-4 pb-4"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <div className="glass-chrome pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-3 rounded-3xl border border-white/10 p-3">
               <button

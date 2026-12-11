@@ -138,7 +138,7 @@ export default function AdminSettingsPage() {
                   className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                 />
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
                   Tax rate (%)
                   <input
@@ -166,7 +166,7 @@ export default function AdminSettingsPage() {
                   />
                 </label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
                   GST number
                   <input

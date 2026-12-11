@@ -141,7 +141,7 @@ export default function FindOrderPage() {
                   setPhone("");
                   void search("");
                 }}
-                className="mt-2.5 inline-flex min-h-[36px] items-center rounded-lg border border-line px-3 text-xs font-semibold text-ink hover:border-gold cursor-pointer"
+                className="mt-2.5 inline-flex min-h-[44px] items-center rounded-lg border border-line px-3.5 text-xs font-semibold text-ink hover:border-gold cursor-pointer"
               >
                 Clear search
               </button>

@@ -30,7 +30,7 @@ export function Stepper({
       <motion.div
         layout
         transition={{ type: "spring", bounce: 0.15, duration: 0.28 }}
-        className="inline-flex h-11 items-center rounded-full bg-gold px-1 text-bg shadow-sm"
+        className="inline-flex h-11 items-center rounded-full bg-gold px-0.5 text-bg shadow-sm"
       >
         <motion.button
           type="button"
@@ -38,7 +38,7 @@ export function Stepper({
           onClick={onDecrement}
           disabled={!canDecrement}
           aria-label={`Decrease quantity of ${itemName}`}
-          className="grid h-9 w-9 place-items-center rounded-full text-lg font-bold cursor-pointer disabled:opacity-40"
+          className="grid h-10 w-10 place-items-center rounded-full text-lg font-bold cursor-pointer disabled:opacity-40"
         >
           −
         </motion.button>
@@ -54,7 +54,7 @@ export function Stepper({
           onClick={onIncrement}
           disabled={!canIncrement}
           aria-label={`Increase quantity of ${itemName}`}
-          className="grid h-9 w-9 place-items-center rounded-full text-lg font-bold cursor-pointer disabled:opacity-40"
+          className="grid h-10 w-10 place-items-center rounded-full text-lg font-bold cursor-pointer disabled:opacity-40"
         >
           +
         </motion.button>

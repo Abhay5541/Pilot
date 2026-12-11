@@ -134,7 +134,7 @@ function AdminShellView({
               await fetch("/api/logout", { method: "POST" });
               router.push("/admin/login");
             }}
-            className="inline-flex min-h-[36px] items-center rounded-lg border border-line px-2.5 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:hidden cursor-pointer"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:hidden cursor-pointer"
           >
             Log out
           </button>
@@ -143,13 +143,15 @@ function AdminShellView({
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="mt-4 flex min-h-[38px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-bg/70 px-3 text-xs text-muted hover:border-gold/50 hover:text-ink cursor-pointer"
+          className="mt-4 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-bg/70 px-3 text-xs text-muted hover:border-gold/50 hover:text-ink cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5">
             <RiSearchLine className="size-3.5" aria-hidden />
             Quick jump
           </span>
-          <Kbd>Ctrl K</Kbd>
+          <span className="hidden lg:inline-flex">
+            <Kbd>Ctrl K</Kbd>
+          </span>
         </button>
 
         <motion.nav
@@ -198,7 +200,7 @@ function AdminShellView({
           Log out
         </button>
       </aside>
-      <main className="p-5 lg:p-8">
+      <main className="min-w-0 p-5 lg:p-8">
         <AnimatePresence initial={false}>
           {orderingPaused && (
             <motion.div

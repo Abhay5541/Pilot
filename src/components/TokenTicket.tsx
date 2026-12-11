@@ -99,7 +99,7 @@ export function TokenTicket({
       <div className="relative rounded-[20px] border border-line bg-surface-elevated p-6 text-center">
         <div
           translate="no"
-          className="font-display text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through"
+          className="font-display text-[60px] sm:text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through"
         >
           {token}
         </div>
@@ -115,7 +115,7 @@ export function TokenTicket({
       <div className="relative rounded-[20px] border border-line bg-surface-elevated p-6 text-center">
         <div
           translate="no"
-          className="font-display text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through"
+          className="font-display text-[60px] sm:text-[80px] font-bold tracking-[3px] leading-[1.1] text-muted line-through"
         >
           {token}
         </div>
@@ -169,7 +169,7 @@ export function TokenTicket({
 
           <div
             translate="no"
-            className="font-display text-[84px] font-bold tracking-[3px] leading-[1.1] mt-2"
+            className="font-display text-[64px] sm:text-[84px] font-bold tracking-[3px] leading-[1.1] mt-2"
           >
             {token}
           </div>
