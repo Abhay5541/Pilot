@@ -121,20 +121,6 @@ export function PayClient({ order }: { order: Order }) {
           name: order.customerName,
           contact: order.phone,
         },
-        config: {
-          display: {
-            blocks: {
-              upi: {
-                name: "Pay via UPI",
-                instruments: [{ method: "upi" }],
-              },
-            },
-            sequence: ["block.upi"],
-            preferences: {
-              show_default_blocks: false,
-            },
-          },
-        },
         theme: {
           color: "#C8FF00",
         },
