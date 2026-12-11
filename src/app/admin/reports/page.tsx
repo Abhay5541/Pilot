@@ -22,6 +22,7 @@ import {
   OrdersChartCard,
   type OrdersPoint,
 } from "@/components/application/dashboard/orders-chart-card";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 type ReportPeriod = "daily" | "weekly" | "monthly" | "custom";
 
@@ -56,12 +57,17 @@ export default function AdminReportsPage() {
   const [fromDate, setFromDate] = React.useState("");
   const [toDate, setToDate] = React.useState("");
   const [orders, setOrders] = React.useState<Order[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
   const loadOrders = React.useCallback(async () => {
-    const res = await fetch("/api/orders", { cache: "no-store" });
-    if (res.ok) {
-      const data = (await res.json()) as { orders: Order[] };
-      setOrders(data.orders ?? []);
+    try {
+      const res = await fetch("/api/orders", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { orders: Order[] };
+        setOrders(data.orders ?? []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -451,28 +457,28 @@ export default function AdminReportsPage() {
               {
                 icon: RiShoppingBasket2Fill,
                 label: "Orders",
-                value: mounted ? String(orderCount) : "—",
+                value: mounted && !(loading && orders.length === 0) ? String(orderCount) : "—",
                 delta: periodLabel,
                 deltaColor: "neutral",
               },
               {
                 icon: RiCoinsFill,
                 label: "Sales",
-                value: mounted ? formatRupees(totalSalesPaise) : "—",
+                value: mounted && !(loading && orders.length === 0) ? formatRupees(totalSalesPaise) : "—",
                 delta: singleDay ? "Single day" : "Selected range",
                 deltaColor: totalSalesPaise > 0 ? "lime" : "neutral",
               },
               {
                 icon: RiTicket2Line,
                 label: "Average order",
-                value: mounted ? formatRupees(avgOrderPaise) : "—",
+                value: mounted && !(loading && orders.length === 0) ? formatRupees(avgOrderPaise) : "—",
                 delta: "Per ticket",
                 deltaColor: "neutral",
               },
               {
                 icon: RiCheckDoubleLine,
                 label: "Collected",
-                value: mounted ? String(collectedCount) : "—",
+                value: mounted && !(loading && orders.length === 0) ? String(collectedCount) : "—",
                 delta: "Handed over",
                 deltaColor: collectedCount > 0 ? "lime" : "neutral",
               },
@@ -480,20 +486,60 @@ export default function AdminReportsPage() {
           }
         />
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          <RevenueChartCard
-            title={`Revenue (${periodLabel})`}
-            data={revenueSeries}
-          />
-          <OrdersChartCard
-            title={`Orders (${periodLabel})`}
-            data={ordersSeries}
-          />
-        </div>
+        {!mounted || (loading && orders.length === 0) ? (
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label="Loading sales charts"
+            className="grid gap-4 lg:grid-cols-2"
+          >
+            {Array.from({ length: 2 }).map((_, idx) => (
+              <div
+                key={`chart-skel-${idx}`}
+                className="rounded-2xl border border-line bg-surface p-5 space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <Skeleton shape="text" className="h-5 w-36" />
+                  <Skeleton shape="text" className="h-4 w-16" />
+                </div>
+                <Skeleton shape="rect" className="h-52 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <RevenueChartCard
+              title={`Revenue (${periodLabel})`}
+              data={revenueSeries}
+            />
+            <OrdersChartCard
+              title={`Orders (${periodLabel})`}
+              data={ordersSeries}
+            />
+          </div>
+        )}
 
-        <section className="rounded-2xl border border-line bg-surface p-5">
+        <section
+          aria-busy={!mounted || (loading && orders.length === 0)}
+          className="rounded-2xl border border-line bg-surface p-5"
+        >
           <h2 className="font-display text-xl font-bold">Top selling items</h2>
-          {topItems.length === 0 ? (
+          {!mounted || (loading && orders.length === 0) ? (
+            <div className="mt-3 divide-y divide-line/70">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={`top-item-skel-${idx}`}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <Skeleton shape="text" className="h-4 w-40" />
+                  <div className="flex items-center gap-2.5">
+                    <Skeleton shape="text" className="h-4 w-14" />
+                    <Skeleton shape="rect" className="h-6 w-16 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : topItems.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
               No orders in this selected period.
             </p>

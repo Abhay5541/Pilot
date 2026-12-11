@@ -15,6 +15,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { ProductImagePicker } from "@/components/admin/ProductImagePicker";
 import { FoodArt } from "@/components/FoodArt";
 import { Switch } from "@/components/base/switch/switch";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
@@ -34,6 +35,8 @@ const CATEGORY_DEFAULT_ICON: Record<MenuCategory, MenuItemIcon> = {
 export default function AdminMenuPage() {
   const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = React.useState<MenuItem[]>([]);
+  const [lowStockThreshold, setLowStockThreshold] = React.useState(5);
+  const [loading, setLoading] = React.useState(true);
   const [activeCategory, setActiveCategory] = React.useState<
     "all" | MenuCategory
   >("all");
@@ -57,13 +60,30 @@ export default function AdminMenuPage() {
   const [editIsVeg, setEditIsVeg] = React.useState(true);
   const [editIcon, setEditIcon] = React.useState<MenuItemIcon>("popcorn");
   const [editImageUrl, setEditImageUrl] = React.useState<string | null>(null);
+  const [editDescription, setEditDescription] = React.useState("");
+  const [editSavingsRupees, setEditSavingsRupees] = React.useState("");
 
   React.useEffect(() => {
     void (async () => {
-      const res = await fetch("/api/menu/stock", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as { items: MenuItem[] };
-        setItems(data.items ?? []);
+      try {
+        const [stockRes, settingsRes] = await Promise.all([
+          fetch("/api/menu/stock", { cache: "no-store" }),
+          fetch("/api/settings", { cache: "no-store" }),
+        ]);
+        if (stockRes.ok) {
+          const data = (await stockRes.json()) as { items: MenuItem[] };
+          setItems(data.items ?? []);
+        }
+        if (settingsRes.ok) {
+          const data = (await settingsRes.json()) as {
+            settings?: { lowStockThreshold?: number };
+          };
+          if (typeof data.settings?.lowStockThreshold === "number") {
+            setLowStockThreshold(data.settings.lowStockThreshold);
+          }
+        }
+      } finally {
+        setLoading(false);
       }
     })();
   }, []);
@@ -148,12 +168,19 @@ export default function AdminMenuPage() {
     setEditIsVeg(item.isVeg !== false);
     setEditIcon(item.icon);
     setEditImageUrl(item.imageUrl ?? null);
+    setEditDescription(item.description ?? "");
+    setEditSavingsRupees(
+      item.savingsPaise && item.savingsPaise > 0
+        ? String(Math.round(item.savingsPaise / 100))
+        : ""
+    );
   };
 
   const saveEdit = async (itemId: string) => {
     if (submitting) return;
     setSubmitting(true);
     try {
+      const editSavingsVal = Number.parseFloat(editSavingsRupees || "0");
       const res = await fetch("/api/menu/stock", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -162,6 +189,11 @@ export default function AdminMenuPage() {
           name: editName.trim(),
           pricePaise: Math.round(Number.parseFloat(editPrice || "0") * 100),
           stockQty: Number.parseInt(editQty || "0", 10),
+          description: editDescription.trim(),
+          savingsPaise:
+            Number.isFinite(editSavingsVal) && editSavingsVal > 0
+              ? Math.round(editSavingsVal * 100)
+              : 0,
           isVeg: editIsVeg,
           icon: editIcon,
           imageUrl: editImageUrl ?? null,
@@ -187,16 +219,16 @@ export default function AdminMenuPage() {
 
   const soldOutCount = items.filter((m) => !m.inStock || m.stockQty === 0).length;
   const lowStockCount = items.filter(
-    (m) => m.inStock && m.stockQty > 0 && m.stockQty <= 5
+    (m) => m.inStock && m.stockQty > 0 && m.stockQty <= lowStockThreshold
   ).length;
   const attentionItems = React.useMemo(
     () =>
       activeCategory === "all"
         ? [...items]
-            .filter((m) => !m.inStock || m.stockQty <= 5)
+            .filter((m) => !m.inStock || m.stockQty <= lowStockThreshold)
             .sort((a, b) => a.stockQty - b.stockQty)
         : [],
-    [activeCategory, items]
+    [activeCategory, items, lowStockThreshold]
   );
   const attentionSet = React.useMemo(
     () => new Set(attentionItems.map((m) => m.id)),
@@ -206,7 +238,7 @@ export default function AdminMenuPage() {
   const renderMenuCard = (item: MenuItem) => {
     const isEditing = editingId === item.id;
     const isSoldOut = !item.inStock || item.stockQty === 0;
-    const isLowStock = !isSoldOut && item.stockQty <= 5;
+    const isLowStock = !isSoldOut && item.stockQty <= lowStockThreshold;
     return (
       <article
         key={item.id}
@@ -316,6 +348,32 @@ export default function AdminMenuPage() {
                     />
                   </label>
                 </div>
+                <label className="block text-xs text-muted">
+                  Discount / Save (₹, optional)
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={editSavingsRupees}
+                    onChange={(e) =>
+                      setEditSavingsRupees(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    placeholder="0 (shows Save ₹... badge)"
+                    aria-label="Edit discount savings in rupees"
+                    className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
+                  />
+                </label>
+                <label className="block text-xs text-muted">
+                  Description / deal note
+                  <textarea
+                    rows={2}
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    placeholder="Shown when customer taps the item"
+                    aria-label="Edit item description"
+                    className="mt-1 w-full resize-none rounded-lg border border-line bg-bg px-2.5 py-2 text-sm text-ink outline-none focus:border-gold"
+                  />
+                </label>
                 <div className="flex items-center justify-between gap-2 text-xs text-muted">
                   <span>Dietary type</span>
                   <div className="inline-flex items-center gap-2">
@@ -414,7 +472,7 @@ export default function AdminMenuPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-3xl font-bold">
-              Menu items ({items.length})
+              Menu items ({loading && items.length === 0 ? "…" : items.length})
             </h1>
             {soldOutCount > 0 && (
               <span className="rounded-full border border-danger/40 bg-danger/15 px-2.5 py-0.5 text-xs font-bold text-danger">
@@ -585,17 +643,18 @@ export default function AdminMenuPage() {
             </label>
 
             <label className="block lg:col-span-2">
-              Short description / deal note
-              <input
+              Description / deal note
+              <textarea
+                rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Hot salted popcorn + chilled cola"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                placeholder="e.g. Hot salted popcorn + chilled cola (shown when tapped)"
+                className="mt-1 w-full resize-none rounded-lg border border-line bg-bg px-3 py-2 text-ink outline-none focus:border-gold"
               />
             </label>
 
             <label className="block">
-              Offer savings (₹, optional)
+              Discount / Save amount (₹)
               <input
                 type="text"
                 inputMode="numeric"
@@ -604,7 +663,7 @@ export default function AdminMenuPage() {
                 onChange={(e) =>
                   setSavingsRupees(e.target.value.replace(/[^0-9]/g, ""))
                 }
-                placeholder="0"
+                placeholder="e.g. 50 (shows Save ₹50)"
                 className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
               />
             </label>
@@ -626,10 +685,10 @@ export default function AdminMenuPage() {
                 size="sm"
                 isSelected={isFeatured || category === "combos"}
                 onChange={setIsFeatured}
-                aria-label="Feature in top slider"
+                aria-label="Featured special in top moving banner"
               />
               <span className="text-xs font-semibold text-ink">
-                Feature in top banner
+                Featured special (top banner)
               </span>
             </div>
 
@@ -708,31 +767,69 @@ export default function AdminMenuPage() {
           </section>
         )}
 
-        {(activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
-          (cat) => {
-            const groupItems = items.filter(
-              (item) =>
-                item.category === cat &&
-                (activeCategory !== "all" || !attentionSet.has(item.id))
-            );
-            if (groupItems.length === 0) return null;
-            return (
-              <section key={cat} className="space-y-3">
-                <div className="flex items-center justify-between border-b border-line/60 pb-1.5">
-                  <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                    {CATEGORY_LABELS[cat].toUpperCase()}{" "}
-                    <span className="ml-1.5 text-sm font-normal text-muted">
-                      ({groupItems.length})
-                    </span>
-                  </h2>
+        {loading && items.length === 0 ? (
+          <section
+            role="status"
+            aria-busy="true"
+            aria-label="Loading menu items"
+            className="space-y-3"
+          >
+            <Skeleton shape="text" className="h-5 w-32" />
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={`menu-skel-${idx}`}
+                  className="space-y-3 rounded-2xl border border-line bg-surface p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <Skeleton shape="rect" className="h-16 w-16 shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton shape="text" className="h-4 w-32" />
+                      <Skeleton shape="text" className="h-3.5 w-20" />
+                      <Skeleton shape="text" className="h-3 w-24" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-white/[0.07] pt-2.5">
+                    <Skeleton shape="text" className="h-4 w-16" />
+                    <div className="flex items-center gap-2">
+                      <Skeleton shape="rect" className="h-6 w-20 rounded-full" />
+                      <Skeleton shape="rect" className="h-9 w-14 rounded-lg" />
+                    </div>
+                  </div>
                 </div>
+              ))}
+            </div>
+            <p className="pt-1 text-center text-xs text-muted">
+              Loading menu items…
+            </p>
+          </section>
+        ) : (
+          (activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
+            (cat) => {
+              const groupItems = items.filter(
+                (item) =>
+                  item.category === cat &&
+                  (activeCategory !== "all" || !attentionSet.has(item.id))
+              );
+              if (groupItems.length === 0) return null;
+              return (
+                <section key={cat} className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-line/60 pb-1.5">
+                    <h2 className="font-display text-lg font-bold tracking-wide text-ink">
+                      {CATEGORY_LABELS[cat].toUpperCase()}{" "}
+                      <span className="ml-1.5 text-sm font-normal text-muted">
+                        ({groupItems.length})
+                      </span>
+                    </h2>
+                  </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {groupItems.map(renderMenuCard)}
-                </div>
-              </section>
-            );
-          }
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {groupItems.map(renderMenuCard)}
+                  </div>
+                </section>
+              );
+            }
+          )
         )}
       </div>
     </AdminShell>
