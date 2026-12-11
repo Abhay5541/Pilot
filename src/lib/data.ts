@@ -300,13 +300,26 @@ function resolveScreenState(
   }
   const endMs = rawSpan ? rawSpan.endMs - (isYesterdaySpan ? DAY_MS : 0) : null;
   const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
+  const cutoffMs = intervalMs - cfg.cutoffBeforeIntervalMinutes * 60_000;
+  const orderingClosesInMinutes = Math.max(0, Math.ceil((cutoffMs - now) / 60_000));
+  const orderingClosesAt = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(new Date(cutoffMs))
+    .toUpperCase();
   const orderingOpen =
-    now < intervalMs - cfg.cutoffBeforeIntervalMinutes * 60_000 &&
+    now < cutoffMs &&
     (endMs === null || now <= endMs);
 
   return {
     ...resolved,
     intervalInMinutes,
+    orderingClosesInMinutes,
+    orderingClosesAt,
+    orderingClosesAtMs: cutoffMs,
     orderingOpen,
   };
 }

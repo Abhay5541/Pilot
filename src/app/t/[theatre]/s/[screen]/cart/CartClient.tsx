@@ -20,6 +20,7 @@ import {
   useCart,
 } from "@/components";
 import { RollingRupees } from "@/components/RollingRupees";
+import { OrderingCountdown } from "@/components/OrderingCountdown";
 
 export function CartClient({ menu }: { menu: MenuResponse }) {
   const router = useRouter();
@@ -262,6 +263,19 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
           <span aria-hidden="true" className="h-px flex-1 bg-line" />
           <span className="shrink-0 text-muted">Pay</span>
         </div>
+
+        {(screen.orderingClosesAtMs || screen.orderingClosesAt) && (
+          <div className="mb-3">
+            <OrderingCountdown
+              variant="banner"
+              closesAtMs={screen.orderingClosesAtMs}
+              closesAtLabel={screen.orderingClosesAt}
+              fallbackMinutes={
+                screen.orderingClosesInMinutes ?? screen.intervalInMinutes
+              }
+            />
+          </div>
+        )}
         {soldOutIds.length > 0 && (
           <div
             role="alert"

@@ -30,6 +30,7 @@ import {
 } from "@/components";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { RollingRupees } from "@/components/RollingRupees";
+import { OrderingCountdown } from "@/components/OrderingCountdown";
 
 const ORDERED_CATEGORIES: readonly ("popular" | MenuCategory | "all")[] = [
   "popular",
@@ -127,9 +128,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [comboDrink, setComboDrink] = React.useState<"Cola" | "Masala Soda">(
     "Cola"
   );
-  const [intervalMinutesLeft, setIntervalMinutesLeft] = React.useState(
-    screen.intervalInMinutes
-  );
   const [hasRecentOrder, setHasRecentOrder] = React.useState(false);
 
   React.useEffect(() => {
@@ -146,18 +144,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     syncShowSession(screen);
   }, [syncShowSession, screen]);
 
-  React.useEffect(() => {
-    setIntervalMinutesLeft(screen.intervalInMinutes);
-  }, [screen.intervalInMinutes]);
-
-  React.useEffect(() => {
-    if (intervalMinutesLeft <= 0) return;
-    const timer = setInterval(() => {
-      setIntervalMinutesLeft((m) => (m > 0 ? m - 1 : 0));
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [intervalMinutesLeft]);
-
   const { scrollY } = useScroll();
   const heroScale = useTransform(scrollY, [0, 140], [1, 0.96]);
   const heroOpacity = useTransform(scrollY, [0, 160], [1, 0.72]);
@@ -165,6 +151,18 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   const [nameInput, setNameInput] = React.useState(customerDetails.name);
   const [phoneInput, setPhoneInput] = React.useState(customerDetails.phone);
   const [seatInput, setSeatInput] = React.useState(customerDetails.seatNumber);
+  const [canHover, setCanHover] = React.useState(false);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => {
+      setCanHover(mq.matches);
+      if (!mq.matches) setHoveredItemId(null);
+    };
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const [detailsError, setDetailsError] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<{
     seat?: string;
@@ -176,13 +174,22 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     setFieldErrors((prev) => {
       const next = { ...prev };
       if (field === "seat") {
-        next.seat = seatInput.trim().length < 1 ? "Enter your seat (e.g. J-12)." : undefined;
+        next.seat =
+          seatInput.trim().length < 1
+            ? "Enter your seat (e.g. J-12)."
+            : undefined;
       } else if (field === "name") {
-        next.name = nameInput.trim().length < 2 ? "Enter at least 2 characters." : undefined;
+        next.name =
+          nameInput.trim().length < 2
+            ? "Enter at least 2 characters."
+            : undefined;
       } else if (field === "phone") {
-        next.phone = !/^[+]?[0-9\s-]{10,15}$/.test(phoneInput.trim())
-          ? "Enter a valid 10-digit phone number."
-          : undefined;
+        const cleanPhone = phoneInput.trim();
+        const digits = cleanPhone.replace(/\D/g, "");
+        next.phone =
+          !/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone) || digits.length < 10
+            ? "Enter a valid 10-digit phone number."
+            : undefined;
       }
       return next;
     });
@@ -245,20 +252,24 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     const cleanName = nameInput.trim();
     const cleanPhone = phoneInput.trim();
     const cleanSeat = seatInput.trim().toUpperCase();
+    const phoneDigits = cleanPhone.replace(/\D/g, "");
 
-    if (cleanName.length < 2) {
-      setDetailsError("Please enter your name.");
-      return;
-    }
-    if (!/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone)) {
-      setDetailsError("Please enter a valid 10-digit phone number.");
-      return;
-    }
-    if (cleanSeat.length < 1) {
-      setDetailsError("Please enter your seat number (e.g. J-12).");
+    const seatErr =
+      cleanSeat.length < 1 ? "Enter your seat (e.g. J-12)." : undefined;
+    const nameErr =
+      cleanName.length < 2 ? "Enter at least 2 characters." : undefined;
+    const phoneErr =
+      !/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone) || phoneDigits.length < 10
+        ? "Enter a valid 10-digit phone number."
+        : undefined;
+
+    if (seatErr || nameErr || phoneErr) {
+      setFieldErrors({ seat: seatErr, name: nameErr, phone: phoneErr });
+      setDetailsError("Please fill in all required details to continue.");
       return;
     }
 
+    setFieldErrors({});
     setDetailsError(null);
     setCustomerDetails({
       name: cleanName,
@@ -300,15 +311,14 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     Screen {screen.screenNumber} · Show {screen.showTime}
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-surface-elevated/90 px-3 py-1 text-xs font-semibold text-gold backdrop-blur-md">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" strokeLinecap="round" />
-                  </svg>
-                  {intervalMinutesLeft > 0
-                    ? `${intervalMinutesLeft}m to interval`
-                    : "Interval now"}
-                </span>
+                <OrderingCountdown
+                  variant="pill"
+                  closesAtMs={screen.orderingClosesAtMs}
+                  closesAtLabel={screen.orderingClosesAt}
+                  fallbackMinutes={
+                    screen.orderingClosesInMinutes ?? screen.intervalInMinutes
+                  }
+                />
               </div>
 
               <div className="relative z-10 mt-4 border-t border-line/70 pt-3.5">
@@ -409,7 +419,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     htmlFor="cust-seat"
                     className="block text-sm font-semibold text-ink"
                   >
-                    Seat number
+                    Seat number <span className="text-danger" aria-hidden="true">*</span>
                   </label>
                   <div className="group relative mt-1.5">
                     <span
@@ -425,6 +435,8 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <input
                       id="cust-seat"
                       type="text"
+                      required
+                      aria-required="true"
                       autoCapitalize="characters"
                       value={seatInput}
                       onChange={(e) => {
@@ -449,7 +461,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     htmlFor="cust-name"
                     className="block text-sm font-semibold text-ink"
                   >
-                    Your name
+                    Your name <span className="text-danger" aria-hidden="true">*</span>
                   </label>
                   <div className="group relative mt-1.5">
                     <span
@@ -464,6 +476,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <input
                       id="cust-name"
                       type="text"
+                      required
+                      minLength={2}
+                      aria-required="true"
                       autoComplete="name"
                       value={nameInput}
                       onChange={(e) => {
@@ -489,7 +504,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   htmlFor="cust-phone"
                   className="block text-sm font-semibold text-ink"
                 >
-                  Phone number
+                  Phone number <span className="text-danger" aria-hidden="true">*</span>
                 </label>
                 <div className="group relative mt-1.5">
                   <span
@@ -504,6 +519,8 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     id="cust-phone"
                     type="tel"
                     inputMode="tel"
+                    required
+                    aria-required="true"
                     autoComplete="tel"
                     value={phoneInput}
                     onChange={(e) => {
@@ -574,21 +591,17 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         transition={{ type: "spring", bounce: 0, duration: 0.3 }}
         className="mx-auto w-full max-w-5xl flex-1 pb-24 origin-top"
       >
-        {/* Show & interval context strip (kept separate from brand header) */}
-        <div className="px-5 pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-line/70 bg-surface/75 px-3.5 py-2 text-xs">
-            <span className="font-semibold text-ink">
-              Screen {screen.screenNumber} · {screen.movieName}{" "}
-              <span className="font-normal text-muted">
-                ({screen.showTime})
-              </span>
-            </span>
-            <span className="rounded-full bg-surface-elevated px-2.5 py-0.5 font-semibold text-gold">
-              {intervalMinutesLeft > 0
-                ? `${intervalMinutesLeft}m to interval`
-                : "Interval now"}
-            </span>
-          </div>
+        {/* Show & live closing countdown strip */}
+        <div className="px-4 pt-3">
+          <OrderingCountdown
+            variant="banner"
+            closesAtMs={screen.orderingClosesAtMs}
+            closesAtLabel={screen.orderingClosesAt}
+            fallbackMinutes={
+              screen.orderingClosesInMinutes ?? screen.intervalInMinutes
+            }
+            screenLabel={`Screen ${screen.screenNumber} · ${screen.movieName} (${screen.showTime})`}
+          />
         </div>
 
         {combos.length > 0 && (
@@ -764,13 +777,17 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             filteredItems.map((item) => {
               const qty = cart[item.id] ?? 0;
               const isVeg = item.isVeg !== false;
-              const isHovered = hoveredItemId === item.id;
-              const isDimmed = hoveredItemId !== null && !isHovered;
+              const isHovered = canHover && hoveredItemId === item.id;
+              const isDimmed = canHover && hoveredItemId !== null && !isHovered;
               return (
                 <motion.article
                   key={item.id}
-                  onMouseEnter={() => setHoveredItemId(item.id)}
-                  onFocus={() => setHoveredItemId(item.id)}
+                  onMouseEnter={() => {
+                    if (canHover) setHoveredItemId(item.id);
+                  }}
+                  onFocus={() => {
+                    if (canHover) setHoveredItemId(item.id);
+                  }}
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget)) {
                       setHoveredItemId(null);
@@ -898,26 +915,30 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             transition={{ type: "spring", bounce: 0, duration: 0.3 }}
             className="pointer-events-none fixed inset-x-0 bottom-0 z-30 w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
-            <div className="glass-chrome pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-3 rounded-3xl border border-white/10 p-3">
+            <div className="glass-chrome pointer-events-auto mx-auto flex w-full max-w-5xl items-center gap-2 rounded-3xl border border-white/10 p-2.5 sm:gap-3 sm:p-3">
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="min-h-[52px] rounded-xl border border-line bg-surface-elevated px-4 text-xs font-semibold text-ink cursor-pointer"
+                className="min-h-[52px] shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface-elevated px-3 text-xs font-semibold text-ink cursor-pointer sm:px-4"
               >
                 Quick view
               </button>
               <Link
                 href={cartHref}
-                className="flex min-h-[52px] flex-1 items-center justify-between rounded-xl bg-gold px-5 font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_50%,transparent)] transition-transform duration-150 active:scale-[0.98]"
+                className="flex min-h-[52px] min-w-0 flex-1 items-center justify-between gap-2 rounded-xl bg-gold px-3.5 font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_50%,transparent)] transition-transform duration-150 active:scale-[0.98] sm:px-5"
               >
-                <span>
-                  {totalCount} {totalCount === 1 ? "item" : "items"} ·{" "}
-                  <RollingRupees paise={estimatedSubtotalPaise} />{" "}
-                  <span className="text-xs font-semibold opacity-75">
+                <span className="flex min-w-0 flex-col leading-tight sm:flex-row sm:items-baseline sm:gap-1.5">
+                  <span className="truncate text-sm tabular-nums sm:text-base">
+                    {totalCount} {totalCount === 1 ? "item" : "items"} ·{" "}
+                    <RollingRupees paise={estimatedSubtotalPaise} />
+                  </span>
+                  <span className="text-[11px] font-semibold opacity-75 sm:text-xs">
                     + taxes
                   </span>
                 </span>
-                <span>View cart ›</span>
+                <span className="shrink-0 whitespace-nowrap text-sm sm:text-base">
+                  View cart ›
+                </span>
               </Link>
             </div>
           </motion.div>

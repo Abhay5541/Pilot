@@ -119,6 +119,9 @@ export interface ScreenInfo {
   intervalTime?: string;
   autoSchedule?: boolean;
   intervalInMinutes: number;
+  orderingClosesInMinutes?: number;
+  orderingClosesAt?: string;
+  orderingClosesAtMs?: number;
   orderingOpen: boolean;
   activeShowId?: string;
 }
