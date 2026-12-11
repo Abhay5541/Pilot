@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-bg p-5 text-ink">
       <Image
-        src="/images/cinema-backdrop.jpg"
+        src="/images/cinema-backdrop.webp"
         alt=""
         aria-hidden="true"
         fill
