@@ -191,7 +191,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
               </div>
 
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-line/60 sm:h-24 sm:w-24">
-                <FoodArt icon={combo.icon} />
+                <FoodArt icon={combo.icon} imageUrl={combo.imageUrl} />
               </div>
             </motion.button>
           );

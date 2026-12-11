@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { RiTicket2Line } from "@remixicon/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
@@ -12,6 +13,7 @@ import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 
 export default function StaffSearchPage() {
+  const router = useRouter();
   const [query, setQuery] = React.useState("");
   const [debouncedQuery, setDebouncedQuery] = React.useState("");
   const [orders, setOrders] = React.useState<Order[]>([]);
@@ -27,11 +29,15 @@ export default function StaffSearchPage() {
 
   const loadOrders = React.useCallback(async () => {
     const res = await fetch("/api/orders", { cache: "no-store" });
+    if (res.status === 401) {
+      router.replace("/staff/login");
+      return;
+    }
     if (res.ok) {
       const data = (await res.json()) as { orders: Order[] };
       setOrders(data.orders ?? []);
     }
-  }, []);
+  }, [router]);
 
   React.useEffect(() => {
     void loadOrders();

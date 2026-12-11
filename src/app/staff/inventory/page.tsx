@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import * as Select from "@radix-ui/react-select";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { RiAddLine } from "@remixicon/react";
+import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import {
   formatRupees,
   MENU_CATEGORIES,
@@ -21,6 +20,7 @@ const CATEGORY_LABELS: Record<MenuCategory, string> = {
 };
 
 export default function StaffInventoryPage() {
+  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = React.useState<MenuItem[]>([]);
   const [restockIds, setRestockIds] = React.useState<string[]>([]);
@@ -31,16 +31,14 @@ export default function StaffInventoryPage() {
   const [activeCategory, setActiveCategory] = React.useState<
     "all" | MenuCategory
   >("all");
-  const [showAdd, setShowAdd] = React.useState(false);
-  const [newName, setNewName] = React.useState("");
-  const [newCategory, setNewCategory] = React.useState<MenuCategory>("combos");
-  const [newPrice, setNewPrice] = React.useState("250");
-  const [newStock, setNewStock] = React.useState("15");
-  const [newDescription, setNewDescription] = React.useState("");
 
   const load = React.useCallback(async () => {
     if (pinnedRef.current) return;
     const res = await fetch("/api/menu/stock", { cache: "no-store" });
+    if (res.status === 401) {
+      router.replace("/staff/login");
+      return;
+    }
     if (res.ok && !pinnedRef.current) {
       const data = (await res.json()) as { items: MenuItem[] };
       const sorted = [...(data.items ?? [])].sort(
@@ -139,29 +137,6 @@ export default function StaffInventoryPage() {
   const soldOutCount = items.filter((m) => !m.inStock || m.stockQty === 0).length;
   const lowStockCount = items.filter((m) => m.inStock && m.stockQty > 0 && m.stockQty <= 5).length;
 
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    const res = await fetch("/api/menu/stock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newName.trim(),
-        category: newCategory,
-        pricePaise: Math.round(Number.parseFloat(newPrice || "0") * 100),
-        stockQty: Number.parseInt(newStock || "0", 10),
-        description: newDescription.trim() || undefined,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { item: MenuItem };
-      setItems((curr) => [...curr, data.item]);
-      setNewName("");
-      setNewDescription("");
-      setShowAdd(false);
-    }
-  };
-
   const restockSet = React.useMemo(() => new Set(restockIds), [restockIds]);
   const restockItems = React.useMemo(
     () =>
@@ -188,7 +163,7 @@ export default function StaffInventoryPage() {
       >
         <div className="flex items-center gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-elevated">
-            <FoodArt icon={item.icon} className="h-full w-full" />
+            <FoodArt icon={item.icon} imageUrl={item.imageUrl} className="h-full w-full" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-ink">{item.name}</p>
@@ -298,178 +273,7 @@ export default function StaffInventoryPage() {
               </span>
             )}
           </div>
-          <motion.button
-            type="button"
-            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
-            onClick={() => setShowAdd((v) => !v)}
-            className={[
-              "inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-colors",
-              showAdd
-                ? "border border-line bg-surface text-ink"
-                : "bg-gold text-bg",
-            ].join(" ")}
-          >
-            <motion.span
-              animate={{ rotate: showAdd ? 45 : 0 }}
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0.01 }
-                  : { type: "spring", bounce: 0, duration: 0.22 }
-              }
-              className="inline-flex"
-            >
-              <RiAddLine className="size-4" aria-hidden="true" />
-            </motion.span>
-            <span>{showAdd ? "Close" : "Add item"}</span>
-          </motion.button>
         </div>
-
-        <AnimatePresence initial={false}>
-          {showAdd && (
-            <motion.div
-              key="staff-add-form"
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { height: 0, opacity: 0, y: -6 }
-              }
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { height: "auto", opacity: 1, y: 0 }
-              }
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { height: 0, opacity: 0, y: -6 }
-              }
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0.01 }
-                  : { type: "spring", bounce: 0, duration: 0.28 }
-              }
-              className="overflow-hidden"
-            >
-              <form
-                onSubmit={handleAddItem}
-                className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_1.4fr_auto] lg:items-end"
-              >
-            <label className="block font-semibold text-muted">
-              Item name
-              <input
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="e.g. Interval Special"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <div className="block font-semibold text-muted">
-              <span className="block">Category</span>
-              <Select.Root
-                value={newCategory}
-                onValueChange={(val) => setNewCategory(val as MenuCategory)}
-              >
-                <Select.Trigger
-                  aria-label="Category"
-                  className="mt-1 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
-                >
-                  <Select.Value />
-                  <Select.Icon className="text-muted">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="m6 9 6 6 6-6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </Select.Icon>
-                </Select.Trigger>
-
-                <Select.Portal>
-                  <Select.Content position="popper" sideOffset={6} asChild>
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      transition={{ duration: 0.16, ease: "easeOut" }}
-                      className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
-                    >
-                      <Select.Viewport className="space-y-1">
-                        {MENU_CATEGORIES.map((c) => (
-                          <Select.Item
-                            key={c}
-                            value={c}
-                            className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-[8px] px-3 text-sm font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
-                          >
-                            <Select.ItemText>
-                              {CATEGORY_LABELS[c]}
-                            </Select.ItemText>
-                            <Select.ItemIndicator className="text-gold">
-                              ✓
-                            </Select.ItemIndicator>
-                          </Select.Item>
-                        ))}
-                      </Select.Viewport>
-                    </motion.div>
-                  </Select.Content>
-                </Select.Portal>
-              </Select.Root>
-            </div>
-            <label className="block font-semibold text-muted">
-              Price (₹)
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                required
-                value={newPrice}
-                onChange={(e) =>
-                  setNewPrice(e.target.value.replace(/[^0-9]/g, ""))
-                }
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <label className="block font-semibold text-muted">
-              Stock
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                required
-                value={newStock}
-                onChange={(e) =>
-                  setNewStock(e.target.value.replace(/[^0-9]/g, ""))
-                }
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <label className="block font-semibold text-muted">
-              Deal note (optional)
-              <input
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder="e.g. Freshly popped + drink"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
-              />
-            </label>
-            <button
-              type="submit"
-              className="h-11 rounded-lg bg-gold px-5 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
-            >
-              Save
-            </button>
-          </form>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <div className="flex justify-center">
           <div

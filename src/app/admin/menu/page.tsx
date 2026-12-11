@@ -9,16 +9,26 @@ import {
   MENU_CATEGORIES,
   type MenuCategory,
   type MenuItem,
+  type MenuItemIcon,
 } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
+import { ProductImagePicker } from "@/components/admin/ProductImagePicker";
 import { FoodArt } from "@/components/FoodArt";
 import { Switch } from "@/components/base/switch/switch";
+import { toast } from "@/components/base/toast/toast";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
   popcorn: "Popcorn",
   drinks: "Drinks",
   snacks: "Snacks",
   combos: "Combos",
+};
+
+const CATEGORY_DEFAULT_ICON: Record<MenuCategory, MenuItemIcon> = {
+  popcorn: "popcorn",
+  drinks: "cola",
+  snacks: "samosa",
+  combos: "combo",
 };
 
 export default function AdminMenuPage() {
@@ -33,15 +43,20 @@ export default function AdminMenuPage() {
   const [priceRupees, setPriceRupees] = React.useState("180");
   const [stockQty, setStockQty] = React.useState("20");
   const [description, setDescription] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
   const [savingsRupees, setSavingsRupees] = React.useState("");
   const [isFeatured, setIsFeatured] = React.useState(false);
   const [isVeg, setIsVeg] = React.useState(true);
+  const [newIcon, setNewIcon] = React.useState<MenuItemIcon>("samosa");
+  const [newImageUrl, setNewImageUrl] = React.useState<string | null>(null);
 
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
   const [editPrice, setEditPrice] = React.useState("");
   const [editQty, setEditQty] = React.useState("");
   const [editIsVeg, setEditIsVeg] = React.useState(true);
+  const [editIcon, setEditIcon] = React.useState<MenuItemIcon>("popcorn");
+  const [editImageUrl, setEditImageUrl] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     void (async () => {
@@ -79,34 +94,49 @@ export default function AdminMenuPage() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    const savingsVal = Number.parseFloat(savingsRupees || "0");
-    const res = await fetch("/api/menu/stock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        category,
-        pricePaise: Math.round(Number.parseFloat(priceRupees || "0") * 100),
-        stockQty: Number.parseInt(stockQty || "0", 10),
-        description: description.trim() || undefined,
-        isFeatured: isFeatured || category === "combos",
-        isVeg,
-        savingsPaise:
-          Number.isFinite(savingsVal) && savingsVal > 0
-            ? Math.round(savingsVal * 100)
-            : undefined,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { item: MenuItem };
-      setItems((curr) => [...curr, data.item]);
-      setName("");
-      setDescription("");
-      setSavingsRupees("");
-      setIsFeatured(false);
-      setIsVeg(true);
-      setShowAdd(false);
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      const savingsVal = Number.parseFloat(savingsRupees || "0");
+      const res = await fetch("/api/menu/stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          category,
+          pricePaise: Math.round(Number.parseFloat(priceRupees || "0") * 100),
+          stockQty: Number.parseInt(stockQty || "0", 10),
+          description: description.trim() || undefined,
+          isFeatured: isFeatured || category === "combos",
+          isVeg,
+          icon: newIcon,
+          imageUrl: newImageUrl,
+          savingsPaise:
+            Number.isFinite(savingsVal) && savingsVal > 0
+              ? Math.round(savingsVal * 100)
+              : undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { item: MenuItem };
+        setItems((curr) => [...curr, data.item]);
+        setName("");
+        setDescription("");
+        setSavingsRupees("");
+        setIsFeatured(false);
+        setIsVeg(true);
+        setNewIcon(CATEGORY_DEFAULT_ICON[category]);
+        setNewImageUrl(null);
+        setShowAdd(false);
+        toast.success("Menu item added");
+      } else {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(errData.error ?? "Could not add menu item");
+      }
+    } catch {
+      toast.error("Network error while adding item");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -116,26 +146,42 @@ export default function AdminMenuPage() {
     setEditPrice(String(Math.round(item.pricePaise / 100)));
     setEditQty(String(item.stockQty));
     setEditIsVeg(item.isVeg !== false);
+    setEditIcon(item.icon);
+    setEditImageUrl(item.imageUrl ?? null);
   };
 
   const saveEdit = async (itemId: string) => {
-    const res = await fetch("/api/menu/stock", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itemId,
-        name: editName.trim(),
-        pricePaise: Math.round(Number.parseFloat(editPrice || "0") * 100),
-        stockQty: Number.parseInt(editQty || "0", 10),
-        isVeg: editIsVeg,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { item: MenuItem };
-      setItems((curr) =>
-        curr.map((m) => (m.id === itemId ? data.item : m))
-      );
-      setEditingId(null);
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/menu/stock", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemId,
+          name: editName.trim(),
+          pricePaise: Math.round(Number.parseFloat(editPrice || "0") * 100),
+          stockQty: Number.parseInt(editQty || "0", 10),
+          isVeg: editIsVeg,
+          icon: editIcon,
+          imageUrl: editImageUrl ?? null,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { item: MenuItem };
+        setItems((curr) =>
+          curr.map((m) => (m.id === itemId ? data.item : m))
+        );
+        setEditingId(null);
+        toast.success("Menu item updated");
+      } else {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(errData.error ?? "Could not update menu item");
+      }
+    } catch {
+      toast.error("Network error while updating item");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -177,7 +223,7 @@ export default function AdminMenuPage() {
       >
         <div className="flex items-center gap-3">
           <div className="food-stage grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg">
-            <FoodArt icon={item.icon} className="h-full w-full" />
+            <FoodArt icon={item.icon} imageUrl={item.imageUrl} className="h-full w-full" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -284,6 +330,14 @@ export default function AdminMenuPage() {
                     </span>
                   </div>
                 </div>
+                <ProductImagePicker
+                  compact
+                  instanceId={`edit-${item.id}`}
+                  icon={editIcon}
+                  imageUrl={editImageUrl}
+                  onChangeIcon={setEditIcon}
+                  onChangeImageUrl={setEditImageUrl}
+                />
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -579,11 +633,22 @@ export default function AdminMenuPage() {
               </span>
             </div>
 
+            <div className="sm:col-span-2 lg:col-span-full">
+              <ProductImagePicker
+                instanceId="add-item"
+                icon={newIcon}
+                imageUrl={newImageUrl}
+                onChangeIcon={setNewIcon}
+                onChangeImageUrl={setNewImageUrl}
+              />
+            </div>
+
             <button
               type="submit"
-              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
+              disabled={submitting}
+              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
             >
-              Save item
+              {submitting ? "Saving..." : "Save item"}
             </button>
           </form>
             </motion.div>

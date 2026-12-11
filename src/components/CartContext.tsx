@@ -207,7 +207,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       } else {
         nextItems[itemId] = Math.min(20, qty);
       }
-      return { ...prev, items: nextItems };
+      return { ...prev, items: nextItems, idempotencyKey: makeIdempotencyKey() };
     });
   }, []);
 
@@ -217,6 +217,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return {
         ...prev,
         items: { ...prev.items, [itemId]: Math.min(20, current + 1) },
+        idempotencyKey: makeIdempotencyKey(),
       };
     });
   }, []);
@@ -230,7 +231,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       } else {
         nextItems[itemId] = current - 1;
       }
-      return { ...prev, items: nextItems };
+      return { ...prev, items: nextItems, idempotencyKey: makeIdempotencyKey() };
     });
   }, []);
 
@@ -238,7 +239,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => {
       const nextItems = { ...prev.items };
       delete nextItems[itemId];
-      return { ...prev, items: nextItems };
+      return { ...prev, items: nextItems, idempotencyKey: makeIdempotencyKey() };
     });
   }, []);
 

@@ -123,22 +123,28 @@ export interface ScreenInfo {
   activeShowId?: string;
 }
 
+export const MENU_ITEM_ICONS = [
+  "popcorn",
+  "caramel_popcorn",
+  "cola",
+  "masala_soda",
+  "nachos",
+  "samosa",
+  "nuggets",
+  "chicken_popcorn",
+  "combo",
+] as const;
+
+export type MenuItemIcon = (typeof MENU_ITEM_ICONS)[number];
+
 export interface MenuItem {
   id: string;
   name: string;
   category: MenuCategory;
   pricePaise: number;
   description?: string;
-  icon:
-    | "popcorn"
-    | "caramel_popcorn"
-    | "cola"
-    | "masala_soda"
-    | "nachos"
-    | "samosa"
-    | "nuggets"
-    | "chicken_popcorn"
-    | "combo";
+  icon: MenuItemIcon;
+  imageUrl?: string;
   stockQty: number;
   inStock: boolean;
   isVeg?: boolean;

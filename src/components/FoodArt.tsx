@@ -1,8 +1,10 @@
+"use client";
+
 import * as React from "react";
 import Image from "next/image";
 import type { MenuItem } from "@/lib/types";
 
-const IMAGE_MAP: Record<MenuItem["icon"], string> = {
+export const STUDIO_FOOD_IMAGES: Record<MenuItem["icon"], string> = {
   popcorn: "/images/popcorn.jpg",
   caramel_popcorn: "/images/caramel-popcorn.jpg",
   cola: "/images/cola.jpg",
@@ -16,25 +18,46 @@ const IMAGE_MAP: Record<MenuItem["icon"], string> = {
 
 export function FoodArt({
   icon,
+  imageUrl,
   className = "h-full w-full",
 }: {
   icon: MenuItem["icon"];
+  imageUrl?: string;
   className?: string;
 }) {
+  const [customFailed, setCustomFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setCustomFailed(false);
+  }, [imageUrl]);
+
+  const showCustom = Boolean(imageUrl && !customFailed);
+
   return (
     <span
       aria-hidden="true"
       className={`relative block overflow-hidden rounded-[12px] ${className}`}
     >
-      <Image
-        src={IMAGE_MAP[icon]}
-        alt=""
-        fill
-        loading="lazy"
-        quality={75}
-        sizes="(max-width: 640px) 180px, 240px"
-        className="object-cover"
-      />
+      {showCustom ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          onError={() => setCustomFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Image
+          src={STUDIO_FOOD_IMAGES[icon]}
+          alt=""
+          fill
+          loading="lazy"
+          quality={75}
+          sizes="(max-width: 640px) 180px, 240px"
+          className="object-cover"
+        />
+      )}
     </span>
   );
 }

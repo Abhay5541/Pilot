@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   RiVolumeMuteLine,
@@ -24,6 +25,7 @@ import { toast } from "@/components/base/toast/toast";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 
 export default function StaffBoardPage() {
+  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const uncollectedFade = useScrollFade();
   const [orders, setOrders] = React.useState<Order[]>([]);
@@ -96,6 +98,10 @@ export default function StaffBoardPage() {
         fetch(ordersUrl, { cache: "no-store", signal: controller.signal }),
         fetch("/api/screens", { cache: "no-store", signal: controller.signal }),
       ]);
+      if (ordersRes.status === 401 || screensRes.status === 401) {
+        router.replace("/staff/login");
+        return;
+      }
       if (ordersRes.status === 304) {
         // Unchanged in DB; skip JSON parse and state update
       } else if (ordersRes.ok) {
@@ -146,7 +152,7 @@ export default function StaffBoardPage() {
       clearTimeout(timeoutId);
       setLoading(false);
     }
-  }, [playOrderChime]);
+  }, [playOrderChime, router]);
 
   React.useEffect(() => {
     void fetchAll();

@@ -7,7 +7,22 @@ import {
   setMenuItemStock,
   updateMenuItem,
 } from "@/lib/data";
-import { MENU_CATEGORIES } from "@/lib/types";
+import { MENU_CATEGORIES, MENU_ITEM_ICONS } from "@/lib/types";
+
+const ImageUrlSchema = z
+  .string()
+  .trim()
+  .max(120_000, "Image size is too large (max ~90 KB compressed).")
+  .refine(
+    (val) =>
+      val === "" ||
+      val.startsWith("/images/") ||
+      /^https:\/\//i.test(val) ||
+      /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(val),
+    "Use an HTTPS image URL or upload a JPG/PNG/WebP photo."
+  )
+  .nullable()
+  .optional();
 
 const StockPatchSchema = z.object({
   itemId: z.string().min(1),
@@ -25,6 +40,8 @@ const AddItemSchema = z.object({
   isFeatured: z.boolean().optional(),
   savingsPaise: z.number().int().min(0).optional(),
   isVeg: z.boolean().optional(),
+  icon: z.enum(MENU_ITEM_ICONS).optional(),
+  imageUrl: ImageUrlSchema,
 });
 
 const EditItemSchema = z.object({
@@ -37,6 +54,8 @@ const EditItemSchema = z.object({
   isFeatured: z.boolean().optional(),
   savingsPaise: z.number().int().min(0).optional(),
   isVeg: z.boolean().optional(),
+  icon: z.enum(MENU_ITEM_ICONS).optional(),
+  imageUrl: ImageUrlSchema,
 });
 
 export async function GET(request: Request) {

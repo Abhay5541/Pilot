@@ -89,6 +89,7 @@ export const menuItems = pgTable(
     savingsPaise: integer("savings_paise"),
     isVeg: boolean("is_veg").notNull().default(true),
     icon: text("icon").notNull().default("popcorn"),
+    imageUrl: text("image_url"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

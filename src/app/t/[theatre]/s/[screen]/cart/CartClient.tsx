@@ -396,7 +396,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                         ].join(" ")}
                       >
                         <div className="food-stage grid h-16 w-16 shrink-0 place-items-center rounded-[12px]">
-                          <FoodArt icon={item.icon} className="h-14 w-14" />
+                          <FoodArt icon={item.icon} imageUrl={item.imageUrl} className="h-14 w-14" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <h2 className="truncate font-semibold text-ink">

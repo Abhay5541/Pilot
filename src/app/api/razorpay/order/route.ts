@@ -52,11 +52,14 @@ export async function POST(request: Request) {
       notes: { orderId: meta.id },
     });
 
-    await attachRazorpayOrderId(meta.id, rzpOrder.id);
+    const finalRazorpayOrderId = await attachRazorpayOrderId(
+      meta.id,
+      rzpOrder.id
+    );
 
     return NextResponse.json({
       keyId: getRazorpayPublicKey(),
-      razorpayOrderId: rzpOrder.id,
+      razorpayOrderId: finalRazorpayOrderId,
       amountPaise: meta.totalPaise,
       currency: "INR",
     });

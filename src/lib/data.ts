@@ -26,6 +26,7 @@ import {
   DataResult,
   MenuCategory,
   MenuItem,
+  MenuItemIcon,
   MenuResponse,
   Order,
   OrderLineItem,
@@ -134,6 +135,7 @@ function toMenuItem(row: typeof menuItems.$inferSelect): MenuItem {
     pricePaise: row.pricePaise,
     description: row.description || undefined,
     icon: row.icon as MenuItem["icon"],
+    imageUrl: row.imageUrl ?? undefined,
     stockQty: row.stockQty,
     inStock: row.inStock,
     isVeg: row.isVeg,
@@ -276,7 +278,7 @@ function resolveScreenState(
     };
   }
 
-  const span = activeShow
+  const rawSpan = activeShow
     ? normalizeShowSpan(
         activeShow.startTime,
         activeShow.intervalStartTime,
@@ -284,12 +286,19 @@ function resolveScreenState(
         activeShow.endTime
       )
     : null;
-  const intervalMs = span ? span.intStartMs : parseTodayTimeMs(resolved.intervalTime);
+  const now = Date.now();
+  const isYesterdaySpan =
+    rawSpan !== null &&
+    !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
+    now >= rawSpan.startMs - DAY_MS &&
+    now <= rawSpan.endMs - DAY_MS;
+  const intervalMs = rawSpan
+    ? rawSpan.intStartMs - (isYesterdaySpan ? DAY_MS : 0)
+    : parseTodayTimeMs(resolved.intervalTime);
   if (intervalMs === null) {
     return resolved;
   }
-  const now = Date.now();
-  const endMs = span ? span.endMs : null;
+  const endMs = rawSpan ? rawSpan.endMs - (isYesterdaySpan ? DAY_MS : 0) : null;
   const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
   const orderingOpen =
     now < intervalMs - cfg.cutoffBeforeIntervalMinutes * 60_000 &&
@@ -874,7 +883,11 @@ export async function updateOrderStatus(
         return hydrated ?? null;
       }
       const allowed = VALID_TRANSITIONS[currentStatus] ?? [];
-      if (!allowed.includes(status)) {
+      const isLatePaidRefund =
+        currentStatus === "cancelled" &&
+        status === "refunded" &&
+        Boolean(existing.razorpayPaymentId);
+      if (!allowed.includes(status) && !isLatePaidRefund) {
         return null;
       }
       nextStatus = status;
@@ -1022,6 +1035,8 @@ export async function addMenuItem(input: {
   isFeatured?: boolean;
   savingsPaise?: number;
   isVeg?: boolean;
+  icon?: MenuItemIcon;
+  imageUrl?: string | null;
 }): Promise<MenuItem> {
   await ensureSeeded();
   const db = getDb();
@@ -1033,6 +1048,10 @@ export async function addMenuItem(input: {
   };
   const qty = Math.max(0, input.stockQty);
   const id = `itm_${Date.now().toString(36)}`;
+  const cleanImageUrl =
+    typeof input.imageUrl === "string" && input.imageUrl.trim()
+      ? input.imageUrl.trim()
+      : null;
   const [inserted] = await db
     .insert(menuItems)
     .values({
@@ -1041,7 +1060,8 @@ export async function addMenuItem(input: {
       category: input.category,
       pricePaise: input.pricePaise,
       description: input.description ?? "",
-      icon: iconMap[input.category],
+      icon: input.icon ?? iconMap[input.category],
+      imageUrl: cleanImageUrl,
       stockQty: qty,
       inStock: qty > 0,
       isVeg: input.isVeg ?? true,
@@ -1073,8 +1093,9 @@ export async function updateMenuItem(
       | "isFeatured"
       | "savingsPaise"
       | "isVeg"
+      | "icon"
     >
-  >
+  > & { imageUrl?: string | null }
 ): Promise<MenuItem | null> {
   await ensureSeeded();
   const db = getDb();
@@ -1116,6 +1137,13 @@ export async function updateMenuItem(
           : existing.isFeatured,
       isVeg:
         typeof patch.isVeg === "boolean" ? patch.isVeg : existing.isVeg,
+      icon: patch.icon ?? existing.icon,
+      imageUrl:
+        patch.imageUrl === null || patch.imageUrl === ""
+          ? null
+          : typeof patch.imageUrl === "string"
+            ? patch.imageUrl.trim()
+            : existing.imageUrl,
       savingsPaise:
         typeof patch.savingsPaise === "number"
           ? patch.savingsPaise > 0
@@ -1590,13 +1618,22 @@ export async function getOrderPaymentMeta(orderId: string): Promise<{
 export async function attachRazorpayOrderId(
   orderId: string,
   razorpayOrderId: string
-): Promise<void> {
+): Promise<string> {
   await ensureSeeded();
   const db = getDb();
-  await db
+  const [updated] = await db
     .update(orders)
     .set({ razorpayOrderId, updatedAt: new Date() })
+    .where(and(eq(orders.id, orderId), sql`${orders.razorpayOrderId} IS NULL`))
+    .returning({ razorpayOrderId: orders.razorpayOrderId });
+  if (updated?.razorpayOrderId) {
+    return updated.razorpayOrderId;
+  }
+  const [existing] = await db
+    .select({ razorpayOrderId: orders.razorpayOrderId })
+    .from(orders)
     .where(eq(orders.id, orderId));
+  return existing?.razorpayOrderId ?? razorpayOrderId;
 }
 
 export async function findOrderIdByRazorpayOrderId(

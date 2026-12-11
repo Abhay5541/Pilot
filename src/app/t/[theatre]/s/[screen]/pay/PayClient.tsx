@@ -32,23 +32,31 @@ export function PayClient({ order }: { order: Order }) {
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    const calcRemaining = () => {
+      const createdMs = Date.parse(order.createdAt);
+      if (!Number.isFinite(createdMs)) return 300;
+      return Math.max(
+        0,
+        Math.floor((createdMs + 5 * 60_000 - Date.now()) / 1000)
+      );
+    };
     setPaying(false);
     setError(null);
-    setSecondsLeft(300);
+    setSecondsLeft(calcRemaining());
     const onPageShow = () => {
       setPaying(false);
       setError(null);
-      setSecondsLeft(300);
+      setSecondsLeft(calcRemaining());
     };
     window.addEventListener("pageshow", onPageShow);
     const timer = setInterval(() => {
-      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+      setSecondsLeft(calcRemaining());
     }, 1000);
     return () => {
       clearInterval(timer);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [pathname, order.id]);
+  }, [pathname, order.id, order.createdAt]);
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
@@ -71,10 +79,26 @@ export function PayClient({ order }: { order: Order }) {
         razorpayOrderId?: string;
         amountPaise?: number;
         currency?: string;
+        status?: string;
         error?: string;
       };
 
       if (!res.ok || !data.keyId || !data.razorpayOrderId) {
+        if (data.status === "cancelled" || data.status === "refunded") {
+          router.replace(`/order/${encodeURIComponent(order.id)}/failed`);
+          return;
+        }
+        if (
+          data.status === "paid" ||
+          data.status === "accepted" ||
+          data.status === "preparing" ||
+          data.status === "packing" ||
+          data.status === "ready" ||
+          data.status === "collected"
+        ) {
+          router.replace(`/order/${encodeURIComponent(order.id)}`);
+          return;
+        }
         setError(data.error ?? "Could not start UPI payment. Please retry.");
         setPaying(false);
         return;

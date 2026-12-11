@@ -822,7 +822,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         Sold out
                       </span>
                     )}
-                    <FoodArt icon={item.icon} className="h-full w-full" />
+                    <FoodArt icon={item.icon} imageUrl={item.imageUrl} className="h-full w-full" />
                   </div>
 
                   <div className="mt-3 flex items-start justify-between gap-2 px-1">
