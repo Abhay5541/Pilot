@@ -28,7 +28,9 @@ export default function StaffInventoryPage() {
   const [pinnedItemId, setPinnedItemId] = React.useState<string | null>(null);
   const settleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinnedRef = React.useRef<string | null>(null);
-  pinnedRef.current = pinnedItemId;
+  React.useEffect(() => {
+    pinnedRef.current = pinnedItemId;
+  }, [pinnedItemId]);
   const [activeCategory, setActiveCategory] = React.useState<
     "all" | MenuCategory
   >("all");
