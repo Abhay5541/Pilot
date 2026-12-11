@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { RiWhatsappLine } from "@remixicon/react";
+import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import {
   Card,
@@ -14,9 +15,30 @@ import { ProgressBar } from "@/components/base/progress/progress";
 import { useSupportPhone } from "@/components/CartContext";
 
 export function OrderClient({ initialOrder }: { initialOrder: Order }) {
+  const prefersReducedMotion = useReducedMotion();
   const [order, setOrder] = React.useState<Order>(initialOrder);
   const [retrying, setRetrying] = React.useState(false);
+  const [ebillUrl, setEbillUrl] = React.useState(`/order/${initialOrder.id}`);
   const supportPhone = useSupportPhone();
+
+  React.useEffect(() => {
+    setEbillUrl(window.location.href);
+  }, [order.id]);
+
+  const whatsappHref = React.useMemo(() => {
+    const itemsText = order.items
+      .map((i) => `${i.quantity}x ${i.name}`)
+      .join(", ");
+    const msg = [
+      `*${order.theatreName}* · Snack E-Bill`,
+      `Token: *${order.token}*`,
+      `Screen ${order.screenNumber} · Seat ${order.seatNumber} (${order.movieName})`,
+      `Items: ${itemsText}`,
+      `Total Paid: ${formatRupees(order.totalPaise)}`,
+      `Live Token & E-Bill: ${ebillUrl}`,
+    ].join("\n");
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }, [order, ebillUrl]);
   const halfTaxPct =
     Math.round(((order.taxRate ?? 0.05) * 100 / 2) * 10) / 10;
 
@@ -245,6 +267,18 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
             token={order.token}
           />
         )}
+
+        <motion.a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] border border-ok/45 bg-ok/10 px-4 text-sm font-semibold text-ok transition-colors hover:bg-ok/20"
+        >
+          <RiWhatsappLine className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>Save e-bill on WhatsApp</span>
+        </motion.a>
 
         <details className="rounded-[16px] border border-white/[0.07] bg-surface p-3.5 text-xs text-muted">
           <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink">
