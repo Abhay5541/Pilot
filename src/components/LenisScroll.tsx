@@ -13,8 +13,15 @@ export function LenisScroll() {
     }
 
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 1.0,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      prevent: (node) =>
+        Boolean(
+          node.closest(
+            '[role="dialog"], [data-radix-popper-content-wrapper], [data-lenis-prevent]'
+          )
+        ),
     });
 
     let rafId = 0;

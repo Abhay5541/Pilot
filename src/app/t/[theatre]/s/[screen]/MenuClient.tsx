@@ -29,7 +29,6 @@ import {
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { RollingRupees } from "@/components/RollingRupees";
 import { OrderingCountdown } from "@/components/OrderingCountdown";
-import { LenisScroll } from "@/components/LenisScroll";
 
 const ORDERED_CATEGORIES: readonly ("popular" | MenuCategory | "all")[] = [
   "popular",
@@ -297,7 +296,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   if (showDetailsGate) {
     return (
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-hidden bg-[#0c0b08] text-[#f8f8f8]">
-        <LenisScroll />
         {/* Subtle cinema ambient glow + top-right 35mm filmstrip roll */}
         <div
           aria-hidden="true"

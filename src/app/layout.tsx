@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Oswald } from "next/font/google";
 import { CartProvider } from "@/components/CartContext";
+import { LenisScroll } from "@/components/LenisScroll";
 import { Toaster } from "@/components/base/toast/toast";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({
       className={`${oswald.variable} ${inter.variable} dark h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg text-ink font-body">
+        <LenisScroll />
         <CartProvider>{children}</CartProvider>
         <Toaster />
       </body>

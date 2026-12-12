@@ -3,14 +3,12 @@ import { Header, TokenTicket } from "@/components";
 import { TheatreNameText } from "@/components/CartContext";
 import { HowItWorksShowcase } from "@/components/HowItWorksShowcase";
 import { SpotlightShader } from "@/components/SpotlightShader";
-import { LenisScroll } from "@/components/LenisScroll";
 import { THEATRE_CONFIG } from "@/lib/data";
 
 export default function HomePage() {
   return (
     <div className="relative flex min-h-dvh w-full flex-col text-ink">
       <SpotlightShader />
-      <LenisScroll />
 
       <Header brandIcon title={THEATRE_CONFIG.name} />
 
