@@ -159,7 +159,6 @@ export interface MenuItem {
 
 export interface MenuResponse {
   screen: ScreenInfo;
-  availableScreens: number[];
   items: MenuItem[];
   featuredCombo: MenuItem | null;
   topPickIds: string[];

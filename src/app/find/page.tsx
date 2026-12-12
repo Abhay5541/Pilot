@@ -26,11 +26,14 @@ export default function FindOrderPage() {
     }
   }, []);
 
+  const didPrefillPhoneRef = React.useRef(false);
+
   React.useEffect(() => {
-    if (customerDetails.phone && !phone) {
-      setPhone(customerDetails.phone);
+    if (!didPrefillPhoneRef.current && customerDetails.phone) {
+      didPrefillPhoneRef.current = true;
+      setPhone((curr) => curr || customerDetails.phone);
     }
-  }, [customerDetails.phone, phone]);
+  }, [customerDetails.phone]);
 
   const search = React.useCallback(async (query: string) => {
     const digits = query.replace(/\D/g, "");

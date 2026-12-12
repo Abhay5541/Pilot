@@ -10,6 +10,52 @@ import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
 import { TimePicker } from "@/components/TimePicker";
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function parseTodayIstMs(timeStr: string): number | null {
+  const trimmed = timeStr.trim();
+  const istNow = new Date(Date.now() + IST_OFFSET_MS);
+  const y = istNow.getUTCFullYear();
+  const m = istNow.getUTCMonth();
+  const d = istNow.getUTCDate();
+
+  const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
+  if (match12) {
+    let hours = Number.parseInt(match12[1], 10);
+    const mins = Number.parseInt(match12[2], 10);
+    const meridiem = match12[3].toUpperCase();
+    if (hours < 1 || hours > 12 || mins < 0 || mins > 59) return null;
+    if (meridiem === "PM" && hours !== 12) hours += 12;
+    if (meridiem === "AM" && hours === 12) hours = 0;
+    return Date.UTC(y, m, d, hours, mins, 0, 0) - IST_OFFSET_MS;
+  }
+  const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (match24) {
+    const hours = Number.parseInt(match24[1], 10);
+    const mins = Number.parseInt(match24[2], 10);
+    if (hours < 0 || hours > 23 || mins < 0 || mins > 59) return null;
+    return Date.UTC(y, m, d, hours, mins, 0, 0) - IST_OFFSET_MS;
+  }
+  return null;
+}
+
+function getShowStatus(sh: ShowSlot): "live" | "upcoming" | "ended" {
+  const startMs = parseTodayIstMs(sh.startTime);
+  let endMs = parseTodayIstMs(sh.endTime);
+  if (startMs === null || endMs === null) return "upcoming";
+  if (endMs <= startMs) endMs += DAY_MS;
+  const now = Date.now();
+  if (
+    (now >= startMs && now <= endMs) ||
+    (now >= startMs - DAY_MS && now <= endMs - DAY_MS)
+  ) {
+    return "live";
+  }
+  if (now < startMs) return "upcoming";
+  return "ended";
+}
+
 export default function AdminScreensPage() {
   const prefersReducedMotion = useReducedMotion();
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
@@ -499,7 +545,8 @@ export default function AdminScreensPage() {
                   ) : (
                     <div className="space-y-2">
                       {screenShows.map((sh) => {
-                        const isLive = sh.id === screen.activeShowId;
+                        const showStatus = getShowStatus(sh);
+                        const isLive = showStatus === "live";
                         const isEditing = editingShowId === sh.id;
                         return (
                           <div
@@ -592,11 +639,22 @@ export default function AdminScreensPage() {
                                     <span className="font-semibold text-ink">
                                       {sh.movieName}
                                     </span>
-                                    {isLive && (
-                                      <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold">
-                                        Active show
-                                      </span>
-                                    )}
+                                    <span
+                                      className={[
+                                        "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                                        showStatus === "live"
+                                          ? "bg-gold/20 text-gold"
+                                          : showStatus === "upcoming"
+                                            ? "bg-ok/15 text-ok"
+                                            : "bg-surface-elevated text-muted",
+                                      ].join(" ")}
+                                    >
+                                      {showStatus === "live"
+                                        ? "Live now"
+                                        : showStatus === "upcoming"
+                                          ? "Upcoming"
+                                          : "Ended"}
+                                    </span>
                                   </div>
                                   <p className="mt-1 text-[11px] text-muted tabular-nums">
                                     Show {sh.startTime} – {sh.endTime} · Interval{" "}

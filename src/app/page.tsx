@@ -24,9 +24,9 @@ export default function HomePage() {
               MORE MOVIE. LESS WAITING.
             </h2>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
-              Moviegoers scan the QR code in their auditorium, order snacks from
-              their seat, pay via UPI, and collect pre-packed orders when their
-              live token turns ready.
+              Moviegoers scan the QR code in their auditorium, order food,
+              drinks &amp; combos from their seat, pay via UPI, and collect
+              pre-packed orders when their live token turns ready.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -34,7 +34,7 @@ export default function HomePage() {
                 href={`/t/${THEATRE_CONFIG.slug}/s/2`}
                 className="group relative inline-flex min-h-[52px] items-center justify-center overflow-hidden rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_24px_-6px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-[0.98]"
               >
-                <span className="relative z-10">Order snacks ›</span>
+                <span className="relative z-10">Order now ›</span>
               </Link>
               <Link
                 href="/find"

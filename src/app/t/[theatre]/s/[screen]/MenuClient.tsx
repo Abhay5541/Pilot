@@ -2,9 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import * as Select from "@radix-ui/react-select";
 import {
   AnimatePresence,
   motion,
@@ -31,6 +29,7 @@ import {
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { RollingRupees } from "@/components/RollingRupees";
 import { OrderingCountdown } from "@/components/OrderingCountdown";
+import { LenisScroll } from "@/components/LenisScroll";
 
 const ORDERED_CATEGORIES: readonly ("popular" | MenuCategory | "all")[] = [
   "popular",
@@ -95,9 +94,8 @@ function CategoryIcon({ cat }: { cat: "popular" | MenuCategory | "all" }) {
 }
 
 export function MenuClient({ menu }: { menu: MenuResponse }) {
-  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
-  const { screen, availableScreens, items } = menu;
+  const { screen, items } = menu;
   const {
     items: cart,
     customerDetails,
@@ -299,6 +297,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   if (showDetailsGate) {
     return (
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-hidden bg-[#0c0b08] text-[#f8f8f8]">
+        <LenisScroll />
         {/* Subtle cinema ambient glow + top-right 35mm filmstrip roll */}
         <div
           aria-hidden="true"
@@ -325,45 +324,67 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         </svg>
 
         {/* Cinema Header */}
-        <header className="relative z-10 flex items-center gap-3 px-5 pb-2 pt-5">
-          <div className="grid h-[41px] w-[40px] shrink-0 place-items-center rounded-[11px] bg-gradient-to-b from-[#ddff00] to-[#c3fa00] text-[#08080a] shadow-[0_0_14px_0_rgba(188,242,0,0.25)]">
+        <header className="relative z-10 flex items-center justify-between gap-2 px-4 pb-1.5 pt-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-[41px] w-[40px] shrink-0 place-items-center rounded-[11px] bg-gradient-to-b from-[#ddff00] to-[#c3fa00] text-[#08080a] shadow-[0_0_14px_0_rgba(188,242,0,0.25)]">
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z" />
+                <path d="m4 11 1-4 14-3 1 4" />
+                <path d="m10 14 4 2.5-4 2.5v-5Z" fill="currentColor" />
+              </svg>
+            </div>
+            <span aria-hidden="true" className="h-[34px] w-px shrink-0 bg-[#e4e4e4]/30" />
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-[18px] font-bold leading-[21px] tracking-[0.2px] text-[#f8f8f8]">
+                {screen.theatreName}
+              </h1>
+              <p className="truncate text-[12px] leading-[15px] text-[#a1a1aa]">
+                Express interval ordering
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/find"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#d7ff00]/35 bg-[#d7ff00]/10 px-3 text-[11px] font-semibold text-[#d7ff00] transition-transform hover:bg-[#d7ff00]/20 active:scale-[0.96]"
+          >
             <svg
-              width="21"
-              height="21"
+              width="13"
+              height="13"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeWidth="2.2"
               aria-hidden="true"
             >
-              <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z" />
-              <path d="m4 11 1-4 14-3 1 4" />
-              <path d="m10 14 4 2.5-4 2.5v-5Z" fill="currentColor" />
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M12 7v5l3 2" strokeLinecap="round" />
             </svg>
-          </div>
-          <span aria-hidden="true" className="h-[34px] w-px bg-[#e4e4e4]/30" />
-          <div className="min-w-0">
-            <h1 className="font-display text-[18px] font-bold leading-[21px] tracking-[0.2px] text-[#f8f8f8]">
-              {screen.theatreName}
-            </h1>
-            <p className="text-[12.5px] leading-[15px] text-[#a1a1aa]">
-              Express interval ordering
-            </p>
-          </div>
+            <span>Track order</span>
+          </Link>
         </header>
 
-        <main className="relative z-10 flex-1 px-3.5 pb-8 pt-3">
+        <main className="relative z-10 flex-1 px-3.5 pb-5 pt-2">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", bounce: 0, duration: 0.32 }}
-            className="space-y-4"
+            className="space-y-3"
           >
             {/* Now Showing Ticket Card (gradient specular rim border) */}
             <div className="rounded-[21px] bg-gradient-to-br from-[#fff3b0]/75 via-[#d7ff00]/35 to-white/10 p-[1px] shadow-[0_0_28px_-6px_rgba(215,255,0,0.25),0_14px_34px_-14px_rgba(0,0,0,0.85)]">
-              <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#191915] via-[#121210] to-[#0f0f0d] px-4 py-4">
+              <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#191915] via-[#121210] to-[#0f0f0d] px-4 py-3">
               {/* Popcorn bucket, clapperboard & filmstrip artwork */}
               <img
                 src="/images/checkin-popcorn.webp"
@@ -398,32 +419,15 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                 />
               </div>
 
-              <h2 className="relative z-10 mt-3 font-display text-[28px] font-bold leading-[1.15] tracking-[0.13px] text-[#f8f8f8]">
+              <h2 className="relative z-10 mt-2 font-display text-[26px] font-bold leading-[1.12] tracking-[0.13px] text-[#f8f8f8]">
                 {screen.movieName}
               </h2>
 
-              <div className="relative z-10 my-3.5 h-px w-full bg-gradient-to-r from-[#aeaaa4]/45 via-[#aeaaa4]/40 to-transparent" />
+              <div className="relative z-10 my-2.5 h-px w-full bg-gradient-to-r from-[#aeaaa4]/45 via-[#aeaaa4]/40 to-transparent" />
 
               <div className="relative z-10 flex flex-nowrap items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2 text-[10.5px] whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1 text-[#f8f8f8]">
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className="shrink-0 text-[#a1a1aa]"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="4" width="18" height="17" rx="2" />
-                      <path d="M16 2v4M8 2v4M3 10h18" />
-                    </svg>
-                    <span>Show at {screen.showTime}</span>
-                  </span>
-                  <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-[#5e5b58]" />
-                  <span className="inline-flex items-center gap-1 font-bold text-[#d7ff00]">
+                <div className="flex min-w-0 items-center gap-2 text-[11px] whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#d7ff00]">
                     <svg
                       width="12"
                       height="12"
@@ -440,84 +444,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <span>Screen {screen.screenNumber}</span>
                   </span>
                 </div>
-
-                <Select.Root
-                  value={String(screen.screenNumber)}
-                  onValueChange={(val) => {
-                    const num = Number.parseInt(val, 10);
-                    if (num !== screen.screenNumber) {
-                      router.push(`/t/${screen.theatreSlug}/s/${num}`);
-                    }
-                  }}
-                >
-                  <Select.Trigger
-                    id="screen-select"
-                    aria-label="Switch screen"
-                    className="inline-flex h-[29px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#777268] bg-[#0c0a07]/90 px-2.5 text-[10px] font-medium text-[#f8f8f8] outline-none transition-colors hover:border-[#d7ff00] focus:border-[#d7ff00] cursor-pointer"
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className="text-[#a1a1aa]"
-                      aria-hidden="true"
-                    >
-                      <path d="m17 2 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M3 11v-1a4 4 0 0 1 4-4h14" strokeLinecap="round" />
-                      <path d="m7 22-4-4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M21 13v1a4 4 0 0 1-4 4H3" strokeLinecap="round" />
-                    </svg>
-                    <span>
-                      Switch: <Select.Value />
-                    </span>
-                    <Select.Icon className="text-[#a1a1aa]">
-                      <svg
-                        width="10"
-                        height="10"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="m6 9 6 6 6-6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </Select.Icon>
-                  </Select.Trigger>
-
-                  <Select.Portal>
-                    <Select.Content position="popper" sideOffset={6} align="end" asChild>
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        transition={{ duration: 0.18, ease: "easeOut" }}
-                        className="glass-chrome z-50 min-w-[148px] overflow-hidden rounded-[14px] border border-line p-1.5 shadow-2xl"
-                      >
-                        <Select.Viewport className="space-y-1">
-                          {availableScreens.map((num) => (
-                            <Select.Item
-                              key={num}
-                              value={String(num)}
-                              className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-[10px] px-3 text-xs font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
-                            >
-                              <Select.ItemText>Screen {num}</Select.ItemText>
-                              <Select.ItemIndicator className="text-gold">
-                                ✓
-                              </Select.ItemIndicator>
-                            </Select.Item>
-                          ))}
-                        </Select.Viewport>
-                      </motion.div>
-                    </Select.Content>
-                  </Select.Portal>
-                </Select.Root>
               </div>
             </div>
             </div>
@@ -593,7 +519,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       </h3>
                     </div>
                   <p className="mt-1.5 text-[12.5px] leading-[17px] text-[#eeeeef]/90">
-                    Enter your seat &amp; details to receive your free pickup token.
+                    Enter your seat &amp; details to get your interval pickup token.
                   </p>
                 </div>
 
@@ -606,7 +532,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   </div>
                 )}
 
-                <div className="space-y-3.5">
+                <div className="space-y-2.5">
                   <div>
                     <label
                       htmlFor="cust-seat"
@@ -750,38 +676,18 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     type="submit"
                     className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[19px] bg-gradient-to-b from-[#ddff00] via-[#bdeb00] to-[#d3ff00] text-[16px] font-bold text-[#101100] shadow-[0_0_10px_1px_rgba(207,255,0,0.55),inset_0_1.5px_5px_0_rgba(231,255,69,0.48)] transition-transform active:scale-[0.98]"
                   >
-                    <span>Browse Snack Menu</span>
+                    <span>View Menu</span>
                     <span aria-hidden="true">→</span>
                   </button>
-
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span aria-hidden="true" className="h-px flex-1 bg-[#81817d]/60" />
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] text-[#d4d4d8]">
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#d7ff00"
-                        strokeWidth="2.1"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        <path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      <span>No app download · Pay via UPI, Cards or Netbanking</span>
-                    </span>
-                    <span aria-hidden="true" className="h-px flex-1 bg-[#81817d]/60" />
-                  </div>
                 </div>
                 </div>
               </form>
             </div>
 
-            <div className="pt-0.5 text-center">
+            <div className="pt-0.5">
               <Link
                 href="/find"
-                className="inline-flex min-h-[36px] items-center justify-center gap-2 text-[12px] font-medium text-[#f8f8f8] underline underline-offset-4 hover:text-[#d7ff00]"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[16px] border border-white/15 bg-white/[0.04] px-4 text-[12.5px] font-semibold text-[#f8f8f8] transition-all hover:border-[#d7ff00]/45 hover:text-[#d7ff00] active:scale-[0.98]"
               >
                 <svg
                   width="14"
@@ -796,7 +702,8 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   <path d="M3 3v5h5" />
                   <path d="M12 7v5l3 2" strokeLinecap="round" />
                 </svg>
-                <span>Already ordered? Track your pickup token</span>
+                <span>Already ordered? Track pickup token</span>
+                <span aria-hidden="true">›</span>
               </Link>
             </div>
           </motion.div>
@@ -892,7 +799,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             fallbackMinutes={
               screen.orderingClosesInMinutes ?? screen.intervalInMinutes
             }
-            screenLabel={`Screen ${screen.screenNumber} · ${screen.movieName} (${screen.showTime})`}
+            screenLabel={`Screen ${screen.screenNumber} · ${screen.movieName}`}
           />
         </div>
 

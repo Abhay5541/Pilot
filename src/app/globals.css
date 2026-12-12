@@ -21,6 +21,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Hide visual scrollbars across all pages while preserving touch/wheel scrolling */
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+}
+
 .food-stage {
   background: radial-gradient(
     circle at 50% 45%,

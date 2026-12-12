@@ -262,7 +262,7 @@ function resolveScreenState(
     theatreSlug: cfg.slug,
     theatreName: cfg.name,
     screenNumber: raw.screenNumber,
-    movieName: activeShow?.movieName ?? "Now Showing",
+    movieName: activeShow?.movieName ?? "No show scheduled",
     showTime: activeShow?.startTime ?? "7:30 PM",
     intervalTime: activeShow?.intervalStartTime ?? "8:30 PM",
     activeShowId: activeShow?.id,
@@ -446,10 +446,10 @@ export async function getMenu(
   await expireStalePendingOrders(db);
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [cfg, screenRows, showRows, itemRows, topSoldRows] = await Promise.all([
+  const [cfg, [screenRow], showRows, itemRows, topSoldRows] = await Promise.all([
     loadSettingsRow(db),
-    db.select().from(screens).orderBy(asc(screens.screenNumber)),
-    db.select().from(shows),
+    db.select().from(screens).where(eq(screens.screenNumber, screenNumber)),
+    db.select().from(shows).where(eq(shows.screenNumber, screenNumber)),
     db.select().from(menuItems).orderBy(asc(menuItems.name)),
     db
       .select({
@@ -482,11 +482,9 @@ export async function getMenu(
     };
   }
 
-  const allShows = showRows.map(toShowSlot);
-  const resolvedScreens = screenRows.map((s) =>
-    resolveScreenState(s, allShows, cfg)
-  );
-  const screen = resolvedScreens.find((s) => s.screenNumber === screenNumber);
+  const screen = screenRow
+    ? resolveScreenState(screenRow, showRows.map(toShowSlot), cfg)
+    : undefined;
 
   if (!screen) {
     return {
@@ -522,9 +520,6 @@ export async function getMenu(
     ok: true,
     data: {
       screen,
-      availableScreens: resolvedScreens
-        .filter((s) => s.orderingOpen)
-        .map((s) => s.screenNumber),
       items,
       featuredCombo,
       topPickIds,

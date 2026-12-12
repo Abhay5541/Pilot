@@ -138,16 +138,14 @@ export function OrderingCountdown({
                 {screenLabel}
               </p>
             )}
-            <p className="truncate text-xs font-semibold">
+            <p className="text-xs font-semibold leading-snug">
               {secondsLeft === 0
-                ? "Ordering closing now"
-                : urgency === "urgent"
-                  ? `Hurry · ordering closes at ${closesAtLabel ?? "interval"}`
-                  : urgency === "warning"
-                    ? `Closing soon · until ${closesAtLabel ?? "interval"}`
-                    : closesAtLabel
-                      ? `Ordering open until ${closesAtLabel}`
-                      : "Ordering open"}
+                ? "Closing now"
+                : closesAtLabel
+                  ? urgency === "urgent"
+                    ? `Hurry · closes ${closesAtLabel}`
+                    : `Closes at ${closesAtLabel}`
+                  : "Ordering open"}
             </p>
           </div>
         </div>
