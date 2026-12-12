@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   // Generous limit to accommodate many moviegoers sharing cinema Wi-Fi NAT.
-  const rl = checkRateLimit(`orders-create:${ip}`, 150, 5 * 60 * 1000);
+  const rl = checkRateLimit(`orders-create:${ip}`, 400, 5 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       {
@@ -38,16 +38,28 @@ export async function POST(request: Request) {
         error: "PAYMENT_FAILED",
         message: `Too many checkout attempts. Please retry in ${rl.retryAfterSec}s.`,
       },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+  let body: Parameters<typeof createOrder>[0];
+  try {
+    body = (await request.json()) as Parameters<typeof createOrder>[0];
+  } catch {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "PAYMENT_FAILED",
+        message: "Invalid checkout payload.",
+      },
+      { status: 400 }
     );
   }
   try {
-    const body = await request.json();
     const result = await createOrder(body);
 
     if (!result.ok) {
       const status =
-        result.error === "SOLD_OUT"
+        result.error === "SOLD_OUT" || result.error === "PAYMENT_PENDING"
           ? 409
           : result.error === "ORDERING_CLOSED"
           ? 403
@@ -58,14 +70,15 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(result, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error("[api/orders] Unexpected checkout error:", err);
     return NextResponse.json(
       {
         ok: false,
         error: "PAYMENT_FAILED",
-        message: "Could not process checkout request.",
+        message: "Temporary server issue during checkout. Please retry.",
       },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

@@ -20,7 +20,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
   const [retrying, setRetrying] = React.useState(false);
   const [ebillUrl, setEbillUrl] = React.useState(`/order/${initialOrder.id}`);
   const supportPhone = useSupportPhone();
-  const { clearCart } = useCart();
+  const { clearCart, hydrated } = useCart();
 
   React.useEffect(() => {
     setEbillUrl(window.location.href);
@@ -28,6 +28,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
 
   React.useEffect(() => {
     if (
+      !hydrated ||
       order.status === "pending_payment" ||
       order.status === "cancelled" ||
       order.status === "refunded"
@@ -46,7 +47,7 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
     } catch {
       // Ignore storage errors
     }
-  }, [order.id, order.status, clearCart]);
+  }, [hydrated, order.id, order.status, clearCart]);
 
   const whatsappHref = React.useMemo(() => {
     const itemsText = order.items

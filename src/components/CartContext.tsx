@@ -23,6 +23,7 @@ interface CartState {
 interface CartContextValue {
   items: Record<string, number>;
   comboNotes: Record<string, string>;
+  hydrated: boolean;
   idempotencyKey: string;
   customerDetails: CustomerDetails;
   totalCount: number;
@@ -251,6 +252,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       comboNotes: { ...(prev.comboNotes ?? {}), [itemId]: note },
+      idempotencyKey: makeIdempotencyKey(),
     }));
   }, []);
 
@@ -273,6 +275,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     () => ({
       items: state.items,
       comboNotes: state.comboNotes ?? {},
+      hydrated,
       idempotencyKey: state.idempotencyKey,
       customerDetails: state.customerDetails,
       totalCount,
@@ -289,6 +292,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       state,
+      hydrated,
       totalCount,
       theatreName,
       supportPhone,

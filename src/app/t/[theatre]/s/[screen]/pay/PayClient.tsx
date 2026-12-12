@@ -104,13 +104,26 @@ export function PayClient({ order }: { order: Order }) {
     }
   }, [unlockAudio]);
 
+  const totalHoldSeconds = React.useMemo(() => {
+    const createdMs = Date.parse(order.createdAt);
+    const expiresMs = order.expiresAt ? Date.parse(order.expiresAt) : NaN;
+    if (Number.isFinite(createdMs) && Number.isFinite(expiresMs) && expiresMs > createdMs) {
+      return Math.max(60, Math.round((expiresMs - createdMs) / 1000));
+    }
+    return 300;
+  }, [order.createdAt, order.expiresAt]);
+
   React.useEffect(() => {
     const calcRemaining = () => {
+      const expiresMs = order.expiresAt ? Date.parse(order.expiresAt) : NaN;
+      if (Number.isFinite(expiresMs)) {
+        return Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
+      }
       const createdMs = Date.parse(order.createdAt);
-      if (!Number.isFinite(createdMs)) return 300;
+      if (!Number.isFinite(createdMs)) return totalHoldSeconds;
       return Math.max(
         0,
-        Math.floor((createdMs + 5 * 60_000 - Date.now()) / 1000)
+        Math.floor((createdMs + totalHoldSeconds * 1000 - Date.now()) / 1000)
       );
     };
     setPaying(false);
@@ -129,11 +142,11 @@ export function PayClient({ order }: { order: Order }) {
       clearInterval(timer);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [pathname, order.id, order.createdAt]);
+  }, [pathname, order.id, order.createdAt, order.expiresAt, totalHoldSeconds]);
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
-  const progress = secondsLeft / 300;
+  const progress = totalHoldSeconds > 0 ? secondsLeft / totalHoldSeconds : 0;
 
   const handlePay = async () => {
     if (paying) return;

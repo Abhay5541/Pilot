@@ -14,24 +14,37 @@ export default function AdminSettingsPage() {
   const [cutoffMin, setCutoffMin] = React.useState("15");
   const [lowStockThreshold, setLowStockThreshold] = React.useState("5");
   const [saving, setSaving] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [saved, setSaved] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    void (async () => {
+  const loadSettings = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
       const res = await fetch("/api/settings", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as { settings: TheatreSettings };
-        setSettings(data.settings);
-        setTaxPct(String(Math.round(data.settings.taxRate * 100)));
-        setPlatformFeeRupees(
-          String(Math.round((data.settings.platformFeePaise ?? 500) / 100))
-        );
-        setCutoffMin(String(data.settings.cutoffBeforeIntervalMinutes));
-        setLowStockThreshold(String(data.settings.lowStockThreshold ?? 5));
+      if (!res.ok) {
+        setError("Could not load settings. Please retry.");
+        return;
       }
-    })();
+      const data = (await res.json()) as { settings: TheatreSettings };
+      setSettings(data.settings);
+      setTaxPct(String(Math.round(data.settings.taxRate * 100)));
+      setPlatformFeeRupees(
+        String(Math.round((data.settings.platformFeePaise ?? 500) / 100))
+      );
+      setCutoffMin(String(data.settings.cutoffBeforeIntervalMinutes));
+      setLowStockThreshold(String(data.settings.lowStockThreshold ?? 5));
+    } catch {
+      setError("Network error while loading settings. Please retry.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,7 +131,7 @@ export default function AdminSettingsPage() {
           </div>
         )}
 
-        {!settings ? (
+        {!settings && loading ? (
           <div role="status" aria-busy="true" aria-label="Loading settings" className="grid gap-6 lg:grid-cols-2">
             {[1, 2, 3, 4].map((n) => (
               <div
@@ -133,6 +146,17 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
             ))}
+          </div>
+        ) : !settings ? (
+          <div className="flex flex-col items-start gap-3 rounded-2xl border border-white/[0.07] bg-surface p-5 text-sm text-muted">
+            <p>Unable to load theatre settings right now.</p>
+            <button
+              type="button"
+              onClick={() => void loadSettings()}
+              className="min-h-[44px] rounded-full bg-gold px-5 py-2 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">

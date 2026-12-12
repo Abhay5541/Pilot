@@ -195,6 +195,7 @@ export interface Order {
   upiRef?: string;
   createdAt: string;
   updatedAt: string;
+  expiresAt?: string;
   collectedAt?: string;
   refundRequested?: boolean;
   refundRequestedAt?: string;
@@ -210,14 +211,14 @@ export const CreateOrderItemSchema = z.object({
 export const CreateOrderSchema = z.object({
   theatreSlug: z.string().min(1),
   screenNumber: z.number().int().min(1),
-  customerName: z.string().trim().min(2, "Enter your name"),
-  seatNumber: z.string().trim().min(1, "Enter your seat number"),
+  customerName: z.string().trim().min(2, "Enter your name").max(100, "Name is too long"),
+  seatNumber: z.string().trim().min(1, "Enter your seat number").max(20, "Seat number is too long"),
   phone: z
     .string()
     .trim()
     .regex(/^[+]?[0-9\s-]{10,15}$/, "Enter a valid 10-digit mobile number"),
   pickupTiming: z.enum(PICKUP_TIMINGS),
-  items: z.array(CreateOrderItemSchema).min(1, "Cart cannot be empty"),
+  items: z.array(CreateOrderItemSchema).min(1, "Cart cannot be empty").max(50, "Too many items in cart"),
   idempotencyKey: z.string().min(8),
 });
 

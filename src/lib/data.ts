@@ -63,8 +63,11 @@ class SoldOutRollbackError extends Error {
 }
 
 class DomainRejectionError extends Error {
-  code: "INVALID_QR" | "ORDERING_CLOSED";
-  constructor(code: "INVALID_QR" | "ORDERING_CLOSED", message: string) {
+  code: "INVALID_QR" | "ORDERING_CLOSED" | "PAYMENT_PENDING";
+  constructor(
+    code: "INVALID_QR" | "ORDERING_CLOSED" | "PAYMENT_PENDING",
+    message: string
+  ) {
     super(message);
     this.code = code;
   }
@@ -271,10 +274,18 @@ function resolveScreenState(
     orderingOpen: raw.orderingOpen,
   };
 
-  if (cfg.pauseAllOrdering || !raw.autoSchedule || activeShow?.paused) {
+  if (cfg.pauseAllOrdering || activeShow?.paused) {
     return {
       ...resolved,
       orderingOpen: false,
+      intervalInMinutes: 0,
+    };
+  }
+
+  if (!raw.autoSchedule) {
+    return {
+      ...resolved,
+      orderingOpen: raw.orderingOpen,
       intervalInMinutes: 0,
     };
   }
@@ -379,6 +390,7 @@ async function hydrateOrders(
     refundRequested: o.refundRequested,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
+    expiresAt: o.expiresAt?.toISOString(),
   }));
 }
 
@@ -560,12 +572,22 @@ export async function createOrder(
         .from(orders)
         .where(eq(orders.idempotencyKey, input.idempotencyKey));
       if (existingRow) {
-        const hydrated = await hydrateOrders(
-          tx as unknown as DbExecutor,
-          [existingRow],
-          cfg
-        );
-        return hydrated[0];
+        if (existingRow.status === "cancelled") {
+          // Release the idempotency key on dead/cancelled orders so a cart retry creates a fresh order.
+          await tx
+            .update(orders)
+            .set({
+              idempotencyKey: `${existingRow.idempotencyKey}#cancelled#${existingRow.id}`,
+            })
+            .where(eq(orders.id, existingRow.id));
+        } else {
+          const hydrated = await hydrateOrders(
+            tx as unknown as DbExecutor,
+            [existingRow],
+            cfg
+          );
+          return hydrated[0];
+        }
       }
 
       const [screenRow] = await tx
@@ -592,6 +614,22 @@ export async function createOrder(
         throw new DomainRejectionError(
           "ORDERING_CLOSED",
           "Ordering has closed for this show."
+        );
+      }
+
+      const [{ activePendingCount }] = await tx
+        .select({ activePendingCount: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.phone, input.phone),
+            eq(orders.status, "pending_payment")
+          )
+        );
+      if (activePendingCount >= 4) {
+        throw new DomainRejectionError(
+          "PAYMENT_PENDING",
+          "You already have unpaid orders awaiting payment. Complete or wait for them to expire before placing another."
         );
       }
 
@@ -649,9 +687,29 @@ export async function createOrder(
       const platformFeePaise = cfg.platformFeePaise ?? 0;
       const totalPaise = subtotalPaise + taxPaise + platformFeePaise;
 
+      const activeShowRow = resolvedScreen.activeShowId
+        ? showRows.find((s) => s.id === resolvedScreen.activeShowId)
+        : undefined;
+      const activeSpan = activeShowRow
+        ? normalizeShowSpan(
+            activeShowRow.startTime,
+            activeShowRow.intervalStartTime,
+            activeShowRow.intervalEndTime,
+            activeShowRow.endTime
+          )
+        : null;
+      const nowMs = now.getTime();
+      const isYesterdaySpan =
+        activeSpan !== null &&
+        !(nowMs >= activeSpan.startMs && nowMs <= activeSpan.endMs) &&
+        nowMs >= activeSpan.startMs - DAY_MS &&
+        nowMs <= activeSpan.endMs - DAY_MS;
+      const tokenAnchorDate = isYesterdaySpan
+        ? new Date(nowMs - DAY_MS)
+        : now;
       const todayYmd = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
-      }).format(now);
+      }).format(tokenAnchorDate);
       const tokenScope = `${todayYmd}#${resolvedScreen.activeShowId ?? resolvedScreen.screenNumber}`;
       const rawPrefix =
         cfg.screenTokenPrefixes?.[resolvedScreen.screenNumber] ??
@@ -709,8 +767,22 @@ export async function createOrder(
           break;
         } catch (err: unknown) {
           const pgErr = err as { code?: string };
-          if (pgErr?.code === "23505" && attempt < 5) {
-            continue;
+          if (pgErr?.code === "23505") {
+            const [dupRow] = await tx
+              .select()
+              .from(orders)
+              .where(eq(orders.idempotencyKey, input.idempotencyKey));
+            if (dupRow) {
+              const hydrated = await hydrateOrders(
+                tx as unknown as DbExecutor,
+                [dupRow],
+                cfg
+              );
+              return hydrated[0];
+            }
+            if (attempt < 5) {
+              continue;
+            }
           }
           throw err;
         }
@@ -798,13 +870,13 @@ export async function listOrders(status?: OrderStatus): Promise<Order[]> {
           .from(orders)
           .where(and(eq(orders.status, status), gte(orders.createdAt, thirtyDaysAgo)))
           .orderBy(desc(orders.createdAt))
-          .limit(1000)
+          .limit(5000)
       : db
           .select()
           .from(orders)
           .where(gte(orders.createdAt, thirtyDaysAgo))
           .orderBy(desc(orders.createdAt))
-          .limit(1000),
+          .limit(5000),
   ]);
   return hydrateOrders(db, rows, cfg);
 }
@@ -877,7 +949,8 @@ export async function updateOrderStatus(
     const [existing] = await tx
       .select()
       .from(orders)
-      .where(eq(orders.id, orderId));
+      .where(eq(orders.id, orderId))
+      .for("update");
     if (!existing) return null;
 
     const currentStatus = existing.status as OrderStatus;
@@ -1731,7 +1804,8 @@ export async function confirmRazorpayPayment(
     const [existing] = await tx
       .select()
       .from(orders)
-      .where(eq(orders.id, orderId));
+      .where(eq(orders.id, orderId))
+      .for("update");
     if (!existing) return null;
 
     if (existing.status === "cancelled") {

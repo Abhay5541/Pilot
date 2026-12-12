@@ -27,6 +27,10 @@ function PaymentPendingContent() {
         cache: "no-store",
         signal: controller.signal,
       });
+      if (res.status === 404) {
+        router.replace("/find");
+        return;
+      }
       if (res.ok) {
         const data = (await res.json()) as { order?: Order };
         if (data.order) {
@@ -39,12 +43,12 @@ function PaymentPendingContent() {
             data.order.status === "ready" ||
             data.order.status === "collected"
           ) {
-            router.push(`/order/${encodeURIComponent(orderId)}`);
+            router.replace(`/order/${encodeURIComponent(orderId)}`);
           } else if (
             data.order.status === "cancelled" ||
             data.order.status === "refunded"
           ) {
-            router.push(`/order/${encodeURIComponent(orderId)}/failed`);
+            router.replace(`/order/${encodeURIComponent(orderId)}/failed`);
           }
         }
       }
@@ -66,7 +70,11 @@ function PaymentPendingContent() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-bg text-ink">
-      <Header brandIcon title={THEATRE_CONFIG.name} subtitle="Payment check" />
+      <Header
+        brandIcon
+        title={order?.theatreName ?? THEATRE_CONFIG.name}
+        subtitle="Payment check"
+      />
 
       <main className="flex flex-1 flex-col justify-center px-5 py-6">
         <Card className="p-6 text-center">

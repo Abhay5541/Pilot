@@ -21,6 +21,10 @@ async function FailedLoader({
     redirect("/find");
   }
 
+  if (order.status !== "pending_payment" && order.status !== "cancelled") {
+    redirect(`/order/${order.id}`);
+  }
+
   const payHref = `/t/${order.theatreSlug}/s/${order.screenNumber}/pay?orderId=${encodeURIComponent(order.id)}`;
   const cartHref = `/t/${order.theatreSlug}/s/${order.screenNumber}/cart`;
 
@@ -53,18 +57,29 @@ async function FailedLoader({
           </div>
 
           <div className="mt-6 space-y-3">
-            <Link
-              href={payHref}
-              className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
-            >
-              Retry UPI payment · {formatRupees(order.totalPaise)}
-            </Link>
-            <Link
-              href={cartHref}
-              className="inline-flex min-h-[44px] items-center justify-center px-4 text-sm font-semibold text-muted underline underline-offset-4 transition-colors hover:text-ink"
-            >
-              Edit cart
-            </Link>
+            {order.status === "pending_payment" ? (
+              <>
+                <Link
+                  href={payHref}
+                  className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
+                >
+                  Retry UPI payment · {formatRupees(order.totalPaise)}
+                </Link>
+                <Link
+                  href={cartHref}
+                  className="inline-flex min-h-[44px] items-center justify-center px-4 text-sm font-semibold text-muted underline underline-offset-4 transition-colors hover:text-ink"
+                >
+                  Edit cart
+                </Link>
+              </>
+            ) : (
+              <Link
+                href={cartHref}
+                className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
+              >
+                Back to cart
+              </Link>
+            )}
           </div>
         </Card>
       </main>

@@ -1545,7 +1545,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                             <div className="pt-1">
                               <Button
                                 fullWidth
+                                disabled={(cart[selectedItem.id] ?? 0) >= 20}
                                 onClick={() => {
+                                  if ((cart[selectedItem.id] ?? 0) >= 20) return;
                                   setComboNote(
                                     selectedItem.id,
                                     `${comboPopcorn} Large + ${comboDrink}`
@@ -1554,8 +1556,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                                   setSelectedItem(null);
                                 }}
                               >
-                                Add {comboPopcorn} + {comboDrink} ·{" "}
-                                {formatRupees(selectedItem.pricePaise)}
+                                {(cart[selectedItem.id] ?? 0) >= 20
+                                  ? "Max 20 per item"
+                                  : `Add ${comboPopcorn} + ${comboDrink} · ${formatRupees(selectedItem.pricePaise)}`}
                               </Button>
                             </div>
                           </div>

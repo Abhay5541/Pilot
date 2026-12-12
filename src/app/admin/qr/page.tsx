@@ -90,9 +90,9 @@ export default function AdminQrPage() {
 
   return (
     <AdminShell active="qr">
-      <h1 className="font-display text-3xl font-bold">QR codes</h1>
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-surface p-5">
+      <h1 className="font-display text-3xl font-bold print:hidden">QR codes</h1>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2 print:mt-0 print:block">
+        <section className="rounded-xl border border-line bg-surface p-5 print:hidden">
           <div>
             <label
               htmlFor="qr-screen-select"
@@ -167,7 +167,7 @@ export default function AdminQrPage() {
           </p>
         </section>
 
-        <section className="flex flex-col items-center rounded-2xl border border-line bg-surface p-6 text-center text-ink">
+        <section className="flex flex-col items-center rounded-2xl border border-line bg-surface p-6 text-center text-ink print:border-0 print:bg-ink print:text-bg">
           <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
             {theatreName} · Screen {screenNumber}
           </span>
@@ -182,7 +182,7 @@ export default function AdminQrPage() {
           <p className="mt-3 text-sm font-medium text-muted">
             Collect at the QR pickup counter
           </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
             <button
               type="button"
               onClick={downloadSvg}
