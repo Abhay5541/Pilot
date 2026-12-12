@@ -5,6 +5,7 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
 
 export default function AdminUncollectedPage() {
@@ -69,7 +70,23 @@ export default function AdminUncollectedPage() {
         </div>
 
         {loading ? (
-          <div className="h-28 animate-pulse rounded-xl bg-surface" />
+          <div role="status" aria-busy="true" aria-label="Loading refund requests" className="space-y-3">
+            {Array.from({ length: 2 }).map((_, idx) => (
+              <div
+                key={`refund-skel-${idx}`}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-surface p-4"
+              >
+                <div className="flex flex-1 items-center gap-4">
+                  <Skeleton shape="rect" className="h-14 w-20 shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton shape="text" className="h-4 w-48" />
+                    <Skeleton shape="text" className="h-3 w-36" />
+                  </div>
+                </div>
+                <Skeleton shape="rect" className="h-11 w-28 rounded-xl" />
+              </div>
+            ))}
+          </div>
         ) : orders.length === 0 ? (
           <p className="rounded-xl border border-line bg-surface p-6 text-center text-sm text-muted">
             No refund requests from kitchen right now.

@@ -12,6 +12,9 @@ import type { ScreenInfo } from "@/lib/types";
 
 export default function AdminQrPage() {
   const theatreName = useTheatreName();
+  const [theatreSlug, setTheatreSlug] = React.useState<string>(
+    THEATRE_CONFIG.slug
+  );
   const [screens, setScreens] = React.useState<number[]>([1, 2, 3]);
   const [screenNumber, setScreenNumber] = React.useState("2");
   const [headline, setHeadline] = React.useState(
@@ -26,16 +29,25 @@ export default function AdminQrPage() {
       setOrigin(window.location.origin);
     }
     void (async () => {
-      const res = await fetch("/api/screens", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as { screens: ScreenInfo[] };
+      const [screensRes, settingsRes] = await Promise.all([
+        fetch("/api/screens", { cache: "no-store" }),
+        fetch("/api/settings", { cache: "no-store" }),
+      ]);
+      if (screensRes.ok) {
+        const data = (await screensRes.json()) as { screens: ScreenInfo[] };
         const nums = (data.screens ?? []).map((s) => s.screenNumber);
         if (nums.length > 0) setScreens(nums);
+      }
+      if (settingsRes.ok) {
+        const sData = (await settingsRes.json()) as {
+          settings?: { slug?: string };
+        };
+        if (sData.settings?.slug) setTheatreSlug(sData.settings.slug);
       }
     })();
   }, []);
 
-  const targetPath = `/t/${THEATRE_CONFIG.slug}/s/${screenNumber}`;
+  const targetPath = `/t/${theatreSlug}/s/${screenNumber}`;
   const fullUrl = `${origin}${targetPath}`;
 
   React.useEffect(() => {

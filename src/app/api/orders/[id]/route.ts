@@ -65,6 +65,22 @@ export async function PATCH(
     const auth = await requireRole(request, requiredRoles);
     if ("error" in auth) return auth.error;
 
+    if (parsed.data.refundRequested === true && parsed.data.status !== "refunded") {
+      const meta = await getOrderPaymentMeta(id);
+      if (!meta) {
+        return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      }
+      if (
+        meta.status === "pending_payment" ||
+        (meta.status === "cancelled" && !meta.razorpayPaymentId)
+      ) {
+        return NextResponse.json(
+          { error: "Cannot request refund on an unpaid order." },
+          { status: 409 }
+        );
+      }
+    }
+
     if (parsed.data.status === "refunded") {
       const meta = await getOrderPaymentMeta(id);
       if (!meta) {

@@ -11,6 +11,7 @@ import {
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
 import { FoodArt } from "@/components/FoodArt";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
   popcorn: "Popcorn",
@@ -24,6 +25,7 @@ export default function StaffInventoryPage() {
   const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = React.useState<MenuItem[]>([]);
   const [lowStockThreshold, setLowStockThreshold] = React.useState(5);
+  const [loading, setLoading] = React.useState(true);
   const [restockIds, setRestockIds] = React.useState<string[]>([]);
   const [pinnedItemId, setPinnedItemId] = React.useState<string | null>(null);
   const settleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,28 +39,32 @@ export default function StaffInventoryPage() {
 
   const load = React.useCallback(async () => {
     if (pinnedRef.current) return;
-    const [res, settingsRes] = await Promise.all([
-      fetch("/api/menu/stock", { cache: "no-store" }),
-      fetch("/api/settings", { cache: "no-store" }),
-    ]);
-    if (res.status === 401) {
-      router.replace("/staff/login");
-      return;
-    }
-    if (settingsRes.ok) {
-      const sData = (await settingsRes.json()) as {
-        settings?: { lowStockThreshold?: number };
-      };
-      if (typeof sData.settings?.lowStockThreshold === "number") {
-        setLowStockThreshold(sData.settings.lowStockThreshold);
+    try {
+      const [res, settingsRes] = await Promise.all([
+        fetch("/api/menu/stock", { cache: "no-store" }),
+        fetch("/api/settings", { cache: "no-store" }),
+      ]);
+      if (res.status === 401) {
+        router.replace("/staff/login");
+        return;
       }
-    }
-    if (res.ok && !pinnedRef.current) {
-      const data = (await res.json()) as { items: MenuItem[] };
-      const sorted = [...(data.items ?? [])].sort(
-        (a, b) => a.stockQty - b.stockQty
-      );
-      setItems(sorted);
+      if (settingsRes.ok) {
+        const sData = (await settingsRes.json()) as {
+          settings?: { lowStockThreshold?: number };
+        };
+        if (typeof sData.settings?.lowStockThreshold === "number") {
+          setLowStockThreshold(sData.settings.lowStockThreshold);
+        }
+      }
+      if (res.ok && !pinnedRef.current) {
+        const data = (await res.json()) as { items: MenuItem[] };
+        const sorted = [...(data.items ?? [])].sort(
+          (a, b) => a.stockQty - b.stockQty
+        );
+        setItems(sorted);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -342,31 +348,62 @@ export default function StaffInventoryPage() {
           </section>
         )}
 
-        {(activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
-          (cat) => {
-            const groupItems = items.filter(
-              (item) =>
-                item.category === cat &&
-                (activeCategory !== "all" || !restockSet.has(item.id))
-            );
-            if (groupItems.length === 0) return null;
-            return (
-              <section key={cat} className="space-y-3 pt-1">
-                <div className="flex items-center justify-between border-b border-line/60 pb-1.5">
-                  <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                    {CATEGORY_LABELS[cat].toUpperCase()}{" "}
-                    <span className="ml-1.5 text-sm font-normal text-muted">
-                      ({groupItems.length})
-                    </span>
-                  </h2>
+        {loading && items.length === 0 ? (
+          <section
+            role="status"
+            aria-busy="true"
+            aria-label="Loading inventory"
+            className="space-y-3 pt-1"
+          >
+            <Skeleton shape="text" className="h-5 w-36" />
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={`inv-skel-${idx}`}
+                  className="space-y-3 rounded-xl border border-line bg-surface p-3.5"
+                >
+                  <div className="flex items-start gap-3">
+                    <Skeleton shape="rect" className="h-14 w-14 shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton shape="text" className="h-4 w-32" />
+                      <Skeleton shape="text" className="h-3 w-20" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-white/[0.07] pt-2.5">
+                    <Skeleton shape="rect" className="h-9 w-24 rounded-full" />
+                    <Skeleton shape="rect" className="h-9 w-28 rounded-full" />
+                  </div>
                 </div>
+              ))}
+            </div>
+          </section>
+        ) : (
+          (activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
+            (cat) => {
+              const groupItems = items.filter(
+                (item) =>
+                  item.category === cat &&
+                  (activeCategory !== "all" || !restockSet.has(item.id))
+              );
+              if (groupItems.length === 0) return null;
+              return (
+                <section key={cat} className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between border-b border-line/60 pb-1.5">
+                    <h2 className="font-display text-lg font-bold tracking-wide text-ink">
+                      {CATEGORY_LABELS[cat].toUpperCase()}{" "}
+                      <span className="ml-1.5 text-sm font-normal text-muted">
+                        ({groupItems.length})
+                      </span>
+                    </h2>
+                  </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {groupItems.map(renderItemCard)}
-                </div>
-              </section>
-            );
-          }
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {groupItems.map(renderItemCard)}
+                  </div>
+                </section>
+              );
+            }
+          )
         )}
       </main>
     </div>

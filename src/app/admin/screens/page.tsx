@@ -9,6 +9,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
 import { TimePicker } from "@/components/TimePicker";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +61,7 @@ export default function AdminScreensPage() {
   const prefersReducedMotion = useReducedMotion();
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [shows, setShows] = React.useState<ShowSlot[]>([]);
+  const [loading, setLoading] = React.useState(true);
   const [cutoffMin, setCutoffMin] = React.useState(15);
   const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
 
@@ -82,27 +84,31 @@ export default function AdminScreensPage() {
   const [savingShowId, setSavingShowId] = React.useState<string | null>(null);
 
   const loadAll = React.useCallback(async () => {
-    const [screensRes, settingsRes] = await Promise.all([
-      fetch("/api/screens", { cache: "no-store" }),
-      fetch("/api/settings", { cache: "no-store" }),
-    ]);
-    if (screensRes.ok) {
-      const data = (await screensRes.json()) as {
-        screens: ScreenInfo[];
-        shows?: ShowSlot[];
-      };
-      setScreens(data.screens ?? []);
-      setShows(data.shows ?? []);
-    }
-    if (settingsRes.ok) {
-      const settingsData = (await settingsRes.json()) as {
-        settings?: { cutoffBeforeIntervalMinutes?: number };
-      };
-      if (
-        typeof settingsData.settings?.cutoffBeforeIntervalMinutes === "number"
-      ) {
-        setCutoffMin(settingsData.settings.cutoffBeforeIntervalMinutes);
+    try {
+      const [screensRes, settingsRes] = await Promise.all([
+        fetch("/api/screens", { cache: "no-store" }),
+        fetch("/api/settings", { cache: "no-store" }),
+      ]);
+      if (screensRes.ok) {
+        const data = (await screensRes.json()) as {
+          screens: ScreenInfo[];
+          shows?: ShowSlot[];
+        };
+        setScreens(data.screens ?? []);
+        setShows(data.shows ?? []);
       }
+      if (settingsRes.ok) {
+        const settingsData = (await settingsRes.json()) as {
+          settings?: { cutoffBeforeIntervalMinutes?: number };
+        };
+        if (
+          typeof settingsData.settings?.cutoffBeforeIntervalMinutes === "number"
+        ) {
+          setCutoffMin(settingsData.settings.cutoffBeforeIntervalMinutes);
+        }
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -476,8 +482,31 @@ export default function AdminScreensPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          {visibleScreens.map((screen) => {
+        <div
+          aria-busy={loading && screens.length === 0}
+          className="grid gap-4 lg:grid-cols-2"
+        >
+          {loading && screens.length === 0 ? (
+            Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={`admin-screen-skel-${idx}`}
+                className="space-y-4 rounded-2xl border border-white/[0.07] bg-surface p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2">
+                    <Skeleton shape="text" className="h-6 w-28" />
+                    <Skeleton shape="text" className="h-3.5 w-48" />
+                  </div>
+                  <Skeleton shape="rect" className="h-7 w-24 rounded-full" />
+                </div>
+                <div className="space-y-2 border-t border-white/[0.07] pt-3">
+                  <Skeleton shape="rect" className="h-14 w-full" />
+                  <Skeleton shape="rect" className="h-14 w-full" />
+                </div>
+              </div>
+            ))
+          ) : (
+            visibleScreens.map((screen) => {
             const acceptingOrders = screen.autoSchedule !== false;
             const screenShows = shows.filter(
               (sh) => sh.screenNumber === screen.screenNumber
@@ -696,7 +725,8 @@ export default function AdminScreensPage() {
                 </div>
               </section>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     </AdminShell>

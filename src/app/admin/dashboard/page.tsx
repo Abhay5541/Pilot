@@ -264,13 +264,8 @@ export default function AdminDashboardPage() {
     []
   );
 
-  const visibleOrders = React.useMemo(
-    () => (ordersExpanded ? filteredOrders : filteredOrders.slice(0, 3)),
-    [filteredOrders, ordersExpanded]
-  );
-
   const table = useReactTable({
-    data: visibleOrders,
+    data: filteredOrders,
     columns,
     state: { sorting, pagination },
     onSortingChange: setSorting,
@@ -503,7 +498,10 @@ export default function AdminDashboardPage() {
                     </div>
                   )}
                 >
-                  {table.getRowModel().rows.map((row) => (
+                  {(ordersExpanded
+                    ? table.getRowModel().rows
+                    : table.getRowModel().rows.slice(0, 3)
+                  ).map((row) => (
                     <TableRow key={row.id}>
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>

@@ -5,6 +5,7 @@ import type { TheatreSettings } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
@@ -118,12 +119,19 @@ export default function AdminSettingsPage() {
         )}
 
         {!settings ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div role="status" aria-busy="true" aria-label="Loading settings" className="grid gap-6 lg:grid-cols-2">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="h-44 animate-pulse rounded-2xl bg-surface"
-              />
+                className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5"
+              >
+                <Skeleton shape="text" className="h-6 w-40" />
+                <Skeleton shape="rect" className="h-11 w-full" />
+                <div className="grid grid-cols-2 gap-3">
+                  <Skeleton shape="rect" className="h-11 w-full" />
+                  <Skeleton shape="rect" className="h-11 w-full" />
+                </div>
+              </div>
             ))}
           </div>
         ) : (

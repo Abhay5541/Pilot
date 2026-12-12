@@ -1301,7 +1301,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       </motion.button>
                     </Dialog.Close>
 
-                    <div className="glass-chrome overflow-hidden rounded-t-[28px] border-t border-white/15 bg-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+                    <div className="glass-chrome max-h-[88dvh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-t-[28px] border-t border-white/15 bg-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
                       {/* Hero food image */}
                       <div
                         className={[
