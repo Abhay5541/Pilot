@@ -79,7 +79,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
           setPaused(false);
         }}
         style={{ perspective: 1200, transformStyle: "preserve-3d" }}
-        className="relative flex h-[168px] w-full items-center justify-center overflow-hidden touch-pan-y"
+        className="relative flex h-[176px] w-full items-center justify-center overflow-hidden touch-pan-y"
       >
         {combos.map((combo, index) => {
           const offset =
@@ -176,7 +176,7 @@ export function ComboCarousel({ combos, onSelectCombo }: ComboCarouselProps) {
                   </span>
                 </div>
 
-                <h2 className="mt-1.5 truncate font-display text-[21px] font-bold leading-tight tracking-wide uppercase text-ink sm:text-[23px]">
+                <h2 className="mt-1.5 line-clamp-2 font-display text-[18px] font-bold leading-[1.15] tracking-wide uppercase text-ink sm:text-[22px]">
                   {combo.name}
                 </h2>
 

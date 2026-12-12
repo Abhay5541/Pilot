@@ -99,6 +99,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     items: cart,
     customerDetails,
     setCustomerDetails,
+    setComboNote,
     syncShowSession,
     increment,
     decrement,
@@ -1046,26 +1047,14 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     <FoodArt icon={item.icon} imageUrl={item.imageUrl} className="h-full w-full" />
                   </div>
 
-                  <div className="mt-3 flex items-start justify-between gap-2 px-1">
-                    <h3 className="text-[15px] font-semibold leading-snug text-ink">
+                  <div className="mt-2.5 px-1">
+                    <h3 className="text-[14px] font-semibold leading-snug text-ink sm:text-[15px]">
                       {item.name}
                     </h3>
-                    {activeTab === "all" && (
-                      <span
-                        className={[
-                          "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold",
-                          isVeg
-                            ? "bg-ok/15 text-ok"
-                            : "bg-danger/15 text-danger",
-                        ].join(" ")}
-                      >
-                        {isVeg ? "Veg" : "Non-veg"}
-                      </span>
-                    )}
                   </div>
 
-                  <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-1.5 px-1 pt-3">
-                    <span className="text-sm font-semibold tabular-nums text-ink">
+                  <div className="mt-auto flex min-h-11 items-center justify-between gap-1 px-1 pt-2.5">
+                    <span className="text-[13px] font-semibold tabular-nums text-ink sm:text-sm">
                       {formatRupees(item.pricePaise)}
                     </span>
 
@@ -1557,6 +1546,10 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                               <Button
                                 fullWidth
                                 onClick={() => {
+                                  setComboNote(
+                                    selectedItem.id,
+                                    `${comboPopcorn} Large + ${comboDrink}`
+                                  );
                                   increment(selectedItem.id);
                                   setSelectedItem(null);
                                 }}

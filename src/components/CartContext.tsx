@@ -13,6 +13,7 @@ export interface CustomerDetails {
 
 interface CartState {
   items: Record<string, number>;
+  comboNotes?: Record<string, string>;
   idempotencyKey: string;
   customerDetails: CustomerDetails;
   showKey?: string;
@@ -21,12 +22,14 @@ interface CartState {
 
 interface CartContextValue {
   items: Record<string, number>;
+  comboNotes: Record<string, string>;
   idempotencyKey: string;
   customerDetails: CustomerDetails;
   totalCount: number;
   theatreName: string;
   supportPhone: string;
   setCustomerDetails: (details: Partial<CustomerDetails>) => void;
+  setComboNote: (itemId: string, note: string) => void;
   syncShowSession: (screen: ScreenInfo) => void;
   setQty: (itemId: string, qty: number) => void;
   increment: (itemId: string) => void;
@@ -180,6 +183,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (isExpired || isDifferentShow) {
           return {
             items: {},
+            comboNotes: {},
             idempotencyKey: makeIdempotencyKey(),
             customerDetails: DEFAULT_CUSTOMER,
             showKey,
@@ -243,10 +247,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const setComboNote = React.useCallback((itemId: string, note: string) => {
+    setState((prev) => ({
+      ...prev,
+      comboNotes: { ...(prev.comboNotes ?? {}), [itemId]: note },
+    }));
+  }, []);
+
   const clearCart = React.useCallback(() => {
     setState((prev) => ({
       ...prev,
       items: {},
+      comboNotes: {},
       idempotencyKey: makeIdempotencyKey(),
       customerDetails: prev.customerDetails,
     }));
@@ -260,12 +272,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<CartContextValue>(
     () => ({
       items: state.items,
+      comboNotes: state.comboNotes ?? {},
       idempotencyKey: state.idempotencyKey,
       customerDetails: state.customerDetails,
       totalCount,
       theatreName,
       supportPhone,
       setCustomerDetails,
+      setComboNote,
       syncShowSession,
       setQty,
       increment,
@@ -279,6 +293,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       theatreName,
       supportPhone,
       setCustomerDetails,
+      setComboNote,
       syncShowSession,
       setQty,
       increment,

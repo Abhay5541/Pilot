@@ -12,7 +12,7 @@ import {
   TokenTicket,
 } from "@/components";
 import { ProgressBar } from "@/components/base/progress/progress";
-import { useSupportPhone } from "@/components/CartContext";
+import { useCart, useSupportPhone } from "@/components/CartContext";
 
 export function OrderClient({ initialOrder }: { initialOrder: Order }) {
   const prefersReducedMotion = useReducedMotion();
@@ -20,10 +20,33 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
   const [retrying, setRetrying] = React.useState(false);
   const [ebillUrl, setEbillUrl] = React.useState(`/order/${initialOrder.id}`);
   const supportPhone = useSupportPhone();
+  const { clearCart } = useCart();
 
   React.useEffect(() => {
     setEbillUrl(window.location.href);
   }, [order.id]);
+
+  React.useEffect(() => {
+    if (
+      order.status === "pending_payment" ||
+      order.status === "cancelled" ||
+      order.status === "refunded"
+    ) {
+      return;
+    }
+    try {
+      const pendingClearId = window.localStorage.getItem(
+        "theatre_snacks_pending_clear_v1"
+      );
+      if (pendingClearId === order.id) {
+        clearCart();
+        window.localStorage.removeItem("theatre_snacks_pending_clear_v1");
+        window.localStorage.setItem("theatre_snacks_last_order_v1", order.id);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [order.id, order.status, clearCart]);
 
   const whatsappHref = React.useMemo(() => {
     const itemsText = order.items

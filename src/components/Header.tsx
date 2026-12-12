@@ -73,7 +73,7 @@ export function Header({
         )}
 
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl font-bold tracking-[-0.015em] leading-[1.1] text-ink truncate">
+          <h1 className="font-display text-lg font-bold tracking-[-0.015em] leading-[1.12] text-ink line-clamp-2 sm:text-xl">
             {displayTitle}
           </h1>
           {subtitle && (

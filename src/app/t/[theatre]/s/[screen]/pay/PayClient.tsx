@@ -219,12 +219,18 @@ export function PayClient({ order }: { order: Order }) {
             });
 
             if (!verifyRes.ok) {
+              try {
+                window.localStorage.setItem("theatre_snacks_pending_clear_v1", order.id);
+              } catch {
+                // Ignore storage write errors
+              }
               router.push(getErrorRoute("PAYMENT_PENDING", order.id));
               return;
             }
 
             try {
               window.localStorage.setItem("theatre_snacks_last_order_v1", order.id);
+              window.localStorage.removeItem("theatre_snacks_pending_clear_v1");
             } catch {
               // Ignore storage write errors
             }
@@ -232,6 +238,11 @@ export function PayClient({ order }: { order: Order }) {
             clearCart();
             router.push(`/order/${encodeURIComponent(order.id)}`);
           } catch {
+            try {
+              window.localStorage.setItem("theatre_snacks_pending_clear_v1", order.id);
+            } catch {
+              // Ignore storage write errors
+            }
             router.push(getErrorRoute("PAYMENT_PENDING", order.id));
           }
         },
@@ -244,6 +255,11 @@ export function PayClient({ order }: { order: Order }) {
 
       rzp.open();
     } catch {
+      try {
+        window.localStorage.setItem("theatre_snacks_pending_clear_v1", order.id);
+      } catch {
+        // Ignore storage write errors
+      }
       router.push(getErrorRoute("PAYMENT_PENDING", order.id));
     }
   };

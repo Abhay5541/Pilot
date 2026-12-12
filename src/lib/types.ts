@@ -204,6 +204,7 @@ export interface Order {
 export const CreateOrderItemSchema = z.object({
   itemId: z.string().min(1),
   quantity: z.number().int().min(1).max(20),
+  variant: z.string().trim().max(80).optional(),
 });
 
 export const CreateOrderSchema = z.object({

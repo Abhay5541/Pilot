@@ -623,9 +623,12 @@ export async function createOrder(
         if (!decremented) {
           unavailableIds.push(requested.itemId);
         } else {
+          const cleanVariant = requested.variant?.trim();
           lineItems.push({
             itemId: decremented.id,
-            name: decremented.name,
+            name: cleanVariant
+              ? `${decremented.name} (${cleanVariant})`
+              : decremented.name,
             quantity: requested.quantity,
             unitPricePaise: decremented.pricePaise,
             lineTotalPaise: decremented.pricePaise * requested.quantity,

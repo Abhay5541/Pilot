@@ -29,6 +29,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
   const { screen, items: menuItems } = menu;
   const {
     items: cart,
+    comboNotes,
     idempotencyKey,
     customerDetails,
     setCustomerDetails,
@@ -211,6 +212,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
           items: selectedItems.map((item) => ({
             itemId: item.id,
             quantity: cart[item.id],
+            ...(comboNotes[item.id] ? { variant: comboNotes[item.id] } : {}),
           })),
           idempotencyKey,
         }),
@@ -416,6 +418,11 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                           <h2 className="truncate font-semibold text-ink">
                             {item.name}
                           </h2>
+                          {comboNotes[item.id] && (
+                            <p className="truncate text-xs font-medium text-gold">
+                              {comboNotes[item.id]}
+                            </p>
+                          )}
                           <p
                             className={[
                               "text-sm",

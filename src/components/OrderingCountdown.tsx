@@ -134,7 +134,7 @@ export function OrderingCountdown({
           </span>
           <div className="min-w-0">
             {screenLabel && (
-              <p className="truncate text-xs font-semibold text-ink">
+              <p className="text-xs font-semibold leading-snug text-ink">
                 {screenLabel}
               </p>
             )}
