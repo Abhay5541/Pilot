@@ -238,3 +238,39 @@ export type DataResult<T> =
       message: string;
       unavailableItemIds?: string[];
     };
+
+export type OwnerRange = "today" | "7d" | "30d";
+
+export interface OwnerSummary {
+  theatreName: string;
+  pauseAllOrdering: boolean;
+  activeScreensCount: number;
+  totalScreensCount: number;
+  range: OwnerRange;
+  netRevenuePaise: number;
+  grossRevenuePaise: number;
+  refundedPaise: number;
+  paidOrderCount: number;
+  collectedCount: number;
+  uncollectedReadyCount: number;
+  refundRequestedCount: number;
+  cancelledCount: number;
+  aovPaise: number;
+  yesterdayNetRevenuePaise: number;
+  revenueDeltaPct: number | null;
+  trend: Array<{ label: string; revenuePaise: number; orders: number }>;
+  byScreen: Array<{ screenNumber: number; revenuePaise: number; orders: number }>;
+  byMovie: Array<{ movieName: string; revenuePaise: number; orders: number }>;
+  topItems: Array<{ name: string; quantity: number; revenuePaise: number }>;
+  lowStockCount: number;
+  soldOutCount: number;
+  recentAudits: Array<{
+    id: number;
+    actorRole: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    createdAt: string;
+  }>;
+  generatedAt: string;
+}

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 export const SESSION_COOKIE_NAME = "cuepop_session";
-export type AuthRole = "staff" | "admin";
+export type AuthRole = "staff" | "admin" | "owner";
 
 export interface SessionPayload {
   role: AuthRole;
@@ -25,7 +25,7 @@ export async function signSessionToken(
   role: AuthRole,
   sub: string
 ): Promise<string> {
-  const expSeconds = role === "admin" ? 60 * 60 * 24 : 60 * 60 * 12;
+  const expSeconds = role === "admin" || role === "owner" ? 60 * 60 * 24 : 60 * 60 * 12;
   return new SignJWT({ role })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(sub)
@@ -41,7 +41,9 @@ export async function verifySessionToken(
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
     if (
-      (payload.role === "staff" || payload.role === "admin") &&
+      (payload.role === "staff" ||
+        payload.role === "admin" ||
+        payload.role === "owner") &&
       typeof payload.sub === "string"
     ) {
       return { role: payload.role, sub: payload.sub };
@@ -58,7 +60,7 @@ export function getCookieOptions(role: AuthRole) {
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: role === "admin" ? 60 * 60 * 24 : 60 * 60 * 12,
+    maxAge: role === "admin" || role === "owner" ? 60 * 60 * 24 : 60 * 60 * 12,
   };
 }
 

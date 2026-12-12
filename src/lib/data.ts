@@ -28,6 +28,8 @@ import {
   MenuItem,
   MenuItemIcon,
   MenuResponse,
+  OwnerRange,
+  OwnerSummary,
   Order,
   OrderLineItem,
   OrderStatus,
@@ -1881,4 +1883,303 @@ export async function confirmRazorpayPayment(
     );
     return hydrated ?? null;
   });
+}
+
+function formatIstYmd(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
+function formatIstShortDay(date: Date): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+  }).format(date);
+}
+
+function formatHour12(hour24: number): string {
+  const h = ((hour24 % 24) + 24) % 24;
+  if (h === 0) return "12 AM";
+  if (h < 12) return `${h} AM`;
+  if (h === 12) return "12 PM";
+  return `${h - 12} PM`;
+}
+
+export async function getOwnerSummary(
+  range: OwnerRange = "today"
+): Promise<OwnerSummary> {
+  await ensureSeeded();
+  const db = getDb();
+  await expireStalePendingOrders(db);
+
+  const istNow = new Date(Date.now() + IST_OFFSET_MS);
+  const todayStartUtc = new Date(
+    Date.UTC(
+      istNow.getUTCFullYear(),
+      istNow.getUTCMonth(),
+      istNow.getUTCDate(),
+      0,
+      0,
+      0,
+      0
+    ) - IST_OFFSET_MS
+  );
+  const yesterdayStartUtc = new Date(todayStartUtc.getTime() - DAY_MS);
+  const rangeStartUtc =
+    range === "today"
+      ? todayStartUtc
+      : range === "7d"
+        ? new Date(todayStartUtc.getTime() - 6 * DAY_MS)
+        : new Date(todayStartUtc.getTime() - 29 * DAY_MS);
+  const queryStartUtc =
+    range === "today" ? yesterdayStartUtc : rangeStartUtc;
+
+  const paidStatuses = [
+    "paid",
+    "accepted",
+    "preparing",
+    "packing",
+    "ready",
+    "collected",
+  ] as const;
+
+  const [cfg, screenRows, showRows, itemRows, orderRows, topItemRows, auditRows] =
+    await Promise.all([
+      loadSettingsRow(db),
+      db.select().from(screens).orderBy(asc(screens.screenNumber)),
+      db.select().from(shows),
+      db.select().from(menuItems),
+      db
+        .select({
+          id: orders.id,
+          screenNumber: orders.screenNumber,
+          movieName: orders.movieName,
+          status: orders.status,
+          totalPaise: orders.totalPaise,
+          refundRequested: orders.refundRequested,
+          createdAt: orders.createdAt,
+        })
+        .from(orders)
+        .where(gte(orders.createdAt, queryStartUtc)),
+      db
+        .select({
+          name: orderItems.name,
+          quantity: sql<number>`COALESCE(SUM(${orderItems.quantity}), 0)::int`,
+          revenuePaise: sql<number>`COALESCE(SUM(${orderItems.lineTotalPaise}), 0)::int`,
+        })
+        .from(orderItems)
+        .innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .where(
+          and(
+            inArray(orders.status, [...paidStatuses]),
+            gte(orders.createdAt, rangeStartUtc)
+          )
+        )
+        .groupBy(orderItems.name)
+        .orderBy(desc(sql`COALESCE(SUM(${orderItems.lineTotalPaise}), 0)`))
+        .limit(5),
+      db
+        .select({
+          id: auditLog.id,
+          actorRole: auditLog.actorRole,
+          action: auditLog.action,
+          entityType: auditLog.entityType,
+          entityId: auditLog.entityId,
+          createdAt: auditLog.createdAt,
+        })
+        .from(auditLog)
+        .orderBy(desc(auditLog.createdAt))
+        .limit(10),
+    ]);
+
+  const showSlots = showRows.map(toShowSlot);
+  const activeScreensCount = screenRows.filter(
+    (s) => resolveScreenState(s, showSlots, cfg).orderingOpen
+  ).length;
+
+  let netRevenuePaise = 0;
+  let refundedPaise = 0;
+  let paidOrderCount = 0;
+  let collectedCount = 0;
+  let uncollectedReadyCount = 0;
+  let refundRequestedCount = 0;
+  let cancelledCount = 0;
+  let yesterdayNetRevenuePaise = 0;
+
+  const screenMap = new Map<number, { revenuePaise: number; orders: number }>();
+  for (const s of screenRows) {
+    screenMap.set(s.screenNumber, { revenuePaise: 0, orders: 0 });
+  }
+  const movieMap = new Map<string, { revenuePaise: number; orders: number }>();
+
+  const paidSet = new Set<string>(paidStatuses);
+
+  // Pre-build trend buckets
+  const hourBuckets = new Map<number, { revenuePaise: number; orders: number }>();
+  for (let h = 0; h < 24; h++) {
+    hourBuckets.set(h, { revenuePaise: 0, orders: 0 });
+  }
+  const dayBuckets = new Map<
+    string,
+    { label: string; revenuePaise: number; orders: number }
+  >();
+  if (range !== "today") {
+    const days = range === "7d" ? 7 : 30;
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(todayStartUtc.getTime() - i * DAY_MS);
+      dayBuckets.set(formatIstYmd(d), {
+        label: formatIstShortDay(d),
+        revenuePaise: 0,
+        orders: 0,
+      });
+    }
+  }
+
+  for (const row of orderRows) {
+    const createdMs = row.createdAt.getTime();
+    const isInRange = createdMs >= rangeStartUtc.getTime();
+    const isYesterday =
+      createdMs >= yesterdayStartUtc.getTime() &&
+      createdMs < todayStartUtc.getTime();
+
+    if (isYesterday && paidSet.has(row.status)) {
+      yesterdayNetRevenuePaise += row.totalPaise;
+    }
+    if (!isInRange) continue;
+
+    if (row.refundRequested && row.status !== "refunded") {
+      refundRequestedCount += 1;
+    }
+
+    if (row.status === "refunded") {
+      refundedPaise += row.totalPaise;
+      continue;
+    }
+
+    if (row.status === "cancelled") {
+      cancelledCount += 1;
+      continue;
+    }
+
+    if (!paidSet.has(row.status)) continue;
+
+    netRevenuePaise += row.totalPaise;
+    paidOrderCount += 1;
+    if (row.status === "collected") collectedCount += 1;
+    if (row.status === "ready") uncollectedReadyCount += 1;
+
+    const screenAgg = screenMap.get(row.screenNumber) ?? {
+      revenuePaise: 0,
+      orders: 0,
+    };
+    screenAgg.revenuePaise += row.totalPaise;
+    screenAgg.orders += 1;
+    screenMap.set(row.screenNumber, screenAgg);
+
+    const movieKey = row.movieName.trim() || "Walk-in / Unscheduled";
+    const movieAgg = movieMap.get(movieKey) ?? { revenuePaise: 0, orders: 0 };
+    movieAgg.revenuePaise += row.totalPaise;
+    movieAgg.orders += 1;
+    movieMap.set(movieKey, movieAgg);
+
+    if (range === "today") {
+      const istHour = new Date(createdMs + IST_OFFSET_MS).getUTCHours();
+      const bucket = hourBuckets.get(istHour);
+      if (bucket) {
+        bucket.revenuePaise += row.totalPaise;
+        bucket.orders += 1;
+      }
+    } else {
+      const ymd = formatIstYmd(row.createdAt);
+      const bucket = dayBuckets.get(ymd);
+      if (bucket) {
+        bucket.revenuePaise += row.totalPaise;
+        bucket.orders += 1;
+      }
+    }
+  }
+
+  const grossRevenuePaise = netRevenuePaise + refundedPaise;
+  const aovPaise =
+    paidOrderCount > 0 ? Math.round(netRevenuePaise / paidOrderCount) : 0;
+  const revenueDeltaPct =
+    range === "today" && yesterdayNetRevenuePaise > 0
+      ? Math.round(
+          ((netRevenuePaise - yesterdayNetRevenuePaise) /
+            yesterdayNetRevenuePaise) *
+            100
+        )
+      : null;
+
+  const trend =
+    range === "today"
+      ? Array.from(hourBuckets.entries())
+          .filter(([h, val]) => (h >= 9 && h <= 23) || val.orders > 0)
+          .map(([h, val]) => ({
+            label: formatHour12(h),
+            revenuePaise: val.revenuePaise,
+            orders: val.orders,
+          }))
+      : Array.from(dayBuckets.values());
+
+  const byScreen = Array.from(screenMap.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([screenNumber, val]) => ({
+      screenNumber,
+      revenuePaise: val.revenuePaise,
+      orders: val.orders,
+    }));
+
+  const byMovie = Array.from(movieMap.entries())
+    .sort((a, b) => b[1].revenuePaise - a[1].revenuePaise)
+    .slice(0, 6)
+    .map(([movieName, val]) => ({
+      movieName,
+      revenuePaise: val.revenuePaise,
+      orders: val.orders,
+    }));
+
+  const threshold = cfg.lowStockThreshold ?? 5;
+  const soldOutCount = itemRows.filter(
+    (i) => !i.inStock || i.stockQty <= 0
+  ).length;
+  const lowStockCount = itemRows.filter(
+    (i) => i.inStock && i.stockQty > 0 && i.stockQty <= threshold
+  ).length;
+
+  return {
+    theatreName: cfg.name,
+    pauseAllOrdering: cfg.pauseAllOrdering,
+    activeScreensCount,
+    totalScreensCount: screenRows.length,
+    range,
+    netRevenuePaise,
+    grossRevenuePaise,
+    refundedPaise,
+    paidOrderCount,
+    collectedCount,
+    uncollectedReadyCount,
+    refundRequestedCount,
+    cancelledCount,
+    aovPaise,
+    yesterdayNetRevenuePaise,
+    revenueDeltaPct,
+    trend,
+    byScreen,
+    byMovie,
+    topItems: topItemRows,
+    lowStockCount,
+    soldOutCount,
+    recentAudits: auditRows.map((a) => ({
+      id: a.id,
+      actorRole: a.actorRole,
+      action: a.action,
+      entityType: a.entityType,
+      entityId: a.entityId,
+      createdAt: a.createdAt.toISOString(),
+    })),
+    generatedAt: new Date().toISOString(),
+  };
 }
