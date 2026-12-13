@@ -4,13 +4,20 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  RiBarChartBoxFill,
   RiBarChartBoxLine,
+  RiDashboardFill,
   RiDashboardLine,
+  RiMovie2Fill,
   RiMovie2Line,
+  RiQrCodeFill,
   RiQrCodeLine,
+  RiRefund2Fill,
   RiRefund2Line,
+  RiRestaurantFill,
   RiRestaurantLine,
   RiSearchLine,
+  RiSettings3Fill,
   RiSettings3Line,
   RiStore2Line,
 } from "@remixicon/react";
@@ -25,13 +32,13 @@ import {
 import { Kbd } from "@/components/base/kbd/kbd";
 
 const ADMIN_TABS = [
-  { href: "/admin/dashboard", key: "dashboard", label: "Dashboard", icon: RiDashboardLine },
-  { href: "/admin/menu", key: "menu", label: "Menu", icon: RiRestaurantLine },
-  { href: "/admin/screens", key: "screens", label: "Screens", icon: RiMovie2Line },
-  { href: "/admin/qr", key: "qr", label: "QR codes", icon: RiQrCodeLine },
-  { href: "/admin/reports", key: "reports", label: "Reports", icon: RiBarChartBoxLine },
-  { href: "/admin/uncollected", key: "uncollected", label: "Refunds", icon: RiRefund2Line },
-  { href: "/admin/settings", key: "settings", label: "Settings", icon: RiSettings3Line },
+  { href: "/admin/dashboard", key: "dashboard", label: "Dashboard", icon: RiDashboardLine, activeIcon: RiDashboardFill },
+  { href: "/admin/menu", key: "menu", label: "Menu", icon: RiRestaurantLine, activeIcon: RiRestaurantFill },
+  { href: "/admin/screens", key: "screens", label: "Screens", icon: RiMovie2Line, activeIcon: RiMovie2Fill },
+  { href: "/admin/qr", key: "qr", label: "QR codes", icon: RiQrCodeLine, activeIcon: RiQrCodeFill },
+  { href: "/admin/reports", key: "reports", label: "Reports", icon: RiBarChartBoxLine, activeIcon: RiBarChartBoxFill },
+  { href: "/admin/uncollected", key: "uncollected", label: "Refunds", icon: RiRefund2Line, activeIcon: RiRefund2Fill },
+  { href: "/admin/settings", key: "settings", label: "Settings", icon: RiSettings3Line, activeIcon: RiSettings3Fill },
 ] as const;
 
 const AdminLayoutContext = React.createContext(false);
@@ -161,12 +168,14 @@ function AdminShellView({
         >
           {ADMIN_TABS.map((tab) => {
             const isActive = active === tab.key;
+            const Icon = isActive ? tab.activeIcon : tab.icon;
             return (
               <Link
                 key={tab.key}
                 href={tab.href}
+                aria-current={isActive ? "page" : undefined}
                 className={[
-                  "relative inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-4 text-sm transition-colors",
+                  "relative inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl px-4 text-sm transition-colors",
                   isActive
                     ? "font-bold text-bg"
                     : "font-medium text-muted hover:text-ink",
@@ -183,6 +192,7 @@ function AdminShellView({
                     className="absolute inset-0 rounded-xl bg-gold shadow-[0_6px_16px_-4px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
                   />
                 )}
+                <Icon className="relative z-10 size-4 shrink-0" aria-hidden="true" />
                 <span className="relative z-10">{tab.label}</span>
               </Link>
             );

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { hapticTap } from "@/lib/haptics";
 import { MotionConfig } from "motion/react";
 import type { ScreenInfo } from "@/lib/types";
 
@@ -217,6 +218,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const increment = React.useCallback((itemId: string) => {
+    hapticTap();
     setState((prev) => {
       const current = prev.items[itemId] ?? 0;
       return {
@@ -228,6 +230,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const decrement = React.useCallback((itemId: string) => {
+    hapticTap();
     setState((prev) => {
       const current = prev.items[itemId] ?? 0;
       const nextItems = { ...prev.items };

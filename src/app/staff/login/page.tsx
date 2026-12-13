@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { RiDeleteBack2Line, RiLock2Line } from "@remixicon/react";
+import { hapticError, hapticTap } from "@/lib/haptics";
 import { useTheatreName } from "@/components/CartContext";
 import { Spinner } from "@/components/base/spinner/spinner";
 
@@ -18,10 +19,12 @@ export default function StaffLoginPage() {
   const [pin, setPin] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [verifying, setVerifying] = React.useState(false);
+  const verifyingRef = React.useRef(false);
 
   const submitPin = React.useCallback(
     async (code: string) => {
-      if (verifying || code.length !== 4) return;
+      if (verifyingRef.current || verifying || code.length !== 4) return;
+      verifyingRef.current = true;
       setVerifying(true);
       setError(null);
       try {
@@ -31,6 +34,7 @@ export default function StaffLoginPage() {
           body: JSON.stringify({ pin: code }),
         });
         if (!res.ok) {
+          hapticError();
           const data = (await res.json().catch(() => ({}))) as { error?: string };
           setError(data.error ?? "Incorrect PIN. Please try again.");
           setPin("");
@@ -41,6 +45,7 @@ export default function StaffLoginPage() {
         setError("Network error. Please retry.");
         setPin("");
       } finally {
+        verifyingRef.current = false;
         setVerifying(false);
       }
     },
@@ -49,7 +54,8 @@ export default function StaffLoginPage() {
 
   const pushDigit = React.useCallback(
     (digit: string) => {
-      if (verifying) return;
+      if (verifyingRef.current || verifying) return;
+      hapticTap();
       setError(null);
       setPin((prev) => {
         if (prev.length >= 4) return prev;
@@ -67,6 +73,7 @@ export default function StaffLoginPage() {
 
   const popDigit = React.useCallback(() => {
     if (verifying) return;
+    hapticTap();
     setError(null);
     setPin((prev) => prev.slice(0, -1));
   }, [verifying]);
@@ -80,6 +87,7 @@ export default function StaffLoginPage() {
   // Support physical keyboards on desktop/laptop systems as well as touch keypads
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
         pushDigit(e.key);
@@ -195,7 +203,7 @@ export default function StaffLoginPage() {
         </motion.div>
 
         {/* Circular iOS-style numeric keypad */}
-        <div className="mx-auto grid max-w-[244px] grid-cols-3 justify-items-center gap-3">
+        <div className="ph-no-capture mx-auto grid max-w-[244px] grid-cols-3 justify-items-center gap-3">
           {DIGITS.map((digit) => (
             <motion.button
               key={digit}

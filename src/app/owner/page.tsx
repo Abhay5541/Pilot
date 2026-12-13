@@ -8,8 +8,11 @@ import {
   RiCheckLine,
   RiCoinsFill,
   RiFileCopyLine,
+  RiHistoryLine,
   RiLogoutBoxRLine,
+  RiMovie2Line,
   RiRefreshLine,
+  RiRestaurantLine,
   RiShoppingBasket2Fill,
   RiTicket2Line,
 } from "@remixicon/react";
@@ -470,7 +473,10 @@ export default function OwnerDashboardPage() {
                 </h2>
                 <div className="mt-4 space-y-3.5">
                   {summary.byScreen.length === 0 ? (
-                    <p className="text-sm text-muted">No screens configured.</p>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
+                      <RiMovie2Line className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Screens will appear here once added in Settings.</span>
+                    </div>
                   ) : (
                     summary.byScreen.map((s) => {
                       const pct = Math.round(
@@ -508,9 +514,10 @@ export default function OwnerDashboardPage() {
                 </h2>
                 <div className="mt-4 space-y-3">
                   {summary.byMovie.length === 0 ? (
-                    <p className="text-sm text-muted">
-                      No paid orders in this period yet.
-                    </p>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
+                      <RiMovie2Line className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Showtime snack sales will appear here once orders arrive.</span>
+                    </div>
                   ) : (
                     summary.byMovie.map((m) => (
                       <div
@@ -541,9 +548,10 @@ export default function OwnerDashboardPage() {
                 </h2>
                 <div className="mt-4 space-y-2.5">
                   {summary.topItems.length === 0 ? (
-                    <p className="text-sm text-muted">
-                      No snack sales recorded in this range.
-                    </p>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
+                      <RiRestaurantLine className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Top snacks will rank here as orders come in.</span>
+                    </div>
                   ) : (
                     summary.topItems.map((item, idx) => (
                       <div
@@ -576,7 +584,10 @@ export default function OwnerDashboardPage() {
                 </h2>
                 <div className="mt-4 space-y-2">
                   {summary.recentAudits.length === 0 ? (
-                    <p className="text-sm text-muted">No recent audit events.</p>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
+                      <RiHistoryLine className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Quiet so far — manager &amp; system actions appear here.</span>
+                    </div>
                   ) : (
                     summary.recentAudits.map((a) => (
                       <div

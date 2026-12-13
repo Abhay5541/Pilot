@@ -4,6 +4,9 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  RiCheckDoubleLine,
+  RiRestaurantLine,
+  RiShoppingBag3Line,
   RiVolumeMuteLine,
   RiVolumeUpLine,
   RiWifiOffLine,
@@ -21,6 +24,7 @@ import {
   type ScreenInfo,
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
+import { hapticSuccess, hapticTap } from "@/lib/haptics";
 import { toast } from "@/components/base/toast/toast";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 
@@ -32,6 +36,9 @@ export default function StaffBoardPage() {
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
   const [uncollectedOpen, setUncollectedOpen] = React.useState(false);
+  const [confirmHandoverOrder, setConfirmHandoverOrder] =
+    React.useState<Order | null>(null);
+  const [handoverSubmitting, setHandoverSubmitting] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [isOffline, setIsOffline] = React.useState(false);
@@ -236,7 +243,10 @@ export default function StaffBoardPage() {
     };
   }, [fetchAll, playOrderChime]);
 
-  const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
+  const handleStatusChange = async (
+    orderId: string,
+    nextStatus: OrderStatus
+  ): Promise<boolean> => {
     const previous = orders;
     inFlightMutationsRef.current += 1;
     setOrders((curr) =>
@@ -249,13 +259,20 @@ export default function StaffBoardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
+      if (res.status === 401 || res.status === 403) {
+        router.replace("/staff/login");
+        return false;
+      }
       if (!res.ok) {
         setOrders(previous);
         setError("Could not update order. Reverted.");
+        return false;
       }
+      return true;
     } catch {
       setOrders(previous);
       setError("Network error. Reverted.");
+      return false;
     } finally {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
@@ -458,7 +475,14 @@ export default function StaffBoardPage() {
         <motion.button
           type="button"
           whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-          onClick={() => handleStatusChange(order.id, nextAction.status)}
+          onClick={() => {
+            if (nextAction.status === "collected") {
+              hapticTap();
+              setConfirmHandoverOrder(order);
+            } else {
+              void handleStatusChange(order.id, nextAction.status);
+            }
+          }}
           className={[
             "min-h-[44px] w-full rounded-lg py-2 text-sm font-bold text-bg cursor-pointer",
             nextAction.green ? "bg-ok" : "bg-gold",
@@ -652,9 +676,10 @@ export default function StaffBoardPage() {
               {loading ? (
                 <div className="h-32 animate-pulse rounded-xl bg-surface" />
               ) : newOrders.length === 0 ? (
-                <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                  No new orders waiting.
-                </p>
+                <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+                  <RiCheckDoubleLine className="size-4 shrink-0 text-ok" aria-hidden="true" />
+                  <span>You&apos;re all caught up — new paid orders appear here.</span>
+                </div>
               ) : (
                 <AnimatePresence mode="popLayout">
                   {newOrders.map(renderOrderCard)}
@@ -670,9 +695,10 @@ export default function StaffBoardPage() {
             </h2>
             <div className="space-y-3">
               {preparingOrders.length === 0 ? (
-                <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                  Nothing being prepared.
-                </p>
+                <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+                  <RiRestaurantLine className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                  <span>Kitchen clear — accept a new order to start prep.</span>
+                </div>
               ) : (
                 <AnimatePresence mode="popLayout">
                   {preparingOrders.map(renderOrderCard)}
@@ -688,9 +714,10 @@ export default function StaffBoardPage() {
             </h2>
             <div className="space-y-3">
               {readyOrders.length === 0 ? (
-                <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
-                  No orders on shelf.
-                </p>
+                <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+                  <RiShoppingBag3Line className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                  <span>Shelf is clear — ready orders wait here for pickup.</span>
+                </div>
               ) : (
                 <AnimatePresence mode="popLayout">
                   {readyOrders.map(renderOrderCard)}
@@ -795,9 +822,10 @@ export default function StaffBoardPage() {
                             <div className="flex shrink-0 items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleStatusChange(order.id, "collected")
-                                }
+                                onClick={() => {
+                                  hapticTap();
+                                  setConfirmHandoverOrder(order);
+                                }}
                                 className="min-h-[44px] rounded-lg bg-ok px-3.5 text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
                               >
                                 Handed over
@@ -822,6 +850,154 @@ export default function StaffBoardPage() {
                         ))
                       )}
                       </div>
+                    </div>
+                  </motion.div>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
+
+      {/* Handover Verification Dialog */}
+      <Dialog.Root
+        open={Boolean(confirmHandoverOrder)}
+        onOpenChange={(open) => {
+          if (!open && !handoverSubmitting) setConfirmHandoverOrder(null);
+        }}
+      >
+        <AnimatePresence>
+          {confirmHandoverOrder && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-[60] bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.div
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.95, y: 12 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.95, y: 12 }
+                    }
+                    transition={{ type: "spring", bounce: 0, duration: 0.26 }}
+                    className="glass-chrome pointer-events-auto flex max-h-[85dvh] w-full max-w-md flex-col rounded-[24px] border border-white/15 p-5 shadow-2xl outline-none"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex min-h-[44px] items-center rounded-xl bg-ok/15 px-3.5 font-display text-2xl font-bold text-ok tabular-nums">
+                          {confirmHandoverOrder.token}
+                        </span>
+                        <div>
+                          <Dialog.Title className="font-display text-xl font-bold tracking-wide text-ink">
+                            CONFIRM HANDOVER
+                          </Dialog.Title>
+                          <p className="text-xs font-medium text-muted">
+                            Screen {confirmHandoverOrder.screenNumber} · Seat{" "}
+                            <strong className="text-ink">
+                              {confirmHandoverOrder.seatNumber}
+                            </strong>
+                          </p>
+                        </div>
+                      </div>
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          disabled={handoverSubmitting}
+                          aria-label="Close confirmation"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-transform active:scale-[0.95] cursor-pointer disabled:opacity-40"
+                        >
+                          ×
+                        </button>
+                      </Dialog.Close>
+                    </div>
+
+                    <div className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-line/80 bg-bg/65 p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                        Customer
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-ink">
+                        {confirmHandoverOrder.customerName}
+                      </p>
+
+                      <div className="mt-3 space-y-1.5 border-t border-line/70 pt-3 text-sm">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                          Verify items in bag
+                        </p>
+                        {confirmHandoverOrder.items.map((item, idx) => (
+                          <p
+                            key={`${item.itemId}-${idx}`}
+                            className="flex items-center justify-between gap-2 text-ink"
+                          >
+                            <span>
+                              <strong
+                                className={
+                                  item.quantity >= 2
+                                    ? "text-gold"
+                                    : "text-ink"
+                                }
+                              >
+                                {item.quantity}×
+                              </strong>{" "}
+                              {item.name}
+                            </span>
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          disabled={handoverSubmitting}
+                          className="min-h-[48px] rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      </Dialog.Close>
+                      <motion.button
+                        type="button"
+                        disabled={handoverSubmitting}
+                        whileTap={
+                          prefersReducedMotion ? undefined : { scale: 0.97 }
+                        }
+                        onClick={async () => {
+                          if (!confirmHandoverOrder || handoverSubmitting) return;
+                          setHandoverSubmitting(true);
+                          const targetId = confirmHandoverOrder.id;
+                          const targetToken = confirmHandoverOrder.token;
+                          try {
+                            const ok = await handleStatusChange(
+                              targetId,
+                              "collected"
+                            );
+                            if (ok) {
+                              hapticSuccess();
+                              toast.success(`Order ${targetToken} handed over`);
+                              setConfirmHandoverOrder(null);
+                            } else {
+                              toast.error("Could not confirm handover. Retry.");
+                            }
+                          } finally {
+                            setHandoverSubmitting(false);
+                          }
+                        }}
+                        className="min-h-[48px] rounded-xl bg-ok px-4 text-sm font-bold text-bg shadow-[0_6px_18px_-4px_color-mix(in_srgb,var(--color-ok)_50%,transparent)] cursor-pointer disabled:opacity-50"
+                      >
+                        {handoverSubmitting ? "Confirming..." : "Confirm Handover ✓"}
+                      </motion.button>
                     </div>
                   </motion.div>
                 </Dialog.Content>

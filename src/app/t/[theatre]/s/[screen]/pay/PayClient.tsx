@@ -5,6 +5,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { usePathname, useRouter } from "next/navigation";
 import { formatRupees, getErrorRoute, type Order } from "@/lib/types";
+import { hapticSuccess } from "@/lib/haptics";
 import { Button, Card, Header, useCart } from "@/components";
 import { ProgressCircle } from "@/components/base/progress/progress";
 
@@ -247,6 +248,7 @@ export function PayClient({ order }: { order: Order }) {
             } catch {
               // Ignore storage write errors
             }
+            hapticSuccess();
             void playPaymentSuccessChime();
             clearCart();
             router.push(`/order/${encodeURIComponent(order.id)}`);
