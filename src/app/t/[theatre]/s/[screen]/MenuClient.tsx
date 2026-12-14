@@ -691,12 +691,32 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                   </div>
                 </div>
 
-                <div className="pt-1">
+                <div className="flex gap-2.5 pt-1">
+                  {customerDetails.confirmed && editingDetails && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNameInput(customerDetails.name);
+                        setPhoneInput(customerDetails.phone);
+                        setSeatInput(customerDetails.seatNumber);
+                        setFieldErrors({});
+                        setDetailsError(null);
+                        setEditingDetails(false);
+                      }}
+                      className="flex h-[46px] shrink-0 cursor-pointer items-center justify-center rounded-[19px] border border-white/15 bg-white/[0.06] px-5 text-[14px] font-semibold text-[#f8f8f8] transition-transform hover:bg-white/[0.1] active:scale-[0.98]"
+                    >
+                      Cancel
+                    </button>
+                  )}
                   <button
                     type="submit"
-                    className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[19px] bg-gradient-to-b from-[#ddff00] via-[#bdeb00] to-[#d3ff00] text-[16px] font-bold text-[#101100] shadow-[0_0_10px_1px_rgba(207,255,0,0.55),inset_0_1.5px_5px_0_rgba(231,255,69,0.48)] transition-transform active:scale-[0.98]"
+                    className="flex h-[46px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[19px] bg-gradient-to-b from-[#ddff00] via-[#bdeb00] to-[#d3ff00] text-[16px] font-bold text-[#101100] shadow-[0_0_10px_1px_rgba(207,255,0,0.55),inset_0_1.5px_5px_0_rgba(231,255,69,0.48)] transition-transform active:scale-[0.98]"
                   >
-                    <span>View Menu</span>
+                    <span>
+                      {customerDetails.confirmed && editingDetails
+                        ? "Save & View Menu"
+                        : "View Menu"}
+                    </span>
                     <span aria-hidden="true">→</span>
                   </button>
                 </div>

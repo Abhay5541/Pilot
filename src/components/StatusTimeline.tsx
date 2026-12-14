@@ -29,6 +29,7 @@ function getSteps(
 ): TimelineStep[] {
   const paidDone = status !== "pending_payment";
   const acceptedDone =
+    status === "accepted" ||
     status === "preparing" ||
     status === "packing" ||
     status === "ready" ||
@@ -153,7 +154,7 @@ export function StatusTimeline({
                 <div
                   aria-hidden="true"
                   className={[
-                    "my-1 w-0.5 flex-1 min-h-[16px]",
+                    "my-1 w-0.5 flex-1 min-h-[16px] transition-colors duration-300",
                     step.state === "done" ? "bg-ok/50" : "bg-line",
                   ].join(" ")}
                 />

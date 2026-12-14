@@ -103,7 +103,7 @@ export function TokenTicket({
         >
           {token}
         </div>
-        <div className="absolute top-[66px] left-12 -rotate-12 border-4 border-ok text-ok rounded-[10px] px-3.5 py-0.5 font-display text-[32px] font-bold tracking-wide">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 whitespace-nowrap rounded-[10px] border-4 border-ok bg-surface-elevated/85 px-3.5 py-0.5 font-display text-[28px] sm:text-[32px] font-bold tracking-wide text-ok">
           COLLECTED
         </div>
       </div>
@@ -127,7 +127,6 @@ export function TokenTicket({
   }
 
   const isReady = status === "ready";
-  const ticketColor = isReady ? "var(--color-ok)" : "var(--color-gold)";
 
   return (
     <div style={{ perspective: 900 }}>
@@ -184,9 +183,15 @@ export function TokenTicket({
           className="relative flex h-6 w-full items-center"
         >
           <div
-            className="h-full w-4 shrink-0"
+            className={[
+              "h-full w-4 shrink-0 transition-colors duration-300",
+              isReady ? "bg-ok" : "bg-gold",
+            ].join(" ")}
             style={{
-              background: `radial-gradient(circle at 0 50%, transparent 10px, ${ticketColor} 10.5px)`,
+              WebkitMaskImage:
+                "radial-gradient(circle at 0 50%, transparent 10px, black 10.5px)",
+              maskImage:
+                "radial-gradient(circle at 0 50%, transparent 10px, black 10.5px)",
             }}
           />
           <div
@@ -198,9 +203,15 @@ export function TokenTicket({
             <div className="w-full border-t-2 border-dashed border-bg/45" />
           </div>
           <div
-            className="h-full w-4 shrink-0"
+            className={[
+              "h-full w-4 shrink-0 transition-colors duration-300",
+              isReady ? "bg-ok" : "bg-gold",
+            ].join(" ")}
             style={{
-              background: `radial-gradient(circle at 100% 50%, transparent 10px, ${ticketColor} 10.5px)`,
+              WebkitMaskImage:
+                "radial-gradient(circle at 100% 50%, transparent 10px, black 10.5px)",
+              maskImage:
+                "radial-gradient(circle at 100% 50%, transparent 10px, black 10.5px)",
             }}
           />
         </div>
