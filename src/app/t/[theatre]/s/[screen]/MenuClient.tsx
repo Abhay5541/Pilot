@@ -166,29 +166,39 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     phone?: string;
   }>({});
 
-  const validateField = (field: "seat" | "name" | "phone") => {
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      if (field === "seat") {
-        next.seat =
-          seatInput.trim().length < 1
-            ? "Enter your seat (e.g. J-12)."
+  const validateField = (
+    field: "seat" | "name" | "phone",
+    rawValue?: string
+  ) => {
+    const next = { ...fieldErrors };
+    if (field === "seat") {
+      const cleanSeat = (rawValue ?? seatInput).trim();
+      next.seat =
+        cleanSeat.length < 1
+          ? "Enter your seat (e.g. J-12)."
+          : cleanSeat.length > 20
+            ? "Seat number is too long (max 20 characters)."
             : undefined;
-      } else if (field === "name") {
-        next.name =
-          nameInput.trim().length < 2
-            ? "Enter at least 2 characters."
+    } else if (field === "name") {
+      const cleanName = (rawValue ?? nameInput).trim();
+      next.name =
+        cleanName.length < 2
+          ? "Enter at least 2 characters."
+          : cleanName.length > 100
+            ? "Name is too long (max 100 characters)."
             : undefined;
-      } else if (field === "phone") {
-        const cleanPhone = phoneInput.trim();
-        const digits = cleanPhone.replace(/\D/g, "");
-        next.phone =
-          !/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone) || digits.length < 10
-            ? "Enter a valid 10-digit phone number."
-            : undefined;
-      }
-      return next;
-    });
+    } else if (field === "phone") {
+      const cleanPhone = (rawValue ?? phoneInput).trim();
+      const digits = cleanPhone.replace(/\D/g, "");
+      next.phone =
+        !/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone) || digits.length < 10
+          ? "Enter a valid 10-digit phone number."
+          : undefined;
+    }
+    setFieldErrors(next);
+    if (!next.seat && !next.name && !next.phone) {
+      setDetailsError(null);
+    }
   };
 
   React.useEffect(() => {
@@ -251,9 +261,17 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     const phoneDigits = cleanPhone.replace(/\D/g, "");
 
     const seatErr =
-      cleanSeat.length < 1 ? "Enter your seat (e.g. J-12)." : undefined;
+      cleanSeat.length < 1
+        ? "Enter your seat (e.g. J-12)."
+        : cleanSeat.length > 20
+          ? "Seat number is too long (max 20 characters)."
+          : undefined;
     const nameErr =
-      cleanName.length < 2 ? "Enter at least 2 characters." : undefined;
+      cleanName.length < 2
+        ? "Enter at least 2 characters."
+        : cleanName.length > 100
+          ? "Name is too long (max 100 characters)."
+          : undefined;
     const phoneErr =
       !/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone) || phoneDigits.length < 10
         ? "Enter a valid 10-digit phone number."
@@ -562,8 +580,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         autoCapitalize="characters"
                         value={seatInput}
                         onChange={(e) => {
-                          setSeatInput(e.target.value);
-                          if (fieldErrors.seat) validateField("seat");
+                          const val = e.target.value;
+                          setSeatInput(val);
+                          if (fieldErrors.seat) validateField("seat", val);
                         }}
                         onBlur={() => validateField("seat")}
                         aria-invalid={Boolean(fieldErrors.seat)}
@@ -608,8 +627,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         autoComplete="name"
                         value={nameInput}
                         onChange={(e) => {
-                          setNameInput(e.target.value);
-                          if (fieldErrors.name) validateField("name");
+                          const val = e.target.value;
+                          setNameInput(val);
+                          if (fieldErrors.name) validateField("name", val);
                         }}
                         onBlur={() => validateField("name")}
                         aria-invalid={Boolean(fieldErrors.name)}
@@ -653,8 +673,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         autoComplete="tel"
                         value={phoneInput}
                         onChange={(e) => {
-                          setPhoneInput(e.target.value);
-                          if (fieldErrors.phone) validateField("phone");
+                          const val = e.target.value;
+                          setPhoneInput(val);
+                          if (fieldErrors.phone) validateField("phone", val);
                         }}
                         onBlur={() => validateField("phone")}
                         aria-invalid={Boolean(fieldErrors.phone)}

@@ -216,7 +216,11 @@ export const CreateOrderSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+]?[0-9\s-]{10,15}$/, "Enter a valid 10-digit mobile number"),
+    .regex(/^[+]?[0-9\s-]{10,15}$/, "Enter a valid 10-digit mobile number")
+    .refine(
+      (val) => val.replace(/\D/g, "").length >= 10,
+      "Enter a valid 10-digit mobile number"
+    ),
   pickupTiming: z.enum(PICKUP_TIMINGS),
   items: z.array(CreateOrderItemSchema).min(1, "Cart cannot be empty").max(50, "Too many items in cart"),
   idempotencyKey: z.string().min(8),
