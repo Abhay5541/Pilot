@@ -13,6 +13,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { useTheatreName } from "@/components/CartContext";
+import { toast } from "@/components/base/toast/toast";
 import {
   StatCards,
   type Stat,
@@ -375,23 +376,34 @@ export default function AdminReportsPage() {
         : "Top Snack: No sales yet",
     ];
     const text = lines.join("\n");
-    try {
-      if (navigator.clipboard?.writeText) {
+    let didCopy = false;
+    if (navigator.clipboard?.writeText) {
+      try {
         await navigator.clipboard.writeText(text);
-      } else {
+        didCopy = true;
+      } catch {
+        didCopy = false;
+      }
+    }
+    if (!didCopy) {
+      try {
         const ta = document.createElement("textarea");
         ta.value = text;
         ta.style.position = "fixed";
         ta.style.opacity = "0";
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand("copy");
+        didCopy = document.execCommand("copy");
         document.body.removeChild(ta);
+      } catch {
+        didCopy = false;
       }
+    }
+    if (didCopy) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Ignore clipboard failures
+    } else {
+      toast.error("Could not copy summary to clipboard");
     }
   };
 

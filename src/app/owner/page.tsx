@@ -287,7 +287,7 @@ export default function OwnerDashboardPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRange(opt.id)}
-                  className={`relative min-h-[40px] rounded-full px-4 text-xs font-bold transition-colors cursor-pointer ${
+                  className={`relative min-h-[44px] rounded-full px-4 text-xs font-bold transition-colors cursor-pointer ${
                     active ? "text-bg" : "text-muted hover:text-ink"
                   }`}
                 >

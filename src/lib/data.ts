@@ -189,6 +189,7 @@ function toTheatreSettings(
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PRE_SHOW_OPEN_MS = 10 * 60_000;
 
 function normalizeShowSpan(
   startTime: string,
@@ -245,6 +246,23 @@ function pickActiveShowForScreen(
   });
   if (running) return running;
 
+  const preOpen = screenShows.find((s) => {
+    const span = normalizeShowSpan(
+      s.startTime,
+      s.intervalStartTime,
+      s.intervalEndTime,
+      s.endTime
+    );
+    if (!span) return false;
+    const preToday =
+      now >= span.startMs - PRE_SHOW_OPEN_MS && now < span.startMs;
+    const preTomorrow =
+      now >= span.startMs + DAY_MS - PRE_SHOW_OPEN_MS &&
+      now < span.startMs + DAY_MS;
+    return preToday || preTomorrow;
+  });
+  if (preOpen) return preOpen;
+
   const upcoming = screenShows.find((s) => {
     const span = normalizeShowSpan(
       s.startTime,
@@ -256,8 +274,6 @@ function pickActiveShowForScreen(
   });
   return upcoming ?? screenShows[screenShows.length - 1];
 }
-
-const PRE_SHOW_OPEN_MS = 10 * 60_000;
 
 function resolveScreenState(
   raw: typeof screens.$inferSelect,
@@ -328,7 +344,12 @@ function resolveScreenState(
     !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
     now >= rawSpan.startMs - DAY_MS &&
     now <= rawSpan.endMs - DAY_MS;
-  const shift = isYesterdaySpan ? DAY_MS : 0;
+  const isTomorrowPreOpen =
+    !isYesterdaySpan &&
+    !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
+    now >= rawSpan.startMs + DAY_MS - PRE_SHOW_OPEN_MS &&
+    now < rawSpan.startMs + DAY_MS;
+  const shift = isYesterdaySpan ? DAY_MS : isTomorrowPreOpen ? -DAY_MS : 0;
   const startMs = rawSpan.startMs - shift;
   const intervalMs = rawSpan.intStartMs - shift;
   const endMs = rawSpan.endMs - shift;

@@ -124,10 +124,16 @@ export default function StaffInventoryPage() {
         }),
       });
       if (!res.ok) {
+        if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+        pinnedRef.current = null;
+        setPinnedItemId(null);
         toast.error("Could not update stock");
         void load();
       }
     } catch {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+      pinnedRef.current = null;
+      setPinnedItemId(null);
       toast.error("Network error while updating stock");
       void load();
     }
@@ -165,10 +171,16 @@ export default function StaffInventoryPage() {
           );
         }
       } else {
+        if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+        pinnedRef.current = null;
+        setPinnedItemId(null);
         toast.error("Could not update stock");
         void load();
       }
     } catch {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+      pinnedRef.current = null;
+      setPinnedItemId(null);
       toast.error("Network error while updating stock");
       void load();
     }
