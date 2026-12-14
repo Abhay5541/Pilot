@@ -3,13 +3,16 @@
 import * as React from "react";
 import {
   RiCheckDoubleLine,
+  RiCheckLine,
   RiCoinsFill,
+  RiFileCopyLine,
   RiShoppingBasket2Fill,
   RiTicket2Line,
 } from "@remixicon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
+import { useTheatreName } from "@/components/CartContext";
 import {
   StatCards,
   type Stat,
@@ -51,6 +54,7 @@ function formatHourLabel(hour24: number): string {
 }
 
 export default function AdminReportsPage() {
+  const theatreName = useTheatreName();
   const prefersReducedMotion = useReducedMotion();
   const [mounted, setMounted] = React.useState(false);
   const [period, setPeriod] = React.useState<ReportPeriod>("daily");
@@ -58,6 +62,7 @@ export default function AdminReportsPage() {
   const [toDate, setToDate] = React.useState("");
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [copied, setCopied] = React.useState(false);
 
   const loadOrders = React.useCallback(async () => {
     try {
@@ -336,6 +341,60 @@ export default function AdminReportsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const copySummary = async () => {
+    const refundedPaise = orders
+      .filter((o) => {
+        if (o.status !== "refunded") return false;
+        const ts = Date.parse(o.createdAt);
+        return Number.isFinite(ts) && ts >= rangeStartMs && ts <= rangeEndMs;
+      })
+      .reduce((sum, o) => sum + o.totalPaise, 0);
+
+    const screenRevenue = new Map<number, number>();
+    for (const o of validPeriodOrders) {
+      screenRevenue.set(
+        o.screenNumber,
+        (screenRevenue.get(o.screenNumber) ?? 0) + o.totalPaise
+      );
+    }
+    let topScreen: { num: number; rev: number } | null = null;
+    for (const [num, rev] of screenRevenue.entries()) {
+      if (!topScreen || rev > topScreen.rev) topScreen = { num, rev };
+    }
+    const topSnack = topItems[0];
+    const lines = [
+      `*${theatreName} — Sales Report (${periodLabel})*`,
+      `Net Revenue: ${formatRupees(totalSalesPaise)}`,
+      `Paid Orders: ${orderCount} (Collected: ${collectedCount}, AOV: ${formatRupees(avgOrderPaise)})`,
+      `Refunds: ${formatRupees(refundedPaise)}`,
+      topScreen
+        ? `Top Screen: Screen ${topScreen.num} (${formatRupees(topScreen.rev)})`
+        : "Top Screen: No sales yet",
+      topSnack
+        ? `Top Snack: ${topSnack.name} (${topSnack.qty} sold · ${formatRupees(topSnack.revenuePaise)})`
+        : "Top Snack: No sales yet",
+    ];
+    const text = lines.join("\n");
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
   return (
     <AdminShell active="reports">
       <div className="space-y-6">
@@ -380,6 +439,25 @@ export default function AdminReportsPage() {
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => void copySummary()}
+              disabled={loading}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold transition-transform hover:border-gold active:scale-[0.97] cursor-pointer disabled:opacity-50"
+            >
+              {copied ? (
+                <>
+                  <RiCheckLine className="size-4 text-ok" aria-hidden="true" />
+                  <span>Copied for WhatsApp</span>
+                </>
+              ) : (
+                <>
+                  <RiFileCopyLine className="size-4 text-gold" aria-hidden="true" />
+                  <span>Share summary</span>
+                </>
+              )}
+            </button>
 
             <button
               type="button"

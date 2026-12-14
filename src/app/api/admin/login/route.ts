@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -12,6 +13,12 @@ const AdminLoginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(1, "Enter your password."),
 });
+
+function timingSafeEqualString(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
@@ -38,12 +45,7 @@ export async function POST(request: Request) {
     ).toLowerCase();
     const submittedEmail = parsed.data.email.toLowerCase();
 
-    if (submittedEmail !== expectedEmail) {
-      return NextResponse.json(
-        { error: "Invalid email or password." },
-        { status: 401 }
-      );
-    }
+    const emailOk = timingSafeEqualString(submittedEmail, expectedEmail);
 
     const passwordHash = process.env.ADMIN_PASSWORD_HASH?.trim();
     const envPassword = process.env.ADMIN_PASSWORD?.trim();
@@ -57,9 +59,9 @@ export async function POST(request: Request) {
     const plainPassword = envPassword || "password";
     const passwordOk = passwordHash
       ? await bcrypt.compare(parsed.data.password, passwordHash)
-      : parsed.data.password === plainPassword;
+      : timingSafeEqualString(parsed.data.password, plainPassword);
 
-    if (!passwordOk) {
+    if (!emailOk || !passwordOk) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
@@ -67,7 +69,10 @@ export async function POST(request: Request) {
     }
 
     const token = await signSessionToken("admin", expectedEmail);
-    const res = NextResponse.json({ ok: true });
+    const res = NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
     res.cookies.set(SESSION_COOKIE_NAME, token, getCookieOptions("admin"));
     return res;
   } catch {

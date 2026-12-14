@@ -2013,7 +2013,8 @@ export async function getOwnerSummary(
         })
         .from(auditLog)
         .orderBy(desc(auditLog.createdAt))
-        .limit(10),
+        .limit(10)
+        .catch(() => []),
     ]);
 
   const showSlots = showRows.map(toShowSlot);

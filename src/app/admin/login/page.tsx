@@ -136,10 +136,11 @@ export default function AdminLoginPage() {
               <input
                 id="admin-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 w-full rounded-xl border border-line bg-bg/85 pl-10 pr-3.5 text-sm text-ink outline-none transition-colors focus:border-gold"
+                className="h-12 w-full rounded-xl border border-line bg-bg/85 pl-10 pr-3.5 text-base text-ink outline-none transition-colors focus:border-gold sm:text-sm"
               />
             </div>
           </div>
@@ -173,10 +174,11 @@ export default function AdminLoginPage() {
               <input
                 id="admin-password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-12 w-full rounded-xl border border-line bg-bg/85 pl-10 pr-12 text-sm text-ink outline-none transition-colors focus:border-gold"
+                className="h-12 w-full rounded-xl border border-line bg-bg/85 pl-10 pr-12 text-base text-ink outline-none transition-colors focus:border-gold sm:text-sm"
               />
               <button
                 type="button"
@@ -241,7 +243,7 @@ export default function AdminLoginPage() {
         <div className="mt-4 text-center">
           <Link
             href="/"
-            className="text-xs font-medium text-muted underline hover:text-ink"
+            className="inline-flex min-h-[44px] items-center text-xs font-medium text-muted underline hover:text-ink"
           >
             Back to theatre home
           </Link>

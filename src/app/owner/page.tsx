@@ -5,13 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   RiAlertLine,
   RiCheckDoubleLine,
-  RiCheckLine,
   RiCoinsFill,
-  RiFileCopyLine,
   RiHistoryLine,
   RiLogoutBoxRLine,
   RiMovie2Line,
-  RiRefreshLine,
   RiRestaurantLine,
   RiShoppingBasket2Fill,
   RiTicket2Line,
@@ -59,36 +56,50 @@ function formatAuditLabel(action: string): string {
   return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+const subscribeNoop = () => () => {};
+
+function getIstGreeting(): string {
+  const istHour = new Date(Date.now() + 5.5 * 60 * 60 * 1000).getUTCHours();
+  if (istHour >= 5 && istHour < 12) return "Good morning";
+  if (istHour >= 12 && istHour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 export default function OwnerDashboardPage() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
+  const greeting = React.useSyncExternalStore(
+    subscribeNoop,
+    getIstGreeting,
+    () => "Welcome back"
+  );
   const [range, setRange] = React.useState<OwnerRange>("today");
   const [summary, setSummary] = React.useState<OwnerSummary | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [refreshing, setRefreshing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [copied, setCopied] = React.useState(false);
   const abortRef = React.useRef<AbortController | null>(null);
 
   const loadSummary = React.useCallback(
-    async (targetRange: OwnerRange, manual = false) => {
+    async (targetRange: OwnerRange) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
-      if (manual) setRefreshing(true);
       setError(null);
+      let redirecting = false;
       try {
         const res = await fetch(
           `/api/owner/summary?range=${encodeURIComponent(targetRange)}`,
           { cache: "no-store", signal: controller.signal }
         );
         if (res.status === 401 || res.status === 403) {
+          redirecting = true;
           router.replace("/owner/login");
           return;
         }
         if (!res.ok) {
-          setError("Could not load executive summary. Please retry.");
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          setError(data.error ?? "Could not load summary. Please retry.");
           return;
         }
         const data = (await res.json()) as { summary: OwnerSummary };
@@ -97,9 +108,8 @@ export default function OwnerDashboardPage() {
         if ((err as { name?: string })?.name === "AbortError") return;
         setError("Network issue while loading summary. Please retry.");
       } finally {
-        if (abortRef.current === controller) {
+        if (abortRef.current === controller && !redirecting) {
           setLoading(false);
-          setRefreshing(false);
         }
       }
     },
@@ -110,14 +120,17 @@ export default function OwnerDashboardPage() {
     void loadSummary(range);
     const timer = setInterval(() => {
       if (!document.hidden) void loadSummary(range);
-    }, 15000);
+    }, 5000);
     const onVisible = () => {
       if (!document.hidden) void loadSummary(range);
     };
+    const onOnline = () => void loadSummary(range);
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
       abortRef.current?.abort();
     };
   }, [range, loadSummary]);
@@ -129,51 +142,6 @@ export default function OwnerDashboardPage() {
       // Redirect even if logout request fails offline
     } finally {
       router.replace("/owner/login");
-    }
-  };
-
-  const handleCopySummary = async () => {
-    if (!summary) return;
-    const rangeLabel =
-      summary.range === "today"
-        ? "Today"
-        : summary.range === "7d"
-          ? "Last 7 Days"
-          : "Last 30 Days";
-    const topScreen = summary.byScreen.reduce(
-      (best, cur) => (cur.revenuePaise > best.revenuePaise ? cur : best),
-      summary.byScreen[0] ?? { screenNumber: 1, revenuePaise: 0, orders: 0 }
-    );
-    const topSnack = summary.topItems[0];
-    const lines = [
-      `*${summary.theatreName} — Owner Summary (${rangeLabel})*`,
-      `Net Revenue: ${formatRupees(summary.netRevenuePaise)}`,
-      `Gross Sales: ${formatRupees(summary.grossRevenuePaise)} | Refunds: ${formatRupees(summary.refundedPaise)}`,
-      `Paid Orders: ${summary.paidOrderCount} (Collected: ${summary.collectedCount}, AOV: ${formatRupees(summary.aovPaise)})`,
-      `Top Screen: Screen ${topScreen.screenNumber} (${formatRupees(topScreen.revenuePaise)})`,
-      topSnack
-        ? `Top Snack: ${topSnack.name} (${topSnack.quantity} sold · ${formatRupees(topSnack.revenuePaise)})`
-        : "Top Snack: No sales yet",
-      `Alerts: ${summary.refundRequestedCount} pending refunds · ${summary.soldOutCount} sold out · ${summary.lowStockCount} low stock`,
-    ];
-    const text = lines.join("\n");
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Ignore clipboard failures
     }
   };
 
@@ -257,7 +225,7 @@ export default function OwnerDashboardPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-gold">
-                {summary?.theatreName ?? "Theatre Owner"}
+                {summary?.theatreName ?? "Theatre"} · Owner overview
               </span>
               {summary && (
                 <span
@@ -276,26 +244,19 @@ export default function OwnerDashboardPage() {
                 </span>
               )}
             </div>
-            <h1 className="font-display truncate text-2xl font-bold tracking-wide sm:text-3xl">
-              OWNER EXECUTIVE VIEW
+            <h1 className="font-display truncate text-2xl font-bold tracking-tight sm:text-3xl">
+              {greeting}
             </h1>
+            <p className="mt-0.5 text-xs text-muted">
+              {range === "today"
+                ? "Today at the theatre"
+                : range === "7d"
+                  ? "Last 7 days at the theatre"
+                  : "Last 30 days at the theatre"}
+            </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void loadSummary(range, true)}
-              disabled={refreshing}
-              aria-label="Refresh summary"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-surface px-3 text-xs font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
-            >
-              <RiRefreshLine
-                className={`size-4 ${refreshing ? "animate-spin" : ""}`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -346,39 +307,6 @@ export default function OwnerDashboardPage() {
               );
             })}
           </div>
-
-          <button
-            type="button"
-            disabled={!summary}
-            onClick={() => void handleCopySummary()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/10 bg-surface px-4 text-xs font-bold text-ink transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              {copied ? (
-                <motion.span
-                  key="copied"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="inline-flex items-center gap-1.5 text-ok"
-                >
-                  <RiCheckLine className="size-4" aria-hidden="true" />
-                  Copied Summary
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="copy"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  className="inline-flex items-center gap-1.5"
-                >
-                  <RiFileCopyLine className="size-4 text-gold" aria-hidden="true" />
-                  Copy Nightly Summary
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
         </div>
 
         {error && (
@@ -389,7 +317,7 @@ export default function OwnerDashboardPage() {
             <span>{error}</span>
             <button
               type="button"
-              onClick={() => void loadSummary(range, true)}
+              onClick={() => void loadSummary(range)}
               className="min-h-[44px] rounded-full bg-gold px-4 text-xs font-bold text-bg cursor-pointer"
             >
               Retry
