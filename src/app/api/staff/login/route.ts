@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  getCookieNameForRole,
   getCookieOptions,
-  SESSION_COOKIE_NAME,
   signSessionToken,
 } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
@@ -42,7 +42,11 @@ export async function POST(request: Request) {
 
     const token = await signSessionToken("staff", "kitchen-staff");
     const res = NextResponse.json({ ok: true });
-    res.cookies.set(SESSION_COOKIE_NAME, token, getCookieOptions("staff"));
+    res.cookies.set(
+      getCookieNameForRole("staff"),
+      token,
+      getCookieOptions("staff")
+    );
     return res;
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });

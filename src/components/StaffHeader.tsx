@@ -184,7 +184,7 @@ function StaffHeaderView({
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/logout", { method: "POST" });
+      await fetch("/api/logout?role=staff", { method: "POST" });
     } catch {
       // Redirect even if logout request fails offline
     } finally {

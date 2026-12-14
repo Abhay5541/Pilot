@@ -137,6 +137,7 @@ export default function OwnerLoginPage() {
                 id="owner-email"
                 type="email"
                 autoComplete="email"
+                placeholder="owner@cinema.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -175,6 +176,7 @@ export default function OwnerLoginPage() {
                 id="owner-password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
+                placeholder="Enter owner password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

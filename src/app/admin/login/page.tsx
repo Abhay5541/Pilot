@@ -137,6 +137,7 @@ export default function AdminLoginPage() {
                 id="admin-email"
                 type="email"
                 autoComplete="email"
+                placeholder="admin@cinema.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -175,6 +176,7 @@ export default function AdminLoginPage() {
                 id="admin-password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
+                placeholder="Enter admin password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

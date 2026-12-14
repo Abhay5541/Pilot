@@ -137,7 +137,7 @@ export default function OwnerDashboardPage() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/logout", { method: "POST" });
+      await fetch("/api/logout?role=owner", { method: "POST" });
     } catch {
       // Redirect even if logout request fails offline
     } finally {
@@ -146,7 +146,38 @@ export default function OwnerDashboardPage() {
   };
 
   const stats: Stat[] = React.useMemo(() => {
-    if (!summary) return [];
+    if (!summary) {
+      return [
+        {
+          label: "Net revenue",
+          value: "—",
+          delta: "Syncing...",
+          deltaColor: "neutral",
+          icon: RiCoinsFill,
+        },
+        {
+          label: "Paid orders",
+          value: "—",
+          delta: "Syncing...",
+          deltaColor: "neutral",
+          icon: RiCheckDoubleLine,
+        },
+        {
+          label: "Avg. order value",
+          value: "—",
+          delta: "Syncing...",
+          deltaColor: "neutral",
+          icon: RiShoppingBasket2Fill,
+        },
+        {
+          label: "Refunds & alerts",
+          value: "—",
+          delta: "Syncing...",
+          deltaColor: "neutral",
+          icon: RiTicket2Line,
+        },
+      ];
+    }
     const deltaLabel =
       summary.revenueDeltaPct !== null
         ? `${summary.revenueDeltaPct >= 0 ? "+" : ""}${summary.revenueDeltaPct}% vs yesterday`
@@ -332,18 +363,7 @@ export default function OwnerDashboardPage() {
             aria-label="Loading owner summary"
             className="space-y-6"
           >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[1, 2, 3, 4].map((n) => (
-                <div
-                  key={n}
-                  className="space-y-3 rounded-2xl border border-white/[0.07] bg-surface p-5"
-                >
-                  <Skeleton shape="text" className="h-4 w-24" />
-                  <Skeleton shape="text" className="h-8 w-28" />
-                  <Skeleton shape="text" className="h-3 w-32" />
-                </div>
-              ))}
-            </div>
+            <StatCards variant="plain" columns={4} stats={stats} />
             <div className="grid gap-5 lg:grid-cols-2">
               <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
               <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />

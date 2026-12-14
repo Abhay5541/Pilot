@@ -139,7 +139,7 @@ function AdminShellView({
             type="button"
             onClick={async () => {
               try {
-                await fetch("/api/logout", { method: "POST" });
+                await fetch("/api/logout?role=admin", { method: "POST" });
               } catch {
                 // Redirect even if logout request fails offline
               } finally {
@@ -208,7 +208,7 @@ function AdminShellView({
           type="button"
           onClick={async () => {
             try {
-              await fetch("/api/logout", { method: "POST" });
+              await fetch("/api/logout?role=admin", { method: "POST" });
             } catch {
               // Redirect even if logout request fails offline
             } finally {

@@ -3,8 +3,8 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  getCookieNameForRole,
   getCookieOptions,
-  SESSION_COOKIE_NAME,
   signSessionToken,
 } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -72,7 +72,11 @@ export async function POST(request: Request) {
       { ok: true },
       { headers: { "Cache-Control": "no-store" } }
     );
-    res.cookies.set(SESSION_COOKIE_NAME, token, getCookieOptions("owner"));
+    res.cookies.set(
+      getCookieNameForRole("owner"),
+      token,
+      getCookieOptions("owner")
+    );
     return res;
   } catch {
     return NextResponse.json(

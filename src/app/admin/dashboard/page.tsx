@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   RiAlertFill,
   RiArrowDownSLine,
@@ -92,9 +93,11 @@ export default function AdminDashboardPage() {
     pageSize: 6,
   });
 
+  const router = useRouter();
   const fetchAll = React.useCallback(async () => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
+    let redirecting = false;
     try {
       const [ordersRes, screensRes, stockRes, settingsRes] = await Promise.all([
         fetch("/api/orders", { cache: "no-store" }),
@@ -102,6 +105,11 @@ export default function AdminDashboardPage() {
         fetch("/api/menu/stock", { cache: "no-store" }),
         fetch("/api/settings", { cache: "no-store" }),
       ]);
+      if (ordersRes.status === 401 || ordersRes.status === 403) {
+        redirecting = true;
+        router.replace("/admin/login");
+        return;
+      }
       if (ordersRes.ok) {
         const d = (await ordersRes.json()) as { orders: Order[] };
         setOrders(d.orders ?? []);
@@ -129,9 +137,11 @@ export default function AdminDashboardPage() {
       // Ignore transient poll/network errors; next interval retries
     } finally {
       inFlightRef.current = false;
-      setLoading(false);
+      if (!redirecting) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [router]);
 
   React.useEffect(() => {
     setMounted(true);
