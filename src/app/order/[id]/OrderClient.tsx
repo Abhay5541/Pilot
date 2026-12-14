@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RiWhatsappLine } from "@remixicon/react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
+import { subscribeToSingleOrder } from "@/lib/realtime";
 import {
   Card,
   Header,
@@ -113,10 +114,17 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
 
       if (!cancelled) {
         const intervalMs =
-          typeof document !== "undefined" && document.hidden ? 10000 : 3500;
+          typeof document !== "undefined" && document.hidden ? 10000 : 2500;
         timerId = setTimeout(poll, intervalMs);
       }
     };
+
+    const unsubscribeRealtime = subscribeToSingleOrder(order.id, () => {
+      if (!cancelled) {
+        clearTimeout(timerId);
+        void poll();
+      }
+    });
 
     const onVisibilityChange = () => {
       if (!document.hidden) {
@@ -125,11 +133,12 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
       }
     };
 
-    timerId = setTimeout(poll, 3500);
+    timerId = setTimeout(poll, 2500);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       cancelled = true;
+      unsubscribeRealtime();
       clearTimeout(timerId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };

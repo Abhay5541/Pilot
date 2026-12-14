@@ -78,18 +78,32 @@ export default function OwnerDashboardPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
+  const inFlightRef = React.useRef(false);
+  const lastUpdatedRef = React.useRef<number>(0);
 
   const loadSummary = React.useCallback(
-    async (targetRange: OwnerRange) => {
-      abortRef.current?.abort();
+    async (targetRange: OwnerRange, forceFull = false) => {
+      if (forceFull) {
+        abortRef.current?.abort();
+        lastUpdatedRef.current = 0;
+      } else if (inFlightRef.current) {
+        return;
+      }
+
       const controller = new AbortController();
       abortRef.current = controller;
+      inFlightRef.current = true;
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       setError(null);
       let redirecting = false;
       try {
+        const sinceQuery =
+          !forceFull && lastUpdatedRef.current > 0
+            ? `&since=${lastUpdatedRef.current}`
+            : "";
         const res = await fetch(
-          `/api/owner/summary?range=${encodeURIComponent(targetRange)}`,
+          `/api/owner/summary?range=${encodeURIComponent(targetRange)}${sinceQuery}`,
           { cache: "no-store", signal: controller.signal }
         );
         if (res.status === 401 || res.status === 403) {
@@ -97,19 +111,32 @@ export default function OwnerDashboardPage() {
           router.replace("/owner/login");
           return;
         }
+        if (res.status === 304) {
+          return;
+        }
         if (!res.ok) {
           const data = (await res.json().catch(() => ({}))) as { error?: string };
           setError(data.error ?? "Could not load summary. Please retry.");
           return;
         }
-        const data = (await res.json()) as { summary: OwnerSummary };
+        const data = (await res.json()) as {
+          summary: OwnerSummary;
+          lastUpdatedMs?: number;
+        };
         setSummary(data.summary);
+        if (typeof data.lastUpdatedMs === "number" && data.lastUpdatedMs > 0) {
+          lastUpdatedRef.current = data.lastUpdatedMs;
+        }
       } catch (err) {
         if ((err as { name?: string })?.name === "AbortError") return;
         setError("Network issue while loading summary. Please retry.");
       } finally {
-        if (abortRef.current === controller && !redirecting) {
-          setLoading(false);
+        clearTimeout(timeoutId);
+        if (abortRef.current === controller) {
+          inFlightRef.current = false;
+          if (!redirecting) {
+            setLoading(false);
+          }
         }
       }
     },
@@ -117,21 +144,36 @@ export default function OwnerDashboardPage() {
   );
 
   React.useEffect(() => {
-    void loadSummary(range);
-    const timer = setInterval(() => {
-      if (!document.hidden) void loadSummary(range);
-    }, 5000);
-    const onVisible = () => {
-      if (!document.hidden) void loadSummary(range);
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout>;
+
+    const runPoll = async (forceFull = false) => {
+      await loadSummary(range, forceFull);
+      if (!cancelled && !document.hidden) {
+        timerId = setTimeout(() => void runPoll(false), 5000);
+      }
     };
-    const onOnline = () => void loadSummary(range);
+
+    void runPoll(true);
+    const onVisible = () => {
+      if (!document.hidden) {
+        clearTimeout(timerId);
+        void runPoll(false);
+      }
+    };
+    const onOnline = () => {
+      clearTimeout(timerId);
+      void runPoll(false);
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {
-      clearInterval(timer);
+      cancelled = true;
+      clearTimeout(timerId);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
       abortRef.current?.abort();
+      inFlightRef.current = false;
     };
   }, [range, loadSummary]);
 

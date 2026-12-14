@@ -94,13 +94,18 @@ export default function AdminDashboardPage() {
   });
 
   const router = useRouter();
+  const lastOrderUpdateRef = React.useRef<number>(0);
   const fetchAll = React.useCallback(async () => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     let redirecting = false;
     try {
+      const ordersUrl =
+        lastOrderUpdateRef.current > 0
+          ? `/api/orders?since=${lastOrderUpdateRef.current}`
+          : "/api/orders";
       const [ordersRes, screensRes, stockRes, settingsRes] = await Promise.all([
-        fetch("/api/orders", { cache: "no-store" }),
+        fetch(ordersUrl, { cache: "no-store" }),
         fetch("/api/screens", { cache: "no-store" }),
         fetch("/api/menu/stock", { cache: "no-store" }),
         fetch("/api/settings", { cache: "no-store" }),
@@ -110,9 +115,18 @@ export default function AdminDashboardPage() {
         router.replace("/admin/login");
         return;
       }
-      if (ordersRes.ok) {
+      if (ordersRes.status === 304) {
+        // Unchanged in DB; skip JSON parse and state update
+      } else if (ordersRes.ok) {
         const d = (await ordersRes.json()) as { orders: Order[] };
-        setOrders(d.orders ?? []);
+        const nextOrders = d.orders ?? [];
+        setOrders(nextOrders);
+        let maxTs = lastOrderUpdateRef.current;
+        for (const o of nextOrders) {
+          const ts = Date.parse(o.updatedAt);
+          if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+        }
+        lastOrderUpdateRef.current = maxTs;
       }
       if (screensRes.ok) {
         const d = (await screensRes.json()) as { screens: ScreenInfo[] };

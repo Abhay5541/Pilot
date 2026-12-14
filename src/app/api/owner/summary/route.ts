@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
-import { getOwnerSummary } from "@/lib/data";
+import { getOrdersLastUpdatedMs, getOwnerSummary } from "@/lib/data";
 
 const RangeSchema = z.enum(["today", "7d", "30d"]).default("today");
 
@@ -18,10 +18,21 @@ export async function GET(request: Request) {
     );
   }
 
+  const sinceParam = searchParams.get("since");
+  const sinceMs = sinceParam ? Number.parseInt(sinceParam, 10) : NaN;
+
   try {
+    const latestMs = await getOrdersLastUpdatedMs();
+    if (Number.isFinite(sinceMs) && sinceMs > 0 && latestMs > 0 && latestMs <= sinceMs) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     const summary = await getOwnerSummary(parsed.data);
     return NextResponse.json(
-      { summary },
+      { summary, lastUpdatedMs: latestMs },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {

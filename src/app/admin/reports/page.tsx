@@ -64,13 +64,28 @@ export default function AdminReportsPage() {
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [copied, setCopied] = React.useState(false);
+  const lastOrderUpdateRef = React.useRef<number>(0);
 
   const loadOrders = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/orders", { cache: "no-store" });
+      const url =
+        lastOrderUpdateRef.current > 0
+          ? `/api/orders?since=${lastOrderUpdateRef.current}`
+          : "/api/orders";
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.status === 304) {
+        return;
+      }
       if (res.ok) {
         const data = (await res.json()) as { orders: Order[] };
-        setOrders(data.orders ?? []);
+        const nextOrders = data.orders ?? [];
+        setOrders(nextOrders);
+        let maxTs = lastOrderUpdateRef.current;
+        for (const o of nextOrders) {
+          const ts = Date.parse(o.updatedAt);
+          if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+        }
+        lastOrderUpdateRef.current = maxTs;
       }
     } catch {
       // Ignore transient poll/network errors; next interval retries
@@ -85,7 +100,9 @@ export default function AdminReportsPage() {
     setToDate(today);
     setMounted(true);
     void loadOrders();
-    const timer = setInterval(() => void loadOrders(), 10000);
+    const timer = setInterval(() => {
+      if (!document.hidden) void loadOrders();
+    }, 10000);
     const onVisible = () => {
       if (!document.hidden) void loadOrders();
     };

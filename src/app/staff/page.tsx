@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
+import { subscribeToAllOrders } from "@/lib/realtime";
 import {
   RiCheckDoubleLine,
   RiRestaurantLine,
@@ -222,7 +223,10 @@ export default function StaffBoardPage() {
 
   React.useEffect(() => {
     void fetchAll();
-    const interval = setInterval(() => void fetchAll(), 5000);
+    const unsubscribeRealtime = subscribeToAllOrders(() => void fetchAll());
+    const interval = setInterval(() => {
+      if (!document.hidden) void fetchAll();
+    }, 3500);
     const onVisible = () => {
       if (!document.hidden) void fetchAll();
     };
@@ -236,6 +240,7 @@ export default function StaffBoardPage() {
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     return () => {
+      unsubscribeRealtime();
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
