@@ -458,8 +458,19 @@ async function appendAudit(
   });
 }
 
-async function expireStalePendingOrders(db: DbExecutor): Promise<void> {
-  const now = new Date();
+let lastExpireCheckMs = 0;
+const EXPIRE_THROTTLE_MS = 15_000;
+
+async function expireStalePendingOrders(
+  db: DbExecutor,
+  force = false
+): Promise<void> {
+  const nowMs = Date.now();
+  if (!force && nowMs - lastExpireCheckMs < EXPIRE_THROTTLE_MS) {
+    return;
+  }
+  lastExpireCheckMs = nowMs;
+  const now = new Date(nowMs);
   const expiredRows = await db
     .update(orders)
     .set({ status: "cancelled", updatedAt: now })
@@ -602,7 +613,7 @@ export async function createOrder(
 
   try {
     const createdOrder = await db.transaction(async (tx) => {
-      await expireStalePendingOrders(tx as unknown as DbExecutor);
+      await expireStalePendingOrders(tx as unknown as DbExecutor, true);
 
       const cfg = await loadSettingsRow(tx as unknown as DbExecutor);
       if (input.theatreSlug !== cfg.slug) {
