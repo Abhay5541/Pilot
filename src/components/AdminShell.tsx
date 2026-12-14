@@ -138,8 +138,13 @@ function AdminShellView({
           <button
             type="button"
             onClick={async () => {
-              await fetch("/api/logout", { method: "POST" });
-              router.push("/admin/login");
+              try {
+                await fetch("/api/logout", { method: "POST" });
+              } catch {
+                // Redirect even if logout request fails offline
+              } finally {
+                router.push("/admin/login");
+              }
             }}
             className="inline-flex min-h-[44px] items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:hidden cursor-pointer"
           >
@@ -202,8 +207,13 @@ function AdminShellView({
         <button
           type="button"
           onClick={async () => {
-            await fetch("/api/logout", { method: "POST" });
-            router.push("/admin/login");
+            try {
+              await fetch("/api/logout", { method: "POST" });
+            } catch {
+              // Redirect even if logout request fails offline
+            } finally {
+              router.push("/admin/login");
+            }
           }}
           className="mt-4 hidden min-h-[40px] w-full items-center justify-center rounded-xl border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:flex cursor-pointer"
         >

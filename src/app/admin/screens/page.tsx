@@ -107,6 +107,8 @@ export default function AdminScreensPage() {
           setCutoffMin(settingsData.settings.cutoffBeforeIntervalMinutes);
         }
       }
+    } catch {
+      // Ignore transient poll/network errors; next interval retries
     } finally {
       setLoading(false);
     }
@@ -122,22 +124,28 @@ export default function AdminScreensPage() {
     screenNumber: number,
     accepting: boolean
   ) => {
-    const res = await fetch("/api/screens", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        screenNumber,
-        autoSchedule: accepting,
-        orderingOpen: accepting,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        screens: ScreenInfo[];
-        shows?: ShowSlot[];
-      };
-      setScreens(data.screens ?? []);
-      if (data.shows) setShows(data.shows);
+    try {
+      const res = await fetch("/api/screens", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          screenNumber,
+          autoSchedule: accepting,
+          orderingOpen: accepting,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          screens: ScreenInfo[];
+          shows?: ShowSlot[];
+        };
+        setScreens(data.screens ?? []);
+        if (data.shows) setShows(data.shows);
+      } else {
+        toast.error("Could not update screen status");
+      }
+    } catch {
+      toast.error("Network error while updating screen status");
     }
   };
 
@@ -507,10 +515,13 @@ export default function AdminScreensPage() {
             ))
           ) : (
             visibleScreens.map((screen) => {
-            const acceptingOrders = screen.autoSchedule !== false;
             const screenShows = shows.filter(
               (sh) => sh.screenNumber === screen.screenNumber
             );
+            const hasScheduledShow =
+              screenShows.length > 0 && Boolean(screen.activeShowId);
+            const acceptingOrders =
+              hasScheduledShow && screen.autoSchedule !== false;
             return (
               <section
                 key={screen.screenNumber}
@@ -536,6 +547,7 @@ export default function AdminScreensPage() {
                   <Switch
                     size="sm"
                     isSelected={acceptingOrders}
+                    isDisabled={!hasScheduledShow}
                     onChange={(val) =>
                       toggleScreenAccepting(screen.screenNumber, val)
                     }
@@ -548,17 +560,22 @@ export default function AdminScreensPage() {
                 {/* Active show summary */}
                 <div className="rounded-xl bg-bg/60 px-3.5 py-2.5 text-xs">
                   <p className="font-semibold text-ink">
-                    Active: {screen.movieName}{" "}
-                    <span className="font-normal text-muted">
-                      ({screen.showTime})
-                    </span>
+                    Active: {screen.movieName}
+                    {screen.showTime ? (
+                      <span className="font-normal text-muted">
+                        {" "}
+                        ({screen.showTime})
+                      </span>
+                    ) : null}
                   </p>
                   <p className="mt-0.5 text-muted">
-                    {!acceptingOrders
-                      ? `Ordering paused manually for Screen ${screen.screenNumber}.`
-                      : screen.orderingOpen
-                        ? `Interval in ${screen.intervalInMinutes} min · Auto-closes ${cutoffMin} min before ${screen.intervalTime || "interval"}.`
-                        : `Closed (within ${cutoffMin} min of ${screen.intervalTime || "interval"} or show ended).`}
+                    {!hasScheduledShow
+                      ? "No show scheduled — ordering is closed automatically."
+                      : !acceptingOrders
+                        ? `Ordering paused manually for Screen ${screen.screenNumber}.`
+                        : screen.orderingOpen
+                          ? `Interval in ${screen.intervalInMinutes} min · Auto-closes ${cutoffMin} min before ${screen.intervalTime || "interval"}.`
+                          : `Closed (opens 10 min before ${screen.showTime}, or within ${cutoffMin} min of ${screen.intervalTime || "interval"} / show ended).`}
                   </p>
                 </div>
 

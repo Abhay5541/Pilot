@@ -66,6 +66,8 @@ export default function AdminReportsPage() {
         const data = (await res.json()) as { orders: Order[] };
         setOrders(data.orders ?? []);
       }
+    } catch {
+      // Ignore transient poll/network errors; next interval retries
     } finally {
       setLoading(false);
     }

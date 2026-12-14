@@ -82,6 +82,8 @@ export default function AdminMenuPage() {
             setLowStockThreshold(data.settings.lowStockThreshold);
           }
         }
+      } catch {
+        toast.error("Could not load menu items");
       } finally {
         setLoading(false);
       }
@@ -92,11 +94,24 @@ export default function AdminMenuPage() {
     setItems((curr) =>
       curr.map((m) => (m.id === itemId ? { ...m, inStock } : m))
     );
-    await fetch("/api/menu/stock", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, inStock }),
-    });
+    try {
+      const res = await fetch("/api/menu/stock", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId, inStock }),
+      });
+      if (!res.ok) {
+        setItems((curr) =>
+          curr.map((m) => (m.id === itemId ? { ...m, inStock: !inStock } : m))
+        );
+        toast.error("Could not update stock");
+      }
+    } catch {
+      setItems((curr) =>
+        curr.map((m) => (m.id === itemId ? { ...m, inStock: !inStock } : m))
+      );
+      toast.error("Network error while updating stock");
+    }
   };
 
   const toggleFeatured = async (itemId: string, nextFeatured: boolean) => {
@@ -105,11 +120,28 @@ export default function AdminMenuPage() {
         m.id === itemId ? { ...m, isFeatured: nextFeatured } : m
       )
     );
-    await fetch("/api/menu/stock", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, isFeatured: nextFeatured }),
-    });
+    try {
+      const res = await fetch("/api/menu/stock", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId, isFeatured: nextFeatured }),
+      });
+      if (!res.ok) {
+        setItems((curr) =>
+          curr.map((m) =>
+            m.id === itemId ? { ...m, isFeatured: !nextFeatured } : m
+          )
+        );
+        toast.error("Could not update featured item");
+      }
+    } catch {
+      setItems((curr) =>
+        curr.map((m) =>
+          m.id === itemId ? { ...m, isFeatured: !nextFeatured } : m
+        )
+      );
+      toast.error("Network error while updating featured item");
+    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {

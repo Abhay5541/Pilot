@@ -257,26 +257,43 @@ function pickActiveShowForScreen(
   return upcoming ?? screenShows[screenShows.length - 1];
 }
 
+const PRE_SHOW_OPEN_MS = 10 * 60_000;
+
 function resolveScreenState(
   raw: typeof screens.$inferSelect,
   allShows: ShowSlot[],
   cfg: typeof settings.$inferSelect
 ): ScreenInfo {
   const activeShow = pickActiveShowForScreen(raw.screenNumber, allShows);
+  if (!activeShow) {
+    return {
+      theatreSlug: cfg.slug,
+      theatreName: cfg.name,
+      screenNumber: raw.screenNumber,
+      movieName: "No show scheduled",
+      showTime: "",
+      intervalTime: "",
+      activeShowId: undefined,
+      autoSchedule: raw.autoSchedule,
+      intervalInMinutes: 0,
+      orderingOpen: false,
+    };
+  }
+
   const resolved: ScreenInfo = {
     theatreSlug: cfg.slug,
     theatreName: cfg.name,
     screenNumber: raw.screenNumber,
-    movieName: activeShow?.movieName ?? "No show scheduled",
-    showTime: activeShow?.startTime ?? "7:30 PM",
-    intervalTime: activeShow?.intervalStartTime ?? "8:30 PM",
-    activeShowId: activeShow?.id,
+    movieName: activeShow.movieName,
+    showTime: activeShow.startTime,
+    intervalTime: activeShow.intervalStartTime,
+    activeShowId: activeShow.id,
     autoSchedule: raw.autoSchedule,
     intervalInMinutes: 0,
     orderingOpen: raw.orderingOpen,
   };
 
-  if (cfg.pauseAllOrdering || activeShow?.paused) {
+  if (cfg.pauseAllOrdering || activeShow.paused) {
     return {
       ...resolved,
       orderingOpen: false,
@@ -292,27 +309,31 @@ function resolveScreenState(
     };
   }
 
-  const rawSpan = activeShow
-    ? normalizeShowSpan(
-        activeShow.startTime,
-        activeShow.intervalStartTime,
-        activeShow.intervalEndTime,
-        activeShow.endTime
-      )
-    : null;
+  const rawSpan = normalizeShowSpan(
+    activeShow.startTime,
+    activeShow.intervalStartTime,
+    activeShow.intervalEndTime,
+    activeShow.endTime
+  );
+  if (!rawSpan) {
+    return {
+      ...resolved,
+      orderingOpen: false,
+      intervalInMinutes: 0,
+    };
+  }
+
   const now = Date.now();
   const isYesterdaySpan =
-    rawSpan !== null &&
     !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
     now >= rawSpan.startMs - DAY_MS &&
     now <= rawSpan.endMs - DAY_MS;
-  const intervalMs = rawSpan
-    ? rawSpan.intStartMs - (isYesterdaySpan ? DAY_MS : 0)
-    : parseTodayTimeMs(resolved.intervalTime);
-  if (intervalMs === null) {
-    return resolved;
-  }
-  const endMs = rawSpan ? rawSpan.endMs - (isYesterdaySpan ? DAY_MS : 0) : null;
+  const shift = isYesterdaySpan ? DAY_MS : 0;
+  const startMs = rawSpan.startMs - shift;
+  const intervalMs = rawSpan.intStartMs - shift;
+  const endMs = rawSpan.endMs - shift;
+
+  const openAtMs = startMs - PRE_SHOW_OPEN_MS;
   const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
   const cutoffMs = intervalMs - cfg.cutoffBeforeIntervalMinutes * 60_000;
   const orderingClosesInMinutes = Math.max(0, Math.ceil((cutoffMs - now) / 60_000));
@@ -325,8 +346,9 @@ function resolveScreenState(
     .format(new Date(cutoffMs))
     .toUpperCase();
   const orderingOpen =
+    now >= openAtMs &&
     now < cutoffMs &&
-    (endMs === null || now <= endMs);
+    now <= endMs;
 
   return {
     ...resolved,

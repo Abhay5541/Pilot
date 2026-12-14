@@ -12,6 +12,7 @@ import {
 import { StaffHeader } from "@/components/StaffHeader";
 import { FoodArt } from "@/components/FoodArt";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { toast } from "@/components/base/toast/toast";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
   popcorn: "Popcorn",
@@ -63,6 +64,8 @@ export default function StaffInventoryPage() {
         );
         setItems(sorted);
       }
+    } catch {
+      // Ignore transient poll/network errors; next interval retries
     } finally {
       setLoading(false);
     }
@@ -110,15 +113,24 @@ export default function StaffInventoryPage() {
           : m
       )
     );
-    await fetch("/api/menu/stock", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itemId,
-        inStock: clamped > 0,
-        stockQty: clamped,
-      }),
-    });
+    try {
+      const res = await fetch("/api/menu/stock", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemId,
+          inStock: clamped > 0,
+          stockQty: clamped,
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Could not update stock");
+        void load();
+      }
+    } catch {
+      toast.error("Network error while updating stock");
+      void load();
+    }
   };
 
   const adjustQty = async (itemId: string, delta: number) => {
@@ -135,22 +147,30 @@ export default function StaffInventoryPage() {
         return { ...m, stockQty: next, inStock: next > 0 };
       })
     );
-    const res = await fetch("/api/menu/stock", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itemId,
-        inStock: true,
-        stockDelta: delta,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { item?: MenuItem };
-      if (data.item) {
-        setItems((curr) =>
-          curr.map((m) => (m.id === itemId ? data.item! : m))
-        );
+    try {
+      const res = await fetch("/api/menu/stock", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemId,
+          inStock: true,
+          stockDelta: delta,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { item?: MenuItem };
+        if (data.item) {
+          setItems((curr) =>
+            curr.map((m) => (m.id === itemId ? data.item! : m))
+          );
+        }
+      } else {
+        toast.error("Could not update stock");
+        void load();
       }
+    } catch {
+      toast.error("Network error while updating stock");
+      void load();
     }
   };
 

@@ -11,6 +11,7 @@ import {
 } from "@/components/base/accordion/accordion";
 import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
+import { toast } from "@/components/base/toast/toast";
 
 export default function StaffSearchPage() {
   const router = useRouter();
@@ -28,14 +29,18 @@ export default function StaffSearchPage() {
   }, [query]);
 
   const loadOrders = React.useCallback(async () => {
-    const res = await fetch("/api/orders", { cache: "no-store" });
-    if (res.status === 401) {
-      router.replace("/staff/login");
-      return;
-    }
-    if (res.ok) {
-      const data = (await res.json()) as { orders: Order[] };
-      setOrders(data.orders ?? []);
+    try {
+      const res = await fetch("/api/orders", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/staff/login");
+        return;
+      }
+      if (res.ok) {
+        const data = (await res.json()) as { orders: Order[] };
+        setOrders(data.orders ?? []);
+      }
+    } catch {
+      // Ignore transient network errors
     }
   }, [router]);
 
@@ -64,16 +69,22 @@ export default function StaffSearchPage() {
   }, [orders, debouncedQuery]);
 
   const markCollected = async (orderId: string) => {
-    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "collected" }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { order: Order };
-      setOrders((curr) =>
-        curr.map((o) => (o.id === orderId ? data.order : o))
-      );
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "collected" }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { order: Order };
+        setOrders((curr) =>
+          curr.map((o) => (o.id === orderId ? data.order : o))
+        );
+      } else {
+        toast.error("Could not mark order collected");
+      }
+    } catch {
+      toast.error("Network error while updating order");
     }
   };
 

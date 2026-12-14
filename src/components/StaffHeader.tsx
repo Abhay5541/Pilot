@@ -183,8 +183,13 @@ function StaffHeaderView({
   const alertCount = soldOutItems.length + lowStockItems.length;
 
   const handleLogout = async () => {
-    await fetch("/api/logout", { method: "POST" });
-    router.push("/staff/login");
+    try {
+      await fetch("/api/logout", { method: "POST" });
+    } catch {
+      // Redirect even if logout request fails offline
+    } finally {
+      router.push("/staff/login");
+    }
   };
   return (
     <header className="w-full px-4 pt-3">

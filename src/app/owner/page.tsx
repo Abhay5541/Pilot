@@ -125,6 +125,8 @@ export default function OwnerDashboardPage() {
   const handleLogout = async () => {
     try {
       await fetch("/api/logout", { method: "POST" });
+    } catch {
+      // Redirect even if logout request fails offline
     } finally {
       router.replace("/owner/login");
     }

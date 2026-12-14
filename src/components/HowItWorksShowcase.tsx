@@ -329,8 +329,8 @@ export function HowItWorksShowcase() {
                   </div>
                 ) : (
                   <div className="mt-3 rounded-xl border border-danger/35 bg-danger/10 p-4 text-xs text-muted">
-                    Ordering for Screen {currentScreen.screenNumber} (
-                    {currentScreen.showTime}) has closed before the interval.
+                    Ordering for Screen {currentScreen.screenNumber}
+                    {currentScreen.showTime ? ` (${currentScreen.showTime})` : ""} has closed before the interval.
                   </div>
                 )}
               </motion.div>

@@ -29,20 +29,24 @@ export default function AdminQrPage() {
       setOrigin(window.location.origin);
     }
     void (async () => {
-      const [screensRes, settingsRes] = await Promise.all([
-        fetch("/api/screens", { cache: "no-store" }),
-        fetch("/api/settings", { cache: "no-store" }),
-      ]);
-      if (screensRes.ok) {
-        const data = (await screensRes.json()) as { screens: ScreenInfo[] };
-        const nums = (data.screens ?? []).map((s) => s.screenNumber);
-        if (nums.length > 0) setScreens(nums);
-      }
-      if (settingsRes.ok) {
-        const sData = (await settingsRes.json()) as {
-          settings?: { slug?: string };
-        };
-        if (sData.settings?.slug) setTheatreSlug(sData.settings.slug);
+      try {
+        const [screensRes, settingsRes] = await Promise.all([
+          fetch("/api/screens", { cache: "no-store" }),
+          fetch("/api/settings", { cache: "no-store" }),
+        ]);
+        if (screensRes.ok) {
+          const data = (await screensRes.json()) as { screens: ScreenInfo[] };
+          const nums = (data.screens ?? []).map((s) => s.screenNumber);
+          if (nums.length > 0) setScreens(nums);
+        }
+        if (settingsRes.ok) {
+          const sData = (await settingsRes.json()) as {
+            settings?: { slug?: string };
+          };
+          if (sData.settings?.slug) setTheatreSlug(sData.settings.slug);
+        }
+      } catch {
+        // Ignore transient network errors on initial QR metadata load
       }
     })();
   }, []);

@@ -125,6 +125,8 @@ export default function AdminDashboardPage() {
           second: "2-digit",
         })
       );
+    } catch {
+      // Ignore transient poll/network errors; next interval retries
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -399,10 +401,13 @@ export default function AdminDashboardPage() {
                     {s.movieName}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    Show {s.showTime} ·{" "}
-                    {s.intervalInMinutes > 0
-                      ? `${s.intervalInMinutes}m to interval`
-                      : "Interval passed"}
+                    {s.showTime
+                      ? `Show ${s.showTime} · ${
+                          s.intervalInMinutes > 0
+                            ? `${s.intervalInMinutes}m to interval`
+                            : "Interval passed"
+                        }`
+                      : "Ordering closed"}
                   </p>
                 </div>
               ))

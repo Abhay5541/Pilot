@@ -28,6 +28,8 @@ export default function AdminUncollectedPage() {
             )
           );
         }
+      } catch {
+        toast.error("Could not load refund requests");
       } finally {
         setLoading(false);
       }
@@ -39,16 +41,20 @@ export default function AdminUncollectedPage() {
     const target = refundTarget;
     setRefundTarget(null);
 
-    const res = await fetch(`/api/orders/${encodeURIComponent(target.id)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "refunded" }),
-    });
-    if (res.ok) {
-      setOrders((curr) => curr.filter((o) => o.id !== target.id));
-      toast.success(`Refund issued for ${target.token}`);
-    } else {
-      toast.error("Could not issue refund");
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(target.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "refunded" }),
+      });
+      if (res.ok) {
+        setOrders((curr) => curr.filter((o) => o.id !== target.id));
+        toast.success(`Refund issued for ${target.token}`);
+      } else {
+        toast.error("Could not issue refund");
+      }
+    } catch {
+      toast.error("Network error while issuing refund");
     }
   };
 
