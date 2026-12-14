@@ -11,8 +11,8 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const theatreName = useTheatreName();
   const prefersReducedMotion = useReducedMotion();
-  const [email, setEmail] = React.useState("admin@cinema.com");
-  const [password, setPassword] = React.useState("password");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [signingIn, setSigningIn] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
