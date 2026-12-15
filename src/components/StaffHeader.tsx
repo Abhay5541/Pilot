@@ -21,7 +21,6 @@ const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 const STAFF_TABS = [
   { href: "/staff", key: "board", label: "Orders" },
   { href: "/staff/inventory", key: "inventory", label: "Inventory" },
-  { href: "/staff/search", key: "search", label: "Collected" },
 ] as const;
 
 type StaffTabKey = "board" | "inventory" | "search" | "uncollected" | "login";
