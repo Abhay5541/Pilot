@@ -11,7 +11,9 @@ import {
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
 import { FoodArt } from "@/components/FoodArt";
+import { SearchField } from "@/components/base/search-field/search-field";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { StatusDot } from "@/components/base/badges/status-dot";
 import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
 
@@ -38,9 +40,12 @@ export default function StaffInventoryPage() {
   const [activeCategory, setActiveCategory] = React.useState<
     "all" | MenuCategory
   >("all");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const inFlightRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
-    if (pinnedRef.current) return;
+    if (pinnedRef.current || inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const [res, settingsRes] = await Promise.all([
         fetch("/api/menu/stock", { cache: "no-store" }),
@@ -68,16 +73,19 @@ export default function StaffInventoryPage() {
     } catch {
       // Ignore transient poll/network errors; next interval retries
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   React.useEffect(() => {
     void load();
     const unsubscribeRealtime = subscribeToTables(["menu_items"], () => {
       if (!document.hidden) void load();
     });
-    const timer = setInterval(() => void load(), 5000);
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 10000);
     const onVisible = () => {
       if (!document.hidden) void load();
     };
@@ -194,18 +202,32 @@ export default function StaffInventoryPage() {
   const soldOutCount = items.filter((m) => !m.inStock || m.stockQty === 0).length;
   const lowStockCount = items.filter((m) => m.inStock && m.stockQty > 0 && m.stockQty <= lowStockThreshold).length;
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleItems = React.useMemo(() => {
+    if (!normalizedQuery) return items;
+    return items.filter(
+      (m) =>
+        m.name.toLowerCase().includes(normalizedQuery) ||
+        CATEGORY_LABELS[m.category].toLowerCase().includes(normalizedQuery)
+    );
+  }, [items, normalizedQuery]);
+
   const restockSet = React.useMemo(() => new Set(restockIds), [restockIds]);
   const restockItems = React.useMemo(
     () =>
-      activeCategory === "all"
-        ? items.filter((m) => restockSet.has(m.id))
+      activeCategory === "all" && !normalizedQuery
+        ? visibleItems.filter((m) => restockSet.has(m.id))
         : [],
-    [activeCategory, items, restockSet]
+    [activeCategory, normalizedQuery, visibleItems, restockSet]
   );
 
   const renderItemCard = (item: MenuItem) => {
     const isSoldOut = !item.inStock || item.stockQty === 0;
     const isLowStock = !isSoldOut && item.stockQty <= lowStockThreshold;
+    const stockCap = Math.max(25, lowStockThreshold * 4);
+    const stockRatio = isSoldOut
+      ? 0
+      : Math.max(0.06, Math.min(1, item.stockQty / stockCap));
     return (
       <article
         key={item.id}
@@ -243,6 +265,29 @@ export default function StaffInventoryPage() {
               </span>
             </p>
           </div>
+          <button
+            type="button"
+            disabled={isSoldOut}
+            aria-label={`Mark ${item.name} out of stock`}
+            onClick={() => void updateQty(item.id, 0)}
+            className="min-h-[44px] shrink-0 rounded-lg border border-danger/35 bg-danger/10 px-3 text-xs font-bold text-danger transition-colors hover:bg-danger/20 active:scale-[0.96] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Out
+          </button>
+        </div>
+
+        {/* GPU-only visual stock bar */}
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-bg/80"
+        >
+          <div
+            className={[
+              "h-full w-full origin-left transition-transform duration-300 ease-out motion-reduce:duration-0",
+              isSoldOut ? "bg-danger" : isLowStock ? "bg-gold" : "bg-ok",
+            ].join(" ")}
+            style={{ transform: `scaleX(${stockRatio})` }}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
@@ -311,13 +356,21 @@ export default function StaffInventoryPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
-      <StaffHeader active="inventory" right="Kitchen inventory" />
+      <StaffHeader
+        active="inventory"
+        right={
+          <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-ok/30 bg-ok/10 px-2.5 text-xs font-semibold text-ok">
+            <StatusDot color="green" halo className="animate-pulse" />
+            <span>Live</span>
+          </span>
+        }
+      />
 
       <main className="mx-auto w-full max-w-6xl space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl font-bold">
-              ITEM QUANTITIES ({items.length})
+              Inventory ({items.length})
             </h1>
             {soldOutCount > 0 && (
               <span className="rounded-full border border-danger/40 bg-danger/15 px-2.5 py-0.5 text-xs font-bold text-danger">
@@ -329,6 +382,15 @@ export default function StaffInventoryPage() {
                 {lowStockCount} low stock
               </span>
             )}
+          </div>
+
+          <div className="w-full sm:w-64">
+            <SearchField
+              aria-label="Search inventory items"
+              placeholder="Search snacks..."
+              value={searchQuery}
+              onChange={setSearchQuery}
+            />
           </div>
         </div>
 
@@ -347,7 +409,7 @@ export default function StaffInventoryPage() {
                   type="button"
                   onClick={() => setActiveCategory(cat)}
                   className={[
-                    "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
+                    "relative min-h-[44px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
                     isActive ? "text-bg" : "text-muted hover:text-ink",
                   ].join(" ")}
                 >
@@ -414,13 +476,19 @@ export default function StaffInventoryPage() {
               ))}
             </div>
           </section>
+        ) : visibleItems.length === 0 ? (
+          <div className="rounded-xl border border-white/[0.07] bg-surface p-5 text-center text-sm text-muted">
+            No snacks match &ldquo;{searchQuery.trim()}&rdquo;.
+          </div>
         ) : (
           (activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
             (cat) => {
-              const groupItems = items.filter(
+              const groupItems = visibleItems.filter(
                 (item) =>
                   item.category === cat &&
-                  (activeCategory !== "all" || !restockSet.has(item.id))
+                  (activeCategory !== "all" ||
+                    Boolean(normalizedQuery) ||
+                    !restockSet.has(item.id))
               );
               if (groupItems.length === 0) return null;
               return (
