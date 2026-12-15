@@ -87,12 +87,21 @@ function ActiveDot({ cx: x, cy: y }: { cx?: number; cy?: number }) {
 export function RevenueChartCard({
   data = REVENUE_DATA,
   title = "Revenue",
+  currentLabel = "This year",
+  previousLabel = "Last year",
+  showComparison = true,
   className,
 }: {
   /** Twelve points, one per month; defaults to the demo year. */
   data?: RevenuePoint[];
   /** Headline label when no month is hovered. */
   title?: string;
+  /** Legend label for the current series. */
+  currentLabel?: string;
+  /** Legend label for the comparison series. */
+  previousLabel?: string;
+  /** Show prior-period comparison line, chip, and legend. */
+  showComparison?: boolean;
   className?: string;
 } = {}) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -130,23 +139,29 @@ export function RevenueChartCard({
             >
               ₹{formatMoney(display)}
             </p>
-            <Chip variant="bold" color={delta.color}>
-              {delta.label}
-            </Chip>
+            {showComparison && (
+              <Chip variant="bold" color={delta.color}>
+                {delta.label}
+              </Chip>
+            )}
           </div>
-          <p className="text-body-2-medium text-text-tertiary tabular-nums">
-            ₹{formatMoney(comparison)} {point ? "previous period" : "prior period"}
-          </p>
+          {showComparison && (
+            <p className="text-body-2-medium text-text-tertiary tabular-nums">
+              ₹{formatMoney(comparison)} {point ? "previous period" : "prior period"}
+            </p>
+          )}
         </div>
         <dl className="flex shrink-0 items-center gap-4 text-body-2-medium text-text-secondary">
           <div className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-chart-2-active" aria-hidden />
-            <dt>This year</dt>
+            <dt>{currentLabel}</dt>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-chart-neutral" aria-hidden />
-            <dt>Last year</dt>
-          </div>
+          {showComparison && (
+            <div className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-chart-neutral" aria-hidden />
+              <dt>{previousLabel}</dt>
+            </div>
+          )}
         </dl>
       </div>
 
@@ -189,17 +204,19 @@ export function RevenueChartCard({
               content={() => null}
               cursor={{ stroke: "var(--color-chart-cursor)", strokeWidth: 1, strokeDasharray: "4 4" }}
             />
-            <Line
-              type="monotone"
-              dataKey="previous"
-              stroke="var(--color-chart-neutral)"
-              strokeWidth={2}
-              strokeDasharray="5 5"
-              dot={false}
-              activeDot={false}
-              isAnimationActive
-              animationDuration={450}
-            />
+            {showComparison && (
+              <Line
+                type="monotone"
+                dataKey="previous"
+                stroke="var(--color-chart-neutral)"
+                strokeWidth={2}
+                strokeDasharray="5 5"
+                dot={false}
+                activeDot={false}
+                isAnimationActive
+                animationDuration={450}
+              />
+            )}
             <Area
               type="monotone"
               dataKey="current"

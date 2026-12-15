@@ -617,7 +617,7 @@ export function StatCards({
   /** Columns at the widest breakpoint - 2 keeps the grid two-up for
    *  narrower hosts (docs previews, split layouts), 1 pins a single
    *  column at every width. */
-  columns?: 1 | 2 | 4;
+  columns?: 1 | 2 | 4 | 5;
   className?: string;
 } = {}) {
   const localize = useTemplateCopy();
@@ -666,6 +666,10 @@ export function StatCards({
             ? "grid-cols-1 sm:grid-cols-2"
             : "grid-cols-2",
         columns === 4 && (variant === "footer" ? "xl:grid-cols-4" : "lg:grid-cols-4"),
+        columns === 5 &&
+          (variant === "footer"
+            ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+            : "sm:grid-cols-3 lg:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-3 lg:[&>*:last-child]:col-span-1"),
         className,
       )}
     >

@@ -12,6 +12,7 @@ import {
   RiRestaurantLine,
   RiShoppingBasket2Fill,
   RiTicket2Line,
+  RiTimerLine,
 } from "@remixicon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -38,7 +39,45 @@ const RANGE_OPTIONS: Array<{ id: OwnerRange; label: string }> = [
   { id: "today", label: "Today" },
   { id: "7d", label: "7 Days" },
   { id: "30d", label: "30 Days" },
+  { id: "custom", label: "Custom" },
 ];
+
+function getIstTodayYmd(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+}
+
+function formatRangeSubtitle(
+  range: OwnerRange,
+  fromDate: string,
+  toDate: string
+): string {
+  if (range === "today") return "Today at the theatre";
+  if (range === "7d") return "Last 7 days at the theatre";
+  if (range === "30d") return "Last 30 days at the theatre";
+  if (!fromDate) return "Custom range at the theatre";
+  const fmt = (ymd: string) => {
+    const ms = Date.parse(`${ymd}T00:00:00+05:30`);
+    if (!Number.isFinite(ms)) return ymd;
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+    }).format(new Date(ms));
+  };
+  return !toDate || fromDate === toDate
+    ? `${fmt(fromDate)} at the theatre`
+    : `${fmt(fromDate)} – ${fmt(toDate)} at the theatre`;
+}
+
+function formatPrepDuration(seconds: number | null): string {
+  if (seconds === null) return "—";
+  if (seconds < 60) return `${seconds}s`;
+  const mins = Math.floor(seconds / 60);
+  const rem = seconds % 60;
+  return rem === 0 ? `${mins}m` : `${mins}m ${rem}s`;
+}
 
 function formatAuditTime(iso: string): string {
   const ms = Date.parse(iso);
@@ -75,18 +114,33 @@ export default function OwnerDashboardPage() {
     () => "Welcome back"
   );
   const [range, setRange] = React.useState<OwnerRange>("today");
+  const [todayYmd, setTodayYmd] = React.useState<string>("");
+  const [fromDate, setFromDate] = React.useState<string>("");
+  const [toDate, setToDate] = React.useState<string>("");
+  React.useEffect(() => {
+    const today = getIstTodayYmd();
+    setTodayYmd(today);
+    setFromDate((prev) => prev || today);
+    setToDate((prev) => prev || today);
+  }, []);
   const [summary, setSummary] = React.useState<OwnerSummary | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const inFlightRef = React.useRef(false);
   const lastUpdatedRef = React.useRef<number>(0);
-  const activeRangeRef = React.useRef<OwnerRange>(range);
+  const activeKeyRef = React.useRef<string>(`${range}:${fromDate}:${toDate}`);
   React.useEffect(() => {
-    activeRangeRef.current = range;
-  }, [range]);
+    activeKeyRef.current = `${range}:${fromDate}:${toDate}`;
+  }, [range, fromDate, toDate]);
 
   const loadSummary = React.useCallback(
-    async (targetRange: OwnerRange, forceFull = false) => {
+    async (
+      targetRange: OwnerRange,
+      targetFrom: string,
+      targetTo: string,
+      forceFull = false
+    ) => {
+      const requestKey = `${targetRange}:${targetFrom}:${targetTo}`;
       if (forceFull) {
         lastUpdatedRef.current = 0;
       } else if (inFlightRef.current) {
@@ -97,15 +151,18 @@ export default function OwnerDashboardPage() {
       setError(null);
       let redirecting = false;
       try {
-        const sinceQuery =
-          !forceFull && lastUpdatedRef.current > 0
-            ? `&since=${lastUpdatedRef.current}`
-            : "";
-        const res = await fetch(
-          `/api/owner/summary?range=${encodeURIComponent(targetRange)}${sinceQuery}`,
-          { cache: "no-store" }
-        );
-        if (targetRange !== activeRangeRef.current) return;
+        const params = new URLSearchParams({ range: targetRange });
+        if (targetRange === "custom") {
+          if (targetFrom) params.set("from", targetFrom);
+          if (targetTo) params.set("to", targetTo);
+        }
+        if (!forceFull && lastUpdatedRef.current > 0) {
+          params.set("since", String(lastUpdatedRef.current));
+        }
+        const res = await fetch(`/api/owner/summary?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (requestKey !== activeKeyRef.current) return;
         if (res.status === 401 || res.status === 403) {
           redirecting = true;
           router.replace("/owner/login");
@@ -123,13 +180,13 @@ export default function OwnerDashboardPage() {
           summary: OwnerSummary;
           lastUpdatedMs?: number;
         };
-        if (targetRange !== activeRangeRef.current) return;
+        if (requestKey !== activeKeyRef.current) return;
         setSummary(data.summary);
         if (typeof data.lastUpdatedMs === "number" && data.lastUpdatedMs > 0) {
           lastUpdatedRef.current = data.lastUpdatedMs;
         }
       } catch {
-        if (targetRange === activeRangeRef.current) {
+        if (requestKey === activeKeyRef.current) {
           setError("Network issue while loading summary. Please retry.");
         }
       } finally {
@@ -143,20 +200,20 @@ export default function OwnerDashboardPage() {
   );
 
   React.useEffect(() => {
-    void loadSummary(range, true);
+    void loadSummary(range, fromDate, toDate, true);
     const unsubscribeRealtime = subscribeToTables(
       ["orders", "menu_items", "screens", "shows"],
       () => {
-        if (!document.hidden) void loadSummary(range);
+        if (!document.hidden) void loadSummary(range, fromDate, toDate);
       }
     );
     const timer = setInterval(() => {
-      if (!document.hidden) void loadSummary(range);
+      if (!document.hidden) void loadSummary(range, fromDate, toDate);
     }, 5000);
     const onVisible = () => {
-      if (!document.hidden) void loadSummary(range);
+      if (!document.hidden) void loadSummary(range, fromDate, toDate);
     };
-    const onOnline = () => void loadSummary(range);
+    const onOnline = () => void loadSummary(range, fromDate, toDate);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {
@@ -165,7 +222,7 @@ export default function OwnerDashboardPage() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
     };
-  }, [range, loadSummary]);
+  }, [range, fromDate, toDate, loadSummary]);
 
   const handleLogout = async () => {
     try {
@@ -200,6 +257,13 @@ export default function OwnerDashboardPage() {
           delta: "Syncing...",
           deltaColor: "neutral",
           icon: RiShoppingBasket2Fill,
+        },
+        {
+          label: "Avg. prep time",
+          value: "—",
+          delta: "Syncing...",
+          deltaColor: "neutral",
+          icon: RiTimerLine,
         },
         {
           label: "Refunds & alerts",
@@ -241,9 +305,33 @@ export default function OwnerDashboardPage() {
       {
         label: "Avg. order value",
         value: formatRupees(summary.aovPaise),
-        delta: `${summary.cancelledCount} expired/cancelled`,
+        delta:
+          summary.paidOrderCount > 0
+            ? `Across ${summary.paidOrderCount} order${summary.paidOrderCount === 1 ? "" : "s"}`
+            : "No paid orders yet",
         deltaColor: "neutral",
         icon: RiShoppingBasket2Fill,
+      },
+      {
+        label: "Avg. prep time",
+        value: formatPrepDuration(summary.avgPrepSeconds),
+        delta:
+          summary.avgPrepSeconds === null
+            ? "No ready orders yet"
+            : summary.avgPrepSeconds <= 300
+              ? `Fast · ${summary.prepSampleCount} ready`
+              : summary.avgPrepSeconds <= 480
+                ? `${summary.prepSampleCount} ready`
+                : `Slow · ${summary.prepSampleCount} ready`,
+        deltaColor:
+          summary.avgPrepSeconds === null
+            ? "neutral"
+            : summary.avgPrepSeconds <= 300
+              ? "lime"
+              : summary.avgPrepSeconds <= 480
+                ? "neutral"
+                : "rose",
+        icon: RiTimerLine,
       },
       {
         label: "Refunds & alerts",
@@ -311,11 +399,7 @@ export default function OwnerDashboardPage() {
               {greeting}
             </h1>
             <p className="mt-0.5 text-xs text-muted">
-              {range === "today"
-                ? "Today at the theatre"
-                : range === "7d"
-                  ? "Last 7 days at the theatre"
-                  : "Last 30 days at the theatre"}
+              {formatRangeSubtitle(range, fromDate, toDate)}
             </p>
           </div>
 
@@ -372,6 +456,63 @@ export default function OwnerDashboardPage() {
           </div>
         </div>
 
+        {/* Custom date range drawer */}
+        <AnimatePresence initial={false}>
+          {range === "custom" && (
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -4 }
+              }
+              animate={{ height: "auto", opacity: 1, y: 0 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { height: 0, opacity: 0, y: -4 }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { type: "spring", bounce: 0, duration: 0.28 }
+              }
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs">
+                <label className="block font-semibold text-muted">
+                  From date
+                  <input
+                    type="date"
+                    value={fromDate}
+                    max={toDate || undefined}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFromDate(val);
+                      if (toDate && val > toDate) setToDate(val);
+                    }}
+                    className="mt-1 block min-h-[44px] rounded-xl border border-white/10 bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+                <label className="block font-semibold text-muted">
+                  To date
+                  <input
+                    type="date"
+                    value={toDate}
+                    min={fromDate || undefined}
+                    max={todayYmd || undefined}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="mt-1 block min-h-[44px] rounded-xl border border-white/10 bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                  />
+                </label>
+                <p className="pb-2.5 text-xs text-muted">
+                  Pick the same date in both fields for a single day, or a start
+                  and end date for a range (up to 90 days).
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {error && (
           <div
             role="alert"
@@ -380,7 +521,7 @@ export default function OwnerDashboardPage() {
             <span>{error}</span>
             <button
               type="button"
-              onClick={() => void loadSummary(range, true)}
+              onClick={() => void loadSummary(range, fromDate, toDate, true)}
               className="min-h-[44px] rounded-full bg-gold px-4 text-xs font-bold text-bg cursor-pointer"
             >
               Retry
@@ -395,7 +536,7 @@ export default function OwnerDashboardPage() {
             aria-label="Loading owner summary"
             className="space-y-6"
           >
-            <StatCards variant="plain" columns={4} stats={stats} />
+            <StatCards variant="plain" columns={5} stats={stats} />
             <div className="grid gap-5 lg:grid-cols-2">
               <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
               <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
@@ -407,7 +548,7 @@ export default function OwnerDashboardPage() {
               <span>Unable to load summary data right now.</span>
               <button
                 type="button"
-                onClick={() => void loadSummary(range, true)}
+                onClick={() => void loadSummary(range, fromDate, toDate, true)}
                 className="min-h-[44px] rounded-full bg-gold px-5 text-xs font-bold text-bg cursor-pointer"
               >
                 Retry
@@ -416,9 +557,6 @@ export default function OwnerDashboardPage() {
           )
         ) : (
           <>
-            {/* Executive KPIs */}
-            <StatCards variant="plain" columns={4} stats={stats} />
-
             {/* Stock & Leakage Alert Strip */}
             {(summary.refundRequestedCount > 0 ||
               summary.soldOutCount > 0 ||
@@ -450,17 +588,46 @@ export default function OwnerDashboardPage() {
               </div>
             )}
 
+            {/* Executive KPIs */}
+            <StatCards variant="plain" columns={5} stats={stats} />
+
             {/* Revenue & Order Volume Charts */}
             <div className="grid gap-5 lg:grid-cols-2">
-              <RevenueChartCard data={revenueSeries} />
-              <OrdersChartCard data={ordersSeries} />
+              <RevenueChartCard
+                data={revenueSeries}
+                showComparison={false}
+                currentLabel={
+                  range === "today"
+                    ? "Today"
+                    : range === "7d"
+                      ? "Last 7 days"
+                      : range === "30d"
+                        ? "Last 30 days"
+                        : "Selected"
+                }
+                previousLabel={range === "today" ? "Yesterday" : "Prior period"}
+              />
+              <OrdersChartCard
+                data={ordersSeries}
+                showComparison={false}
+                currentLabel={
+                  range === "today"
+                    ? "Today"
+                    : range === "7d"
+                      ? "Last 7 days"
+                      : range === "30d"
+                        ? "Last 30 days"
+                        : "Selected"
+                }
+                previousLabel={range === "today" ? "Yesterday" : "Prior period"}
+              />
             </div>
 
             {/* Screen & Movie Breakdown */}
             <div className="grid gap-5 lg:grid-cols-2">
               <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                  SCREEN PERFORMANCE
+                <h2 className="text-base font-bold text-ink">
+                  Screen performance
                 </h2>
                 <div className="mt-4 space-y-3.5">
                   {summary.byScreen.length === 0 ? (
@@ -500,8 +667,8 @@ export default function OwnerDashboardPage() {
               </section>
 
               <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                  BY MOVIE / SHOW
+                <h2 className="text-base font-bold text-ink">
+                  By movie
                 </h2>
                 <div className="mt-4 space-y-3">
                   {summary.byMovie.length === 0 ? (
@@ -520,7 +687,7 @@ export default function OwnerDashboardPage() {
                         </span>
                         <span className="shrink-0 tabular-nums text-muted">
                           {m.orders} ·{" "}
-                          <strong className="text-ink">
+                          <strong className="text-gold">
                             {formatRupees(m.revenuePaise)}
                           </strong>
                         </span>
@@ -534,8 +701,8 @@ export default function OwnerDashboardPage() {
             {/* Top Snacks & Recent Audit Activity */}
             <div className="grid gap-5 lg:grid-cols-2">
               <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                  TOP 5 SNACKS
+                <h2 className="text-base font-bold text-ink">
+                  Top 5 snacks
                 </h2>
                 <div className="mt-4 space-y-2.5">
                   {summary.topItems.length === 0 ? (
@@ -570,8 +737,8 @@ export default function OwnerDashboardPage() {
               </section>
 
               <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                  RECENT AUDIT LOG
+                <h2 className="text-base font-bold text-ink">
+                  Recent activity
                 </h2>
                 <div className="mt-4 space-y-2">
                   {summary.recentAudits.length === 0 ? (

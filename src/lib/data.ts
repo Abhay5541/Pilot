@@ -6,7 +6,9 @@ import {
   gte,
   inArray,
   lt,
+  lte,
   max,
+  ne,
   sql,
 } from "drizzle-orm";
 import { getDb } from "./db";
@@ -1046,12 +1048,22 @@ export async function updateOrderStatus(
         ? String(Math.floor(400000000000 + Math.random() * 99999999999))
         : existing.upiRef;
 
+    const nextPaidAt =
+      existing.paidAt ?? (nextStatus === "paid" ? now : null);
+    const nextReadyAt =
+      existing.readyAt ??
+      (nextStatus === "ready" || (nextStatus === "collected" && existing.paidAt)
+        ? now
+        : null);
+
     const [updated] = await tx
       .update(orders)
       .set({
         status: nextStatus,
         refundRequested: nextRefundRequested,
         upiRef: nextUpiRef,
+        paidAt: nextPaidAt,
+        readyAt: nextReadyAt,
         updatedAt: now,
       })
       .where(eq(orders.id, orderId))
@@ -1915,6 +1927,7 @@ export async function confirmRazorpayPayment(
         razorpayOrderId,
         razorpayPaymentId,
         upiRef: razorpayPaymentId,
+        paidAt: existing.paidAt ?? now,
         updatedAt: now,
       })
       .where(eq(orders.id, orderId))
@@ -1961,8 +1974,21 @@ function formatHour12(hour24: number): string {
   return `${h - 12} PM`;
 }
 
+function parseIstYmdUtc(ymd: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
+  if (!m) return null;
+  const year = Number.parseInt(m[1], 10);
+  const month = Number.parseInt(m[2], 10);
+  const day = Number.parseInt(m[3], 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const utc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0) - IST_OFFSET_MS);
+  return formatIstYmd(utc) === ymd.trim() ? utc : null;
+}
+
 export async function getOwnerSummary(
-  range: OwnerRange = "today"
+  range: OwnerRange = "today",
+  customFrom?: string,
+  customTo?: string
 ): Promise<OwnerSummary> {
   await ensureSeeded();
   const db = getDb();
@@ -1979,13 +2005,44 @@ export async function getOwnerSummary(
       0
     ) - IST_OFFSET_MS
   );
+  const todayYmd = formatIstYmd(todayStartUtc);
   const yesterdayStartUtc = new Date(todayStartUtc.getTime() - DAY_MS);
-  const rangeStartUtc =
-    range === "today"
-      ? todayStartUtc
-      : range === "7d"
-        ? new Date(todayStartUtc.getTime() - 6 * DAY_MS)
-        : new Date(todayStartUtc.getTime() - 29 * DAY_MS);
+
+  let rangeStartUtc: Date;
+  let rangeEndUtc: Date;
+  let resolvedFrom: string | undefined;
+  let resolvedTo: string | undefined;
+
+  if (range === "custom") {
+    let startUtc = (customFrom ? parseIstYmdUtc(customFrom) : null) ?? todayStartUtc;
+    let endDayStartUtc = (customTo ? parseIstYmdUtc(customTo) : null) ?? startUtc;
+    if (startUtc.getTime() > endDayStartUtc.getTime()) {
+      const tmp = startUtc;
+      startUtc = endDayStartUtc;
+      endDayStartUtc = tmp;
+    }
+    const maxSpanMs = 89 * DAY_MS;
+    if (endDayStartUtc.getTime() - startUtc.getTime() > maxSpanMs) {
+      startUtc = new Date(endDayStartUtc.getTime() - maxSpanMs);
+    }
+    rangeStartUtc = startUtc;
+    rangeEndUtc = new Date(endDayStartUtc.getTime() + DAY_MS - 1);
+    resolvedFrom = formatIstYmd(startUtc);
+    resolvedTo = formatIstYmd(endDayStartUtc);
+  } else {
+    rangeStartUtc =
+      range === "today"
+        ? todayStartUtc
+        : range === "7d"
+          ? new Date(todayStartUtc.getTime() - 6 * DAY_MS)
+          : new Date(todayStartUtc.getTime() - 29 * DAY_MS);
+    rangeEndUtc = new Date(todayStartUtc.getTime() + DAY_MS - 1);
+    resolvedFrom = formatIstYmd(rangeStartUtc);
+    resolvedTo = todayYmd;
+  }
+
+  const isSingleDay =
+    range === "today" || (range === "custom" && resolvedFrom === resolvedTo);
   const queryStartUtc =
     range === "today" ? yesterdayStartUtc : rangeStartUtc;
 
@@ -2012,10 +2069,17 @@ export async function getOwnerSummary(
           status: orders.status,
           totalPaise: orders.totalPaise,
           refundRequested: orders.refundRequested,
+          paidAt: orders.paidAt,
+          readyAt: orders.readyAt,
           createdAt: orders.createdAt,
         })
         .from(orders)
-        .where(gte(orders.createdAt, queryStartUtc)),
+        .where(
+          and(
+            gte(orders.createdAt, queryStartUtc),
+            lte(orders.createdAt, rangeEndUtc)
+          )
+        ),
       db
         .select({
           name: orderItems.name,
@@ -2027,7 +2091,8 @@ export async function getOwnerSummary(
         .where(
           and(
             inArray(orders.status, [...paidStatuses]),
-            gte(orders.createdAt, rangeStartUtc)
+            gte(orders.createdAt, rangeStartUtc),
+            lte(orders.createdAt, rangeEndUtc)
           )
         ),
       db
@@ -2040,6 +2105,7 @@ export async function getOwnerSummary(
           createdAt: auditLog.createdAt,
         })
         .from(auditLog)
+        .where(ne(auditLog.action, "order_updated"))
         .orderBy(desc(auditLog.createdAt))
         .limit(10)
         .catch(() => []),
@@ -2058,6 +2124,8 @@ export async function getOwnerSummary(
   let refundRequestedCount = 0;
   let cancelledCount = 0;
   let yesterdayNetRevenuePaise = 0;
+  let prepSumSeconds = 0;
+  let prepSampleCount = 0;
 
   const screenMap = new Map<number, { revenuePaise: number; orders: number }>();
   for (const s of screenRows) {
@@ -2076,10 +2144,14 @@ export async function getOwnerSummary(
     string,
     { label: string; revenuePaise: number; orders: number }
   >();
-  if (range !== "today") {
-    const days = range === "7d" ? 7 : 30;
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(todayStartUtc.getTime() - i * DAY_MS);
+  if (!isSingleDay) {
+    const totalDays =
+      Math.max(
+        1,
+        Math.round((rangeEndUtc.getTime() + 1 - rangeStartUtc.getTime()) / DAY_MS)
+      );
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(rangeStartUtc.getTime() + i * DAY_MS);
       dayBuckets.set(formatIstYmd(d), {
         label: formatIstShortDay(d),
         revenuePaise: 0,
@@ -2131,6 +2203,15 @@ export async function getOwnerSummary(
     paidOrderCount += 1;
     if (row.status === "collected") collectedCount += 1;
     if (row.status === "ready") uncollectedReadyCount += 1;
+    if (row.paidAt && row.readyAt) {
+      const diffSec = Math.round(
+        (row.readyAt.getTime() - row.paidAt.getTime()) / 1000
+      );
+      if (diffSec >= 0 && diffSec <= 14400) {
+        prepSumSeconds += diffSec;
+        prepSampleCount += 1;
+      }
+    }
 
     const screenAgg = screenMap.get(row.screenNumber) ?? {
       revenuePaise: 0,
@@ -2146,7 +2227,7 @@ export async function getOwnerSummary(
     movieAgg.orders += 1;
     movieMap.set(movieKey, movieAgg);
 
-    if (range === "today") {
+    if (isSingleDay) {
       const istHour = new Date(createdMs + IST_OFFSET_MS).getUTCHours();
       const bucket = hourBuckets.get(istHour);
       if (bucket) {
@@ -2184,16 +2265,15 @@ export async function getOwnerSummary(
         )
       : null;
 
-  const trend =
-    range === "today"
-      ? Array.from(hourBuckets.entries())
-          .filter(([h, val]) => (h >= 9 && h <= 23) || val.orders > 0)
-          .map(([h, val]) => ({
-            label: formatHour12(h),
-            revenuePaise: val.revenuePaise,
-            orders: val.orders,
-          }))
-      : Array.from(dayBuckets.values());
+  const trend = isSingleDay
+    ? Array.from(hourBuckets.entries())
+        .filter(([h, val]) => (h >= 9 && h <= 23) || val.orders > 0)
+        .map(([h, val]) => ({
+          label: formatHour12(h),
+          revenuePaise: val.revenuePaise,
+          orders: val.orders,
+        }))
+    : Array.from(dayBuckets.values());
 
   const byScreen = Array.from(screenMap.entries())
     .sort((a, b) => a[0] - b[0])
@@ -2226,6 +2306,8 @@ export async function getOwnerSummary(
     activeScreensCount,
     totalScreensCount: screenRows.length,
     range,
+    fromDate: resolvedFrom,
+    toDate: resolvedTo,
     netRevenuePaise,
     grossRevenuePaise,
     refundedPaise,
@@ -2235,6 +2317,9 @@ export async function getOwnerSummary(
     refundRequestedCount,
     cancelledCount,
     aovPaise,
+    avgPrepSeconds:
+      prepSampleCount > 0 ? Math.round(prepSumSeconds / prepSampleCount) : null,
+    prepSampleCount,
     yesterdayNetRevenuePaise,
     revenueDeltaPct,
     trend,

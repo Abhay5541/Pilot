@@ -243,7 +243,7 @@ export type DataResult<T> =
       unavailableItemIds?: string[];
     };
 
-export type OwnerRange = "today" | "7d" | "30d";
+export type OwnerRange = "today" | "7d" | "30d" | "custom";
 
 export interface OwnerSummary {
   theatreName: string;
@@ -251,6 +251,8 @@ export interface OwnerSummary {
   activeScreensCount: number;
   totalScreensCount: number;
   range: OwnerRange;
+  fromDate?: string;
+  toDate?: string;
   netRevenuePaise: number;
   grossRevenuePaise: number;
   refundedPaise: number;
@@ -260,6 +262,8 @@ export interface OwnerSummary {
   refundRequestedCount: number;
   cancelledCount: number;
   aovPaise: number;
+  avgPrepSeconds: number | null;
+  prepSampleCount: number;
   yesterdayNetRevenuePaise: number;
   revenueDeltaPct: number | null;
   trend: Array<{ label: string; revenuePaise: number; orders: number }>;

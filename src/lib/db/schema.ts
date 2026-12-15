@@ -128,6 +128,8 @@ export const orders = pgTable(
     gstNumber: text("gst_number").notNull(),
     upiRef: text("upi_ref"),
     refundRequested: boolean("refund_requested").notNull().default(false),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    readyAt: timestamp("ready_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

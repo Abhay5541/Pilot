@@ -72,12 +72,21 @@ function describeDelta(current: number, previous: number) {
 export function OrdersChartCard({
   data = ORDERS_DATA,
   title = "Orders",
+  currentLabel = "This year",
+  previousLabel = "Last year",
+  showComparison = true,
   className,
 }: {
   /** Twelve points, one per month; defaults to the demo year. */
   data?: OrdersPoint[];
   /** Headline label when no month is hovered. */
   title?: string;
+  /** Legend label for the current series. */
+  currentLabel?: string;
+  /** Legend label for the comparison series. */
+  previousLabel?: string;
+  /** Show prior-period comparison bars, chip, and legend. */
+  showComparison?: boolean;
   className?: string;
 } = {}) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -114,23 +123,34 @@ export function OrdersChartCard({
             >
               {display.toLocaleString("en-US")}
             </p>
-            <Chip variant="bold" color={delta.color}>
-              {delta.label}
-            </Chip>
+            {showComparison && (
+              <Chip variant="bold" color={delta.color}>
+                {delta.label}
+              </Chip>
+            )}
           </div>
-          <p className="text-body-2-medium text-text-tertiary tabular-nums">
-            {comparison.toLocaleString("en-US")} {point ? "a year earlier" : "last year"}
-          </p>
+          {showComparison && (
+            <p className="text-body-2-medium text-text-tertiary tabular-nums">
+              {comparison.toLocaleString("en-US")}{" "}
+              {previousLabel === "Last year"
+                ? point
+                  ? "a year earlier"
+                  : "last year"
+                : previousLabel.toLowerCase()}
+            </p>
+          )}
         </div>
         <dl className="flex shrink-0 items-center gap-4 text-body-2-medium text-text-secondary">
           <div className="flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-chart-9-active" aria-hidden />
-            <dt>This year</dt>
+            <dt>{currentLabel}</dt>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-chart-neutral" aria-hidden />
-            <dt>Last year</dt>
-          </div>
+          {showComparison && (
+            <div className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-chart-neutral" aria-hidden />
+              <dt>{previousLabel}</dt>
+            </div>
+          )}
         </dl>
       </div>
 
@@ -166,13 +186,15 @@ export function OrdersChartCard({
               tick={{ fontSize: 13, fill: "var(--color-text-tertiary)" }}
             />
             <Tooltip content={() => null} cursor={{ fill: "var(--color-chart-track)", opacity: 0.5 }} />
-            <Bar
-              dataKey="previous"
-              fill="var(--color-chart-neutral)"
-              radius={[4, 4, 0, 0]}
-              isAnimationActive
-              animationDuration={450}
-            />
+            {showComparison && (
+              <Bar
+                dataKey="previous"
+                fill="var(--color-chart-neutral)"
+                radius={[4, 4, 0, 0]}
+                isAnimationActive
+                animationDuration={450}
+              />
+            )}
             <Bar
               dataKey="current"
               fill="var(--color-chart-9-active)"
