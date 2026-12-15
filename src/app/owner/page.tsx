@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  RiAlertLine,
   RiCheckDoubleLine,
   RiCoinsFill,
   RiLogoutBoxRLine,
@@ -510,37 +509,6 @@ export default function OwnerDashboardPage() {
           )
         ) : (
           <>
-            {/* Attention Strip (only when action is needed) */}
-            {(summary.refundRequestedCount > 0 ||
-              summary.soldOutCount > 0 ||
-              summary.lowStockCount > 0) && (
-              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.08] bg-surface px-4 py-3 text-xs">
-                <RiAlertLine
-                  className="size-4 shrink-0 text-gold"
-                  aria-hidden="true"
-                />
-                <span className="font-semibold text-ink">Attention:</span>
-                {summary.refundRequestedCount > 0 && (
-                  <span className="rounded-full bg-danger/15 px-2.5 py-1 font-semibold text-danger">
-                    {summary.refundRequestedCount} pending refund
-                    {summary.refundRequestedCount > 1 ? "s" : ""}
-                  </span>
-                )}
-                {summary.soldOutCount > 0 && (
-                  <span className="rounded-full bg-danger/15 px-2.5 py-1 font-semibold text-danger">
-                    {summary.soldOutCount} sold-out item
-                    {summary.soldOutCount > 1 ? "s" : ""}
-                  </span>
-                )}
-                {summary.lowStockCount > 0 && (
-                  <span className="rounded-full bg-gold/15 px-2.5 py-1 font-semibold text-gold">
-                    {summary.lowStockCount} low-stock item
-                    {summary.lowStockCount > 1 ? "s" : ""}
-                  </span>
-                )}
-              </div>
-            )}
-
             {/* 4 Clean Executive KPIs */}
             <StatCards variant="plain" columns={4} stats={stats} />
 
