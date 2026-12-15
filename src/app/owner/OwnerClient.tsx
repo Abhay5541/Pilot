@@ -33,6 +33,7 @@ import {
   type ScreenShareItem,
 } from "@/components/application/dashboard/screen-donut-card";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { BrandMark } from "@/components/BrandMark";
 import { subscribeToTables } from "@/lib/realtime";
 
 const RANGE_OPTIONS: Array<{ id: OwnerRange; label: string }> = [
@@ -378,21 +379,24 @@ export function OwnerClient({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--color-gold)_8%,transparent)_0%,transparent_70%)]"
       />
-      {/* Top Navbar matching AdminShell style */}
-      <header className="glass-chrome sticky top-0 z-30 border-b border-white/[0.08]">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="font-display truncate text-lg font-bold tracking-wide text-gold">
-              {summary?.theatreName ?? "THEATRE"}
-            </span>
+      {/* Top Navbar matching StaffHeader & Customer Header */}
+      <header className="w-full px-4 pt-3">
+        <div className="glass-chrome mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 p-3">
+          <BrandMark
+            theatreName={summary?.theatreName ?? "THEATRE"}
+            roleBadge="OWNER"
+            description="Owner Overview"
+          />
+
+          <div className="flex items-center gap-2.5">
             {summary && (
               <span
                 className={
                   summary.pauseAllOrdering
-                    ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/15 px-2.5 py-0.5 text-[11px] font-bold text-danger"
+                    ? "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-danger/15 px-3 text-xs font-bold text-danger"
                     : summary.activeScreensCount > 0
-                      ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-ok/15 px-2.5 py-0.5 text-[11px] font-bold text-ok"
-                      : "inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-muted"
+                      ? "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-ok/15 px-3 text-xs font-bold text-ok"
+                      : "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 text-xs font-bold text-muted"
                 }
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -401,17 +405,17 @@ export function OwnerClient({
                   : `${summary.activeScreensCount}/${summary.totalScreensCount} Live`}
               </span>
             )}
-          </div>
 
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            aria-label="Sign out"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-surface px-3.5 text-xs font-semibold text-muted transition-colors hover:text-ink active:scale-[0.97] cursor-pointer"
-          >
-            <RiLogoutBoxRLine className="size-4" aria-hidden="true" />
-            <span>Sign out</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              aria-label="Sign out"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-surface/80 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] cursor-pointer"
+            >
+              <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          </div>
         </div>
       </header>
 

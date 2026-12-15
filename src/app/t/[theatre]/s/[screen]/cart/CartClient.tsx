@@ -662,9 +662,13 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
               disabled={submitting || soldOutIds.length > 0}
               onClick={handleCheckout}
             >
-              {submitting
-                ? "Creating order..."
-                : `Pay ${formatRupees(previewTotalPaise)} with UPI`}
+              {submitting ? (
+                "Creating order..."
+              ) : (
+                <>
+                  Pay <RollingRupees paise={previewTotalPaise} /> with UPI
+                </>
+              )}
             </Button>
           </div>
         </div>

@@ -10,9 +10,10 @@ import {
   Popover as AriaPopover,
 } from "react-aria-components";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { RiNotification3Line } from "@remixicon/react";
+import { RiLogoutBoxRLine, RiNotification3Line } from "@remixicon/react";
 import type { MenuItem } from "@/lib/types";
 import { useTheatreName } from "@/components/CartContext";
+import { BrandMark } from "@/components/BrandMark";
 import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
 
@@ -200,12 +201,22 @@ function StaffHeaderView({
   return (
     <header className="w-full px-4 pt-3">
       <div className="glass-chrome mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 p-3 md:grid md:grid-cols-[1fr_auto_1fr]">
-        <Link
-          href="/staff"
-          className="font-display text-lg font-bold tracking-wide text-ink md:justify-self-start"
-        >
-          {theatreName} · KITCHEN
-        </Link>
+        <div className="min-w-0 md:justify-self-start">
+          <BrandMark
+            theatreName={theatreName}
+            roleBadge="KITCHEN"
+            description={
+              active === "inventory"
+                ? "Inventory & Stock"
+                : active === "search"
+                  ? "Collected Orders"
+                  : active === "login"
+                    ? "Staff Sign In"
+                    : "Live Kitchen"
+            }
+            href="/staff"
+          />
+        </div>
 
         {active !== "login" ? (
           <nav
@@ -255,7 +266,7 @@ function StaffHeaderView({
               <AriaButton
                 aria-label={`Stock alerts (${alertCount})`}
                 className={[
-                  "relative inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer outline-none",
+                  "relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer outline-none",
                   soldOutItems.length > 0
                     ? "border-danger/60 bg-danger/15 text-danger"
                     : lowStockItems.length > 0
@@ -376,9 +387,11 @@ function StaffHeaderView({
             <button
               type="button"
               onClick={handleLogout}
-              className="min-h-[36px] rounded-full border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-gold/50 hover:text-ink active:scale-[0.97] cursor-pointer"
+              aria-label="Sign out"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-surface/80 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] cursor-pointer"
             >
-              Log out
+              <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
+              <span>Sign out</span>
             </button>
           )}
         </div>

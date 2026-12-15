@@ -28,6 +28,7 @@ import {
   Stepper,
   useCart,
 } from "@/components";
+import { BrandLogo, PRODUCT_NAME } from "@/components/BrandMark";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { RollingRupees } from "@/components/RollingRupees";
 import { OrderingCountdown } from "@/components/OrderingCountdown";
@@ -356,37 +357,22 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         {/* Cinema Header */}
         <header className="relative z-10 flex items-center justify-between gap-2 px-4 pb-1.5 pt-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-[41px] w-[40px] shrink-0 place-items-center rounded-[11px] bg-gradient-to-b from-[#ddff00] to-[#c3fa00] text-[#08080a] shadow-[0_0_14px_0_rgba(188,242,0,0.25)]">
-              <svg
-                width="21"
-                height="21"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z" />
-                <path d="m4 11 1-4 14-3 1 4" />
-                <path d="m10 14 4 2.5-4 2.5v-5Z" fill="currentColor" />
-              </svg>
-            </div>
-            <span aria-hidden="true" className="h-[34px] w-px shrink-0 bg-[#e4e4e4]/30" />
+            <BrandLogo />
+            <span aria-hidden="true" className="h-[34px] w-px shrink-0 bg-white/20" />
             <div className="min-w-0">
-              <h1 className="truncate font-display text-[18px] font-bold leading-[21px] tracking-[0.2px] text-[#f8f8f8]">
+              <h1 className="truncate font-display text-[18px] font-bold leading-[21px] tracking-[0.2px] text-ink">
                 {screen.theatreName}
               </h1>
-              <p className="truncate text-[12px] leading-[15px] text-[#a1a1aa]">
-                Express interval ordering
+              <p className="truncate text-[12px] leading-[15px] text-muted">
+                <span className="font-semibold text-gold/90">{PRODUCT_NAME}</span>
+                {" · Express interval ordering"}
               </p>
             </div>
           </div>
 
           <Link
             href="/find"
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#d7ff00]/35 bg-[#d7ff00]/10 px-3 text-[11px] font-semibold text-[#d7ff00] transition-transform hover:bg-[#d7ff00]/20 active:scale-[0.96]"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-gold/35 bg-gold/10 px-3 text-[11px] font-semibold text-gold transition-transform hover:bg-gold/20 active:scale-[0.96]"
           >
             <svg
               width="13"
@@ -878,7 +864,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         <div className="mt-4 flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
           <nav
             aria-label="Food categories"
-            className="glass-chrome flex w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto"
+            className="glass-chrome flex w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto"
           >
             {ORDERED_CATEGORIES.map((cat) => {
               const active = activeTab === cat;
@@ -899,7 +885,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                     setActiveTab(cat);
                   }}
                   className={[
-                    "relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold cursor-pointer transition-colors",
+                    "relative shrink-0 snap-start rounded-full px-4 py-2 text-sm font-semibold cursor-pointer transition-colors",
                     active ? "text-bg" : "text-muted hover:text-ink",
                   ].join(" ")}
                 >

@@ -42,6 +42,9 @@ export default function StaffBoardPage() {
   const [uncollectedOpen, setUncollectedOpen] = React.useState(false);
   const [collectedOpen, setCollectedOpen] = React.useState(false);
   const [collectedQuery, setCollectedQuery] = React.useState("");
+  const [recentOrderIds, setRecentOrderIds] = React.useState<Set<string>>(
+    () => new Set()
+  );
   const [confirmHandoverOrder, setConfirmHandoverOrder] =
     React.useState<Order | null>(null);
   const [handoverSubmitting, setHandoverSubmitting] = React.useState(false);
@@ -179,14 +182,27 @@ export default function StaffBoardPage() {
           nextOrders.filter((o) => o.status === "paid").map((o) => o.id)
         );
         if (seenPaidIdsRef.current !== null) {
-          let hasNewPaid = false;
+          const newlyArrivedIds: string[] = [];
           for (const id of paidIds) {
             if (!seenPaidIdsRef.current.has(id)) {
-              hasNewPaid = true;
-              break;
+              newlyArrivedIds.push(id);
             }
           }
-          if (hasNewPaid && soundEnabledRef.current) {
+          if (newlyArrivedIds.length > 0) {
+            setRecentOrderIds((prev) => {
+              const next = new Set(prev);
+              for (const id of newlyArrivedIds) next.add(id);
+              return next;
+            });
+            window.setTimeout(() => {
+              setRecentOrderIds((prev) => {
+                const next = new Set(prev);
+                for (const id of newlyArrivedIds) next.delete(id);
+                return next;
+              });
+            }, 2200);
+          }
+          if (newlyArrivedIds.length > 0 && soundEnabledRef.current) {
             void playOrderChime();
             if (
               typeof Notification !== "undefined" &&
@@ -477,10 +493,12 @@ export default function StaffBoardPage() {
               }
         }
         className={[
-          "rounded-xl border bg-surface p-4",
-          order.status === "paid"
-            ? "border-gold shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-gold)_35%,transparent)]"
-            : "border-line",
+          "rounded-xl border bg-surface p-4 transition-[border-color,box-shadow,background-color] duration-500",
+          recentOrderIds.has(order.id)
+            ? "border-gold bg-gold/[0.07] ring-2 ring-gold/60"
+            : order.status === "paid"
+              ? "border-gold shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-gold)_35%,transparent)]"
+              : "border-line",
         ].join(" ")}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -613,13 +631,13 @@ export default function StaffBoardPage() {
         <div
           role="group"
           aria-label="Filter by screen"
-          className="glass-chrome inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]"
+          className="glass-chrome inline-flex max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <button
             type="button"
             onClick={() => setScreenFilter("all")}
             className={[
-              "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
+              "relative shrink-0 snap-start min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
               screenFilter === "all"
                 ? "text-bg"
                 : "text-muted hover:text-ink",
@@ -642,7 +660,7 @@ export default function StaffBoardPage() {
                 type="button"
                 onClick={() => setScreenFilter(s.screenNumber)}
                 className={[
-                  "relative min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
+                  "relative shrink-0 snap-start min-h-[36px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
                   isActive ? "text-bg" : "text-muted hover:text-ink",
                 ].join(" ")}
               >
@@ -839,22 +857,22 @@ export default function StaffBoardPage() {
                   className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
                 />
               </Dialog.Overlay>
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+              <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none">
                 <Dialog.Content asChild>
                   <motion.div
                     initial={
                       prefersReducedMotion
                         ? { opacity: 0 }
-                        : { opacity: 0, scale: 0.96, y: 12 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
                     }
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={
                       prefersReducedMotion
                         ? { opacity: 0 }
-                        : { opacity: 0, scale: 0.96, y: 12 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
                     }
                     transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-                    className="glass-chrome pointer-events-auto flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-[22px] border border-white/15 p-5 shadow-2xl outline-none"
+                    className="glass-chrome pointer-events-auto flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] rounded-b-none border border-white/15 p-5 shadow-2xl outline-none sm:max-h-[82vh] sm:rounded-[22px]"
                   >
                     <div className="flex items-start justify-between gap-3 border-b border-line/70 pb-3">
                       <div>
@@ -973,22 +991,22 @@ export default function StaffBoardPage() {
                   className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
                 />
               </Dialog.Overlay>
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+              <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none">
                 <Dialog.Content asChild>
                   <motion.div
                     initial={
                       prefersReducedMotion
                         ? { opacity: 0 }
-                        : { opacity: 0, scale: 0.96, y: 12 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
                     }
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={
                       prefersReducedMotion
                         ? { opacity: 0 }
-                        : { opacity: 0, scale: 0.96, y: 12 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
                     }
                     transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-                    className="glass-chrome pointer-events-auto flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-[22px] border border-white/15 p-5 shadow-2xl outline-none"
+                    className="glass-chrome pointer-events-auto flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] rounded-b-none border border-white/15 p-5 shadow-2xl outline-none sm:max-h-[82vh] sm:rounded-[22px]"
                   >
                     <div className="flex items-start justify-between gap-3 border-b border-line/70 pb-3">
                       <div>

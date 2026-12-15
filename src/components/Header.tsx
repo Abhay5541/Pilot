@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheatreName } from "./CartContext";
+import { BrandLogo, PRODUCT_NAME } from "./BrandMark";
 
 export interface HeaderProps {
   title: string;
@@ -57,18 +58,9 @@ export function Header({
           <Link
             href="/"
             aria-label="Go to home"
-            className="w-10 h-10 shrink-0 rounded-xl bg-gold flex items-center justify-center shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            className="shrink-0 rounded-xl transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              strokeWidth="2.2"
-              className="stroke-bg"
-            >
-              <path d="M3 8a2 2 0 0 0 0 8v2h18v-2a2 2 0 0 1 0-8V6H3z" />
-            </svg>
+            <BrandLogo />
           </Link>
         )}
 
@@ -76,9 +68,10 @@ export function Header({
           <h1 className="font-display text-lg font-bold tracking-[-0.015em] leading-[1.12] text-ink line-clamp-2 sm:text-xl">
             {displayTitle}
           </h1>
-          {subtitle && (
-            <p className="text-[12px] text-muted truncate">{subtitle}</p>
-          )}
+          <p className="truncate text-[12px] text-muted">
+            <span className="font-semibold text-gold/90">{PRODUCT_NAME}</span>
+            {subtitle ? ` · ${subtitle}` : ""}
+          </p>
         </div>
 
         {rightSlot && <div className="shrink-0">{rightSlot}</div>}

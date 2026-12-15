@@ -8,6 +8,7 @@ import {
   RiBarChartBoxLine,
   RiDashboardFill,
   RiDashboardLine,
+  RiLogoutBoxRLine,
   RiMovie2Fill,
   RiMovie2Line,
   RiQrCodeFill,
@@ -24,6 +25,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { THEATRE_CONFIG } from "@/lib/types";
 import { useTheatreName } from "@/components/CartContext";
+import { BrandMark } from "@/components/BrandMark";
 import {
   CommandPalette,
   CommandPaletteItem,
@@ -131,10 +133,14 @@ function AdminShellView({
     <div className="min-h-dvh bg-bg text-ink lg:grid lg:grid-cols-[220px_1fr]">
       <aside className="border-b border-line bg-surface p-5 lg:border-b-0 lg:border-r">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="font-display text-xl font-bold">{theatreName}</p>
-            <p className="font-display text-sm text-muted">ADMIN</p>
-          </div>
+          <BrandMark
+            theatreName={theatreName}
+            roleBadge="ADMIN"
+            description={
+              ADMIN_TABS.find((t) => t.key === active)?.label ?? "Admin Console"
+            }
+            href="/admin/dashboard"
+          />
           <button
             type="button"
             onClick={async () => {
@@ -146,9 +152,11 @@ function AdminShellView({
                 router.push("/admin/login");
               }
             }}
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:hidden cursor-pointer"
+            aria-label="Sign out"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-bg/60 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] lg:hidden cursor-pointer"
           >
-            Log out
+            <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
+            <span>Sign out</span>
           </button>
         </div>
 
@@ -215,9 +223,10 @@ function AdminShellView({
               router.push("/admin/login");
             }
           }}
-          className="mt-4 hidden min-h-[40px] w-full items-center justify-center rounded-xl border border-line px-3 text-xs font-semibold text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.97] lg:flex cursor-pointer"
+          className="mt-4 hidden min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-white/10 bg-bg/60 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] lg:flex cursor-pointer"
         >
-          Log out
+          <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
+          <span>Sign out</span>
         </button>
       </aside>
       <main className="min-w-0 p-5 lg:p-8">
