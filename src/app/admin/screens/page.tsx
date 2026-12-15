@@ -527,8 +527,16 @@ export default function AdminScreensPage() {
             );
             const hasScheduledShow =
               screenShows.length > 0 && Boolean(screen.activeShowId);
-            const acceptingOrders =
+            const autoScheduleEnabled =
               hasScheduledShow && screen.autoSchedule !== false;
+            const isAccepting = screen.orderingOpen;
+            const switchLabel = !hasScheduledShow
+              ? "No show"
+              : !autoScheduleEnabled
+                ? "Paused"
+                : isAccepting
+                  ? "Accepting orders"
+                  : "Auto-closed";
             return (
               <section
                 key={screen.screenNumber}
@@ -542,25 +550,27 @@ export default function AdminScreensPage() {
                     <span
                       className={[
                         "rounded-full px-2.5 py-0.5 text-xs font-bold",
-                        screen.orderingOpen
+                        isAccepting
                           ? "bg-ok/20 text-ok"
                           : "bg-danger/20 text-danger",
                       ].join(" ")}
                     >
-                      {screen.orderingOpen ? "Ordering open" : "Closed"}
+                      {isAccepting ? "Ordering open" : "Closed"}
                     </span>
                   </div>
 
                   <Switch
                     size="sm"
-                    isSelected={acceptingOrders}
-                    isDisabled={!hasScheduledShow}
+                    isSelected={isAccepting}
+                    isDisabled={
+                      !hasScheduledShow || (autoScheduleEnabled && !isAccepting)
+                    }
                     onChange={(val) =>
                       toggleScreenAccepting(screen.screenNumber, val)
                     }
                     aria-label={`Accepting orders for Screen ${screen.screenNumber}`}
                   >
-                    Accepting orders
+                    {switchLabel}
                   </Switch>
                 </div>
 
@@ -578,9 +588,9 @@ export default function AdminScreensPage() {
                   <p className="mt-0.5 text-muted">
                     {!hasScheduledShow
                       ? "No show scheduled — ordering is closed automatically."
-                      : !acceptingOrders
+                      : !autoScheduleEnabled
                         ? `Ordering paused manually for Screen ${screen.screenNumber}.`
-                        : screen.orderingOpen
+                        : isAccepting
                           ? `Interval in ${screen.intervalInMinutes} min · Auto-closes ${cutoffMin} min before ${screen.intervalTime || "interval"}.`
                           : `Closed (opens 10 min before ${screen.showTime}, or within ${cutoffMin} min of ${screen.intervalTime || "interval"} / show ended).`}
                   </p>
