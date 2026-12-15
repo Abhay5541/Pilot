@@ -93,7 +93,11 @@ export default function OwnerDashboardPage() {
       const controller = new AbortController();
       abortRef.current = controller;
       inFlightRef.current = true;
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let timedOut = false;
+      const timeoutId = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, 25000);
 
       setError(null);
       let redirecting = false;
@@ -128,7 +132,12 @@ export default function OwnerDashboardPage() {
           lastUpdatedRef.current = data.lastUpdatedMs;
         }
       } catch (err) {
-        if ((err as { name?: string })?.name === "AbortError") return;
+        if ((err as { name?: string })?.name === "AbortError") {
+          if (timedOut) {
+            setError("Summary request timed out. Please retry.");
+          }
+          return;
+        }
         setError("Network issue while loading summary. Please retry.");
       } finally {
         clearTimeout(timeoutId);
@@ -390,7 +399,7 @@ export default function OwnerDashboardPage() {
             <span>{error}</span>
             <button
               type="button"
-              onClick={() => void loadSummary(range)}
+              onClick={() => void loadSummary(range, true)}
               className="min-h-[44px] rounded-full bg-gold px-4 text-xs font-bold text-bg cursor-pointer"
             >
               Retry
@@ -412,9 +421,18 @@ export default function OwnerDashboardPage() {
             </div>
           </div>
         ) : !summary ? (
-          <div className="rounded-2xl border border-white/[0.07] bg-surface p-6 text-center text-sm text-muted">
-            Unable to load summary data right now.
-          </div>
+          error ? null : (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface p-6 text-center text-sm text-muted">
+              <span>Unable to load summary data right now.</span>
+              <button
+                type="button"
+                onClick={() => void loadSummary(range, true)}
+                className="min-h-[44px] rounded-full bg-gold px-5 text-xs font-bold text-bg cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )
         ) : (
           <>
             {/* Executive KPIs */}
