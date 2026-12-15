@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { subscribeToAllOrders } from "@/lib/realtime";
@@ -27,6 +26,7 @@ import {
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
 import { StatusDot } from "@/components/base/badges/status-dot";
+import { SearchField } from "@/components/base/search-field/search-field";
 import { hapticSuccess, hapticTap } from "@/lib/haptics";
 import { toast } from "@/components/base/toast/toast";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
@@ -35,10 +35,13 @@ export default function StaffBoardPage() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const uncollectedFade = useScrollFade();
+  const collectedFade = useScrollFade();
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
   const [uncollectedOpen, setUncollectedOpen] = React.useState(false);
+  const [collectedOpen, setCollectedOpen] = React.useState(false);
+  const [collectedQuery, setCollectedQuery] = React.useState("");
   const [confirmHandoverOrder, setConfirmHandoverOrder] =
     React.useState<Order | null>(null);
   const [handoverSubmitting, setHandoverSubmitting] = React.useState(false);
@@ -395,11 +398,55 @@ export default function StaffBoardPage() {
     setTodayIstYmd(istDateFmt.format(new Date()));
   }, [istDateFmt, orders]);
 
-  const collectedCount = orders.filter((o) => {
-    if (o.status !== "collected" || !todayIstYmd) return false;
-    const createdMs = Date.parse(o.createdAt);
-    return Number.isFinite(createdMs) && istDateFmt.format(new Date(createdMs)) === todayIstYmd;
-  }).length;
+  const collectedOrdersToday = React.useMemo(() => {
+    if (!todayIstYmd) return [];
+    return orders
+      .filter((o) => {
+        if (o.status !== "collected") return false;
+        const createdMs = Date.parse(o.createdAt);
+        return (
+          Number.isFinite(createdMs) &&
+          istDateFmt.format(new Date(createdMs)) === todayIstYmd
+        );
+      })
+      .sort(
+        (a, b) =>
+          Date.parse(b.updatedAt || b.createdAt) -
+          Date.parse(a.updatedAt || a.createdAt)
+      );
+  }, [orders, todayIstYmd, istDateFmt]);
+
+  const collectedCount = collectedOrdersToday.length;
+
+  const visibleCollectedOrders = React.useMemo(() => {
+    const q = collectedQuery.trim().toLowerCase();
+    if (!q) return collectedOrdersToday;
+    const nq = q.replace(/[\s-]/g, "");
+    const matches = (value: string) => {
+      const lower = value.toLowerCase();
+      return (
+        lower.includes(q) ||
+        (nq.length > 0 && lower.replace(/[\s-]/g, "").includes(nq))
+      );
+    };
+    return collectedOrdersToday.filter(
+      (o) =>
+        matches(o.token) ||
+        matches(o.phone) ||
+        matches(o.seatNumber) ||
+        matches(o.customerName)
+    );
+  }, [collectedOrdersToday, collectedQuery]);
+
+  const collectedTimeFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    []
+  );
 
   const renderOrderCard = (order: Order) => {
     const nextAction: { status: OrderStatus; label: string; green?: boolean } =
@@ -447,7 +494,7 @@ export default function StaffBoardPage() {
           </p>
           {(() => {
             const scr = screenByNumber.get(order.screenNumber);
-            const mins = scr && scr.intervalInMinutes > 0 ? scr.intervalInMinutes : null;
+            const mins = scr && scr.orderingOpen && scr.intervalInMinutes > 0 ? scr.intervalInMinutes : null;
             const urgent = mins !== null && mins <= 10;
             return (
               <span
@@ -608,7 +655,7 @@ export default function StaffBoardPage() {
                 )}
                 <span className="relative z-10">
                   Screen {s.screenNumber}
-                  {s.orderingOpen ? ` · ${s.intervalInMinutes}m` : " · Closed"}
+                  {s.orderingOpen ? ` · ${s.intervalInMinutes}m` : s.autoSchedule === false ? " · Paused" : !s.activeShowId ? " · No show" : " · Closed"}
                 </span>
               </button>
             );
@@ -653,10 +700,15 @@ export default function StaffBoardPage() {
           <span>{soundEnabled ? "Chime On" : "Chime Off"}</span>
         </motion.button>
 
-        <Link
-          href="/staff/search"
+        <button
+          type="button"
+          onClick={() => {
+            hapticTap();
+            setCollectedQuery("");
+            setCollectedOpen(true);
+          }}
           className={[
-            "inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-bold transition-colors",
+            "inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-bold cursor-pointer transition-colors",
             collectedCount > 0
               ? "border-ok/35 bg-ok/10 text-ok hover:bg-ok/20"
               : "border-line bg-surface text-muted hover:text-ink",
@@ -667,7 +719,7 @@ export default function StaffBoardPage() {
           <span className="rounded-full bg-bg/70 px-2 py-0.5 text-[11px] tabular-nums">
             {collectedCount}
           </span>
-        </Link>
+        </button>
 
         <button
           type="button"
@@ -774,6 +826,140 @@ export default function StaffBoardPage() {
           </section>
         </main>
       </LayoutGroup>
+
+      <Dialog.Root open={collectedOpen} onOpenChange={setCollectedOpen}>
+        <AnimatePresence>
+          {collectedOpen && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.div
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.96, y: 12 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.96, y: 12 }
+                    }
+                    transition={{ type: "spring", bounce: 0, duration: 0.28 }}
+                    className="glass-chrome pointer-events-auto flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-[22px] border border-white/15 p-5 shadow-2xl outline-none"
+                  >
+                    <div className="flex items-start justify-between gap-3 border-b border-line/70 pb-3">
+                      <div>
+                        <Dialog.Title className="font-display text-2xl font-bold text-ink">
+                          Collected today ({collectedCount})
+                        </Dialog.Title>
+                        <p className="mt-0.5 text-xs text-muted">
+                          Orders handed over today. Search by token, phone, seat, or name.
+                        </p>
+                      </div>
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          aria-label="Close"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-transform active:scale-[0.95] cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </Dialog.Close>
+                    </div>
+
+                    <div className="mt-3">
+                      <SearchField
+                        aria-label="Search collected orders by token, phone, seat, or name"
+                        placeholder="Search token, phone, seat, or name"
+                        shape="rounded"
+                        value={collectedQuery}
+                        onChange={setCollectedQuery}
+                      />
+                    </div>
+
+                    <div className="relative mt-4 min-h-0 flex-1 overflow-hidden">
+                      <ScrollFade
+                        progress={collectedFade.progress}
+                        surfaceClassName="from-surface"
+                      />
+                      <div
+                        onScroll={collectedFade.onScroll}
+                        className="max-h-[55vh] space-y-3 overflow-y-auto pr-1"
+                      >
+                        {visibleCollectedOrders.length === 0 ? (
+                          <p className="rounded-xl border border-line bg-surface p-6 text-center text-sm text-muted">
+                            {collectedQuery.trim()
+                              ? "No collected orders match your search."
+                              : "No orders collected today yet."}
+                          </p>
+                        ) : (
+                          visibleCollectedOrders.map((order) => {
+                            const stampMs = Date.parse(
+                              order.updatedAt || order.createdAt
+                            );
+                            const timeLabel = Number.isFinite(stampMs)
+                              ? collectedTimeFmt.format(new Date(stampMs))
+                              : "";
+                            return (
+                              <article
+                                key={order.id}
+                                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4"
+                              >
+                                <div className="min-w-[180px] flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-display text-2xl font-bold text-ok">
+                                      {order.token}
+                                    </span>
+                                    <span className="rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-semibold text-ink">
+                                      Screen {order.screenNumber} · Seat{" "}
+                                      {order.seatNumber}
+                                    </span>
+                                    {timeLabel && (
+                                      <span className="text-xs text-muted tabular-nums">
+                                        {timeLabel}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mt-1 text-xs font-semibold text-ink">
+                                    {order.customerName} ·{" "}
+                                    {formatRupees(order.totalPaise)}
+                                  </p>
+                                  <p className="mt-0.5 text-xs text-muted">
+                                    {order.items
+                                      .map((i) => `${i.quantity}× ${i.name}`)
+                                      .join(" · ")}
+                                  </p>
+                                </div>
+
+                                <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-ok/35 bg-ok/10 px-3 text-xs font-bold text-ok">
+                                  <RiCheckDoubleLine
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  Collected
+                                </span>
+                              </article>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
 
       <Dialog.Root open={uncollectedOpen} onOpenChange={setUncollectedOpen}>
         <AnimatePresence>
