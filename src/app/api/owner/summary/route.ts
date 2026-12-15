@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
-import { getOrdersLastUpdatedMs, getOwnerSummary } from "@/lib/data";
+import { getOwnerLastUpdatedMs, getOwnerSummary } from "@/lib/data";
 
 const YmdSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const QuerySchema = z.object({
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 
   try {
     if (Number.isFinite(sinceMs) && sinceMs > 0) {
-      const latestMs = await getOrdersLastUpdatedMs();
+      const latestMs = await getOwnerLastUpdatedMs();
       if (latestMs > 0 && latestMs <= sinceMs) {
         return new NextResponse(null, {
           status: 304,

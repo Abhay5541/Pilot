@@ -1114,6 +1114,21 @@ export async function getOrdersLastUpdatedMs(): Promise<number> {
   return row?.latest ? row.latest.getTime() : 0;
 }
 
+export async function getOwnerLastUpdatedMs(): Promise<number> {
+  await ensureSeeded();
+  const db = getDb();
+  const [[ordRow], [scrRow], [cfgRow]] = await Promise.all([
+    db.select({ latest: max(orders.updatedAt) }).from(orders),
+    db.select({ latest: max(screens.updatedAt) }).from(screens),
+    db.select({ latest: max(settings.updatedAt) }).from(settings),
+  ]);
+  return Math.max(
+    ordRow?.latest ? ordRow.latest.getTime() : 0,
+    scrRow?.latest ? scrRow.latest.getTime() : 0,
+    cfgRow?.latest ? cfgRow.latest.getTime() : 0
+  );
+}
+
 export async function listAllMenuItems(): Promise<MenuItem[]> {
   await ensureSeeded();
   const db = getDb();
@@ -1634,16 +1649,35 @@ export async function updateShow(
   return { ok: true, show: toShowSlot(updated) };
 }
 
-export async function deleteShow(showId: string): Promise<boolean> {
+export async function deleteShow(
+  showId: string
+): Promise<{ ok: true } | { ok: false; status: 404 | 409; error: string }> {
   await ensureSeeded();
   const db = getDb();
+  const [activeOrder] = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.showId, showId),
+        inArray(orders.status, ["paid", "accepted", "preparing", "packing", "ready"])
+      )
+    )
+    .limit(1);
+  if (activeOrder) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Cannot delete a show while active orders are in progress.",
+    };
+  }
   const [deleted] = await db
     .delete(shows)
     .where(eq(shows.id, showId))
     .returning({ id: shows.id });
-  if (!deleted) return false;
+  if (!deleted) return { ok: false, status: 404, error: "Show not found" };
   await appendAudit(db, "admin", "show_deleted", "show", showId, null, null);
-  return true;
+  return { ok: true };
 }
 
 export async function getSettings(): Promise<TheatreSettings> {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { attachRazorpayOrderId, getOrderPaymentMeta } from "@/lib/data";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 import {
   createRazorpayOrder,
   getRazorpayPublicKey,
@@ -12,6 +13,14 @@ const RequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = await checkRateLimitAsync(`rzp-order:${ip}`, 120, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many payment attempts. Retry in ${rl.retryAfterSec}s.` },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
   if (!isRazorpayConfigured()) {
     return NextResponse.json(
       { error: "Razorpay is not configured." },

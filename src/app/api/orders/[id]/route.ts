@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 import {
   getOrder,
   getOrderPaymentMeta,
@@ -12,6 +13,14 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const ip = getClientIp(request);
+  const rl = await checkRateLimitAsync(`orders-get:${ip}`, 240, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${rl.retryAfterSec}s.` },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
   const { id } = await context.params;
   const order = await getOrder(id);
 

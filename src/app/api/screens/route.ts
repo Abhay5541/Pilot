@@ -152,9 +152,9 @@ export async function DELETE(request: Request) {
   if (!showId) {
     return NextResponse.json({ error: "Missing showId" }, { status: 400 });
   }
-  const removed = await deleteShow(showId);
-  if (!removed) {
-    return NextResponse.json({ error: "Show not found" }, { status: 404 });
+  const res = await deleteShow(showId);
+  if (!res.ok) {
+    return NextResponse.json({ error: res.error }, { status: res.status });
   }
   const [screens, shows] = await Promise.all([listScreens(), listShows()]);
   return NextResponse.json({ screens, shows });

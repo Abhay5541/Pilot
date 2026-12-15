@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { confirmRazorpayPayment, getOrderPaymentMeta } from "@/lib/data";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 import { verifyRazorpayCheckoutSignature } from "@/lib/razorpay";
 
 const VerifySchema = z.object({
@@ -11,6 +12,14 @@ const VerifySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = await checkRateLimitAsync(`rzp-verify:${ip}`, 120, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many verification attempts. Retry in ${rl.retryAfterSec}s.` },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
   try {
     const body = await request.json();
     const parsed = VerifySchema.safeParse(body);

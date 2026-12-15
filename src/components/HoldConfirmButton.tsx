@@ -91,6 +91,7 @@ export function HoldConfirmButton({
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}
       onPointerCancel={cancelHold}
+      onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if ((e.key === " " || e.key === "Enter") && !e.repeat) {
           e.preventDefault();
@@ -104,7 +105,7 @@ export function HoldConfirmButton({
         }
       }}
       className={[
-        "relative inline-flex min-h-[44px] select-none items-center justify-center overflow-hidden rounded-[12px] border px-4 text-sm font-bold transition-colors",
+        "relative inline-flex min-h-[44px] touch-none select-none items-center justify-center overflow-hidden rounded-[12px] border px-4 text-sm font-bold transition-colors",
         "cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
         baseTone,

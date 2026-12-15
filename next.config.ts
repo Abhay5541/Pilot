@@ -10,15 +10,15 @@ const nextConfig: NextConfig = {
   async headers() {
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://*.posthog.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com https://*.posthog.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://*.posthog.com",
-      "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com https://*.posthog.com",
+      "frame-src 'self' https://*.razorpay.com",
       "object-src 'none'",
       "base-uri 'self'",
-      "form-action 'self' https://api.razorpay.com",
+      "form-action 'self' https://*.razorpay.com",
     ].join("; ");
 
     return [

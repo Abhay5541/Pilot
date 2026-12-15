@@ -11,11 +11,17 @@ const buckets =
   (globalForRate.__rateBuckets = new Map<string, Bucket>());
 
 export function getClientIp(request: Request): string {
+  const vercelIp = request.headers.get("x-vercel-forwarded-for");
+  if (vercelIp) {
+    return vercelIp.split(",")[0]?.trim() || "unknown";
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     return forwarded.split(",")[0]?.trim() || "unknown";
   }
-  return request.headers.get("x-real-ip")?.trim() || "local";
+  return "local";
 }
 
 export function checkRateLimit(
@@ -94,7 +100,7 @@ export async function checkRateLimitAsync(
 
     if (count === 1 || ttlMs < 0) {
       ttlMs = windowMs;
-      void fetch(`${restUrl.replace(/\/$/, "")}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`, {
+      await fetch(`${restUrl.replace(/\/$/, "")}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${restToken}` },
         cache: "no-store",
