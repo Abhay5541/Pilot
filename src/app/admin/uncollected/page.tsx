@@ -7,34 +7,47 @@ import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
+import { subscribeToTables } from "@/lib/realtime";
 
 export default function AdminUncollectedPage() {
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [refundTarget, setRefundTarget] = React.useState<Order | null>(null);
 
-  React.useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch("/api/orders", { cache: "no-store" });
-        if (res.ok) {
-          const data = (await res.json()) as { orders: Order[] };
-          setOrders(
-            (data.orders ?? []).filter(
-              (o) =>
-                o.refundRequested === true &&
-                o.status !== "refunded" &&
-                o.status !== "collected"
-            )
-          );
-        }
-      } catch {
-        toast.error("Could not load refund requests");
-      } finally {
-        setLoading(false);
+  const loadRefunds = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/orders", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { orders: Order[] };
+        setOrders(
+          (data.orders ?? []).filter(
+            (o) =>
+              o.refundRequested === true &&
+              o.status !== "refunded" &&
+              o.status !== "collected"
+          )
+        );
       }
-    })();
+    } catch {
+      toast.error("Could not load refund requests");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    void loadRefunds();
+    const unsubscribeRealtime = subscribeToTables(["orders"], () => {
+      if (!document.hidden) void loadRefunds();
+    });
+    const timer = setInterval(() => {
+      if (!document.hidden) void loadRefunds();
+    }, 15000);
+    return () => {
+      unsubscribeRealtime();
+      clearInterval(timer);
+    };
+  }, [loadRefunds]);
 
   const confirmRefund = async () => {
     if (!refundTarget) return;

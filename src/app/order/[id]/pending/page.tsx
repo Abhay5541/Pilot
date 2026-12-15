@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { Button, Card, Header } from "@/components";
 import { THEATRE_CONFIG } from "@/lib/types";
+import { subscribeToSingleOrder } from "@/lib/realtime";
 
 function PaymentPendingContent() {
   const params = useParams<{ id: string }>();
@@ -62,11 +63,22 @@ function PaymentPendingContent() {
 
   React.useEffect(() => {
     void checkStatus();
+    const unsubscribeRealtime = orderId
+      ? subscribeToSingleOrder(orderId, () => void checkStatus())
+      : () => {};
     const timer = setInterval(() => {
-      void checkStatus();
+      if (!document.hidden) void checkStatus();
     }, 3500);
-    return () => clearInterval(timer);
-  }, [checkStatus]);
+    const onVisible = () => {
+      if (!document.hidden) void checkStatus();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      unsubscribeRealtime();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [checkStatus, orderId]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-bg text-ink">

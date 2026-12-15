@@ -21,6 +21,7 @@ import {
 } from "@/components";
 import { RollingRupees } from "@/components/RollingRupees";
 import { OrderingCountdown } from "@/components/OrderingCountdown";
+import { subscribeToTables } from "@/lib/realtime";
 
 export function CartClient({ menu }: { menu: MenuResponse }) {
   const router = useRouter();
@@ -118,6 +119,16 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
   React.useEffect(() => {
     syncShowSession(screen);
   }, [syncShowSession, screen]);
+
+  React.useEffect(() => {
+    return subscribeToTables(
+      ["menu_items", "screens", "shows"],
+      () => {
+        if (!document.hidden) router.refresh();
+      },
+      250
+    );
+  }, [router]);
 
   React.useEffect(() => {
     if (customerDetails.name) setCustomerName(customerDetails.name);
