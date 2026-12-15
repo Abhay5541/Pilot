@@ -12,6 +12,7 @@ import {
 import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { toast } from "@/components/base/toast/toast";
+import { subscribeToTables } from "@/lib/realtime";
 
 export default function StaffSearchPage() {
   const router = useRouter();
@@ -46,6 +47,10 @@ export default function StaffSearchPage() {
 
   React.useEffect(() => {
     void loadOrders();
+    const unsubscribeRealtime = subscribeToTables(["orders"], () => {
+      if (!document.hidden) void loadOrders();
+    });
+    return () => unsubscribeRealtime();
   }, [loadOrders]);
 
   const filtered = React.useMemo(() => {

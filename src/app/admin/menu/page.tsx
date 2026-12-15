@@ -17,6 +17,7 @@ import { FoodArt } from "@/components/FoodArt";
 import { Switch } from "@/components/base/switch/switch";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
+import { subscribeToTables } from "@/lib/realtime";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
   popcorn: "Popcorn",
@@ -63,32 +64,38 @@ export default function AdminMenuPage() {
   const [editDescription, setEditDescription] = React.useState("");
   const [editSavingsRupees, setEditSavingsRupees] = React.useState("");
 
-  React.useEffect(() => {
-    void (async () => {
-      try {
-        const [stockRes, settingsRes] = await Promise.all([
-          fetch("/api/menu/stock", { cache: "no-store" }),
-          fetch("/api/settings", { cache: "no-store" }),
-        ]);
-        if (stockRes.ok) {
-          const data = (await stockRes.json()) as { items: MenuItem[] };
-          setItems(data.items ?? []);
-        }
-        if (settingsRes.ok) {
-          const data = (await settingsRes.json()) as {
-            settings?: { lowStockThreshold?: number };
-          };
-          if (typeof data.settings?.lowStockThreshold === "number") {
-            setLowStockThreshold(data.settings.lowStockThreshold);
-          }
-        }
-      } catch {
-        toast.error("Could not load menu items");
-      } finally {
-        setLoading(false);
+  const loadMenu = React.useCallback(async () => {
+    try {
+      const [stockRes, settingsRes] = await Promise.all([
+        fetch("/api/menu/stock", { cache: "no-store" }),
+        fetch("/api/settings", { cache: "no-store" }),
+      ]);
+      if (stockRes.ok) {
+        const data = (await stockRes.json()) as { items: MenuItem[] };
+        setItems(data.items ?? []);
       }
-    })();
+      if (settingsRes.ok) {
+        const data = (await settingsRes.json()) as {
+          settings?: { lowStockThreshold?: number };
+        };
+        if (typeof data.settings?.lowStockThreshold === "number") {
+          setLowStockThreshold(data.settings.lowStockThreshold);
+        }
+      }
+    } catch {
+      toast.error("Could not load menu items");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    void loadMenu();
+    const unsubscribeRealtime = subscribeToTables(["menu_items"], () => {
+      if (!document.hidden) void loadMenu();
+    });
+    return () => unsubscribeRealtime();
+  }, [loadMenu]);
 
   const toggleStock = async (itemId: string, inStock: boolean) => {
     setItems((curr) =>
