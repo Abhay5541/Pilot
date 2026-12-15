@@ -128,10 +128,12 @@ export default function OwnerDashboardPage() {
   const [error, setError] = React.useState<string | null>(null);
   const inFlightRef = React.useRef(false);
   const lastUpdatedRef = React.useRef<number>(0);
-  const activeKeyRef = React.useRef<string>(`${range}:${fromDate}:${toDate}`);
+  const activeKey =
+    range === "custom" ? `custom:${fromDate}:${toDate}` : range;
+  const activeKeyRef = React.useRef<string>(activeKey);
   React.useEffect(() => {
-    activeKeyRef.current = `${range}:${fromDate}:${toDate}`;
-  }, [range, fromDate, toDate]);
+    activeKeyRef.current = activeKey;
+  }, [activeKey]);
 
   const loadSummary = React.useCallback(
     async (
@@ -140,7 +142,10 @@ export default function OwnerDashboardPage() {
       targetTo: string,
       forceFull = false
     ) => {
-      const requestKey = `${targetRange}:${targetFrom}:${targetTo}`;
+      const requestKey =
+        targetRange === "custom"
+          ? `custom:${targetFrom}:${targetTo}`
+          : targetRange;
       if (forceFull) {
         lastUpdatedRef.current = 0;
       } else if (inFlightRef.current) {
@@ -222,7 +227,9 @@ export default function OwnerDashboardPage() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
     };
-  }, [range, fromDate, toDate, loadSummary]);
+    // Only re-subscribe/force-reload when activeKey changes (ignores fromDate/toDate init when range !== "custom")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey, loadSummary]);
 
   const handleLogout = async () => {
     try {
