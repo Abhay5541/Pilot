@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { subscribeToAllOrders } from "@/lib/realtime";
@@ -512,9 +513,7 @@ export default function StaffBoardPage() {
     <div className="min-h-dvh bg-bg text-ink">
       <StaffHeader
         active="board"
-        right={`${collectedCount} collected today${
-          lastSynced ? ` · Synced ${lastSynced}` : ""
-        }`}
+        right={lastSynced ? `Synced ${lastSynced}` : undefined}
       />
 
       <AnimatePresence initial={false}>
@@ -635,6 +634,22 @@ export default function StaffBoardPage() {
           )}
           <span>{soundEnabled ? "Chime On" : "Chime Off"}</span>
         </motion.button>
+
+        <Link
+          href="/staff/search"
+          className={[
+            "inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-bold transition-colors",
+            collectedCount > 0
+              ? "border-ok/35 bg-ok/10 text-ok hover:bg-ok/20"
+              : "border-line bg-surface text-muted hover:text-ink",
+          ].join(" ")}
+        >
+          <RiCheckDoubleLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Collected today</span>
+          <span className="rounded-full bg-bg/70 px-2 py-0.5 text-[11px] tabular-nums">
+            {collectedCount}
+          </span>
+        </Link>
 
         <button
           type="button"
