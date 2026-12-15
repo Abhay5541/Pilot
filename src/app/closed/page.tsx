@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Card, Header } from "@/components";
-import { AnimatedStateIcon } from "@/components/AnimatedStateIcon";
 import { THEATRE_CONFIG } from "@/lib/data";
 
 export default function OrderingClosedPage() {
@@ -10,13 +9,33 @@ export default function OrderingClosedPage() {
 
       <main className="flex flex-1 flex-col justify-center px-5 py-6">
         <Card className="p-6 text-center">
-          <AnimatedStateIcon kind="clock" />
+          <div
+            aria-hidden="true"
+            className="mx-auto grid h-20 w-20 place-items-center rounded-2xl border border-gold/25 bg-gold/10 text-gold shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--color-gold)_40%,transparent)]"
+          >
+            <svg
+              width="40"
+              height="40"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="2.2" />
+              <circle cx="12" cy="6.8" r="1.2" />
+              <circle cx="16.5" cy="14.5" r="1.2" />
+              <circle cx="7.5" cy="14.5" r="1.2" />
+            </svg>
+          </div>
           <h1 className="font-display mt-5 text-3xl font-bold tracking-wide">
-            ORDERING CLOSED FOR THIS SHOW
+            INTERVAL ORDERS CLOSED
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Online interval orders have wrapped up for this screen. You can
-            still pick up snacks directly at the lobby counter.
+            Pre-ordering has wrapped for this screening. Snacks and drinks are
+            still available directly at the lobby counter.
           </p>
 
           <div className="mt-6">

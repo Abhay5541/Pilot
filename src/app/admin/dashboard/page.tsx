@@ -365,7 +365,7 @@ export default function AdminDashboardPage() {
                     ? `${readyForPickupCount} ready`
                     : "Queue clear",
                 deltaColor: inKitchenCount > 0 ? "lime" : "neutral",
-                caption: "Active prep",
+                caption: "Kitchen queue",
               },
               {
                 icon: RiMovie2Line,
@@ -384,7 +384,7 @@ export default function AdminDashboardPage() {
                 delta: refundRequestsCount > 0 ? "Needs review" : "Clear",
                 deltaColor: refundRequestsCount > 0 ? "rose" : "lime",
                 trend: refundRequestsCount > 0 ? "up" : "down",
-                caption: "Pending action",
+                caption: "Awaiting review",
               },
             ] satisfies Stat[]
           }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -372,8 +373,14 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
 
         {selectedItems.length === 0 ? (
           <Card className="py-10 text-center">
-            <div className="food-stage mx-auto mb-4 h-24 w-24 overflow-hidden rounded-[20px] border border-line/60 p-1.5 shadow-lg">
-              <FoodArt icon="combo" className="h-full w-full" />
+            <div className="mx-auto mb-4 h-28 w-28 overflow-hidden rounded-[22px] border border-gold/20 bg-bg shadow-lg">
+              <Image
+                src="/images/empty-bucket.jpg"
+                alt=""
+                width={112}
+                height={112}
+                className="h-full w-full object-cover"
+              />
             </div>
             <p className="font-display text-2xl font-bold text-ink">
               Your cart is empty
