@@ -28,6 +28,10 @@ import {
   OrdersChartCard,
   type OrdersPoint,
 } from "@/components/application/dashboard/orders-chart-card";
+import {
+  ScreenDonutCard,
+  type ScreenShareItem,
+} from "@/components/application/dashboard/screen-donut-card";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { subscribeToTables } from "@/lib/realtime";
 
@@ -259,6 +263,12 @@ export default function OwnerDashboardPage() {
       summary.paidOrderCount > 0
         ? Math.round((summary.collectedCount / summary.paidOrderCount) * 100)
         : 0;
+    const trendLabels = summary.trend.map((pt) => pt.label);
+    const revSeries = summary.trend.map((pt) => Math.round(pt.revenuePaise / 100));
+    const ordSeries = summary.trend.map((pt) => pt.orders);
+    const aovSeries = summary.trend.map((pt) =>
+      pt.orders > 0 ? Math.round(pt.revenuePaise / 100 / pt.orders) : 0
+    );
     return [
       {
         label: "Net revenue",
@@ -272,6 +282,9 @@ export default function OwnerDashboardPage() {
               : "rose",
         iconTone: "gold",
         icon: RiCoinsFill,
+        series: revSeries,
+        seriesLabels: trendLabels,
+        format: (v: number) => `₹${v.toLocaleString("en-IN")}`,
       },
       {
         label: "Paid orders",
@@ -280,6 +293,8 @@ export default function OwnerDashboardPage() {
         deltaColor: "lime",
         iconTone: "ok",
         icon: RiCheckDoubleLine,
+        series: ordSeries,
+        seriesLabels: trendLabels,
       },
       {
         label: "Avg. order value",
@@ -291,6 +306,9 @@ export default function OwnerDashboardPage() {
         deltaColor: "neutral",
         iconTone: "gold",
         icon: RiShoppingBasket2Fill,
+        series: aovSeries,
+        seriesLabels: trendLabels,
+        format: (v: number) => `₹${v.toLocaleString("en-IN")}`,
       },
       {
         label: "Refunds & alerts",
@@ -307,6 +325,15 @@ export default function OwnerDashboardPage() {
         icon: RiTicket2Line,
       },
     ];
+  }, [summary]);
+
+  const screenShareItems: ScreenShareItem[] = React.useMemo(() => {
+    if (!summary) return [];
+    return summary.byScreen.map((s) => ({
+      label: `Screen ${s.screenNumber}`,
+      orders: s.orders,
+      revenuePaise: s.revenuePaise,
+    }));
   }, [summary]);
 
   const revenueSeries: RevenuePoint[] = React.useMemo(() => {
@@ -503,10 +530,10 @@ export default function OwnerDashboardPage() {
             aria-label="Loading owner summary"
             className="space-y-6"
           >
-            <StatCards variant="plain" columns={4} stats={stats} />
-            <div className="grid gap-5 lg:grid-cols-2">
-              <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
-              <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
+            <StatCards variant="sparkline" chart="bars" columns={4} stats={stats} />
+            <div className="grid gap-5 lg:grid-cols-12">
+              <Skeleton shape="rect" className="h-[344px] w-full rounded-2xl lg:col-span-7" />
+              <Skeleton shape="rect" className="h-[344px] w-full rounded-2xl lg:col-span-5" />
             </div>
           </div>
         ) : !summary ? (
@@ -524,12 +551,13 @@ export default function OwnerDashboardPage() {
           )
         ) : (
           <>
-            {/* 4 Clean Executive KPIs */}
-            <StatCards variant="plain" columns={4} stats={stats} />
+            {/* 4 Clean Executive KPIs with Sparklines */}
+            <StatCards variant="sparkline" chart="bars" columns={4} stats={stats} />
 
-            {/* Revenue & Order Volume Charts */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            {/* Bento Row 1: Wide Revenue Hero + Screen Revenue Donut */}
+            <div className="grid gap-5 lg:grid-cols-12">
               <RevenueChartCard
+                className="border border-white/[0.07] lg:col-span-7"
                 data={revenueSeries}
                 showComparison={false}
                 currentLabel={
@@ -543,7 +571,16 @@ export default function OwnerDashboardPage() {
                 }
                 previousLabel={range === "today" ? "Yesterday" : "Prior period"}
               />
+              <ScreenDonutCard
+                className="lg:col-span-5"
+                items={screenShareItems}
+              />
+            </div>
+
+            {/* Bento Row 2: Orders Volume + Screens & Shows */}
+            <div className="grid gap-5 lg:grid-cols-12">
               <OrdersChartCard
+                className="border border-white/[0.07] lg:col-span-5"
                 data={ordersSeries}
                 showComparison={false}
                 currentLabel={
@@ -557,10 +594,9 @@ export default function OwnerDashboardPage() {
                 }
                 previousLabel={range === "today" ? "Yesterday" : "Prior period"}
               />
-            </div>
 
-            {/* Screens & Shows (Sales per screen + running/upcoming shows + per-show revenue) */}
-            <section className="space-y-4">
+              {/* Screens & Shows (Sales per screen + running/upcoming shows + per-show revenue) */}
+              <section className="space-y-4 lg:col-span-7">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-ink">
                   Screens &amp; shows
@@ -690,6 +726,7 @@ export default function OwnerDashboardPage() {
                 </div>
               )}
             </section>
+            </div>
           </>
         )}
       </main>

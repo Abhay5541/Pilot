@@ -340,46 +340,51 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* BoardUI KPI StatCards */}
+        {/* BoardUI KPI StatCards (footer variant for executive clarity) */}
         <StatCards
-          variant="plain"
+          variant="footer"
           columns={4}
           stats={
             [
               {
                 icon: RiCoinsFill,
-                iconTone: "gold",
+                tone: "orange",
                 label: "Today's revenue",
                 value: loading ? "—" : formatRupees(todaysSalesPaise),
-                delta: `${todaysPaidCount} paid today`,
+                delta: `${todaysPaidCount} paid`,
                 deltaColor: todaysSalesPaise > 0 ? "lime" : "neutral",
+                caption: "Net today",
               },
               {
                 icon: RiShoppingBasket2Fill,
-                iconTone: "gold",
+                tone: "blue",
                 label: "In kitchen now",
                 value: loading ? "—" : String(inKitchenCount),
                 delta:
                   readyForPickupCount > 0
                     ? `${readyForPickupCount} ready`
-                    : "Active orders",
+                    : "Queue clear",
                 deltaColor: inKitchenCount > 0 ? "lime" : "neutral",
+                caption: "Active prep",
               },
               {
                 icon: RiMovie2Line,
-                iconTone: openScreensCount > 0 ? "ok" : "neutral",
+                tone: openScreensCount > 0 ? "emerald" : "blue",
                 label: "Live screens",
                 value: loading ? "—" : `${openScreensCount} of ${screens.length}`,
                 delta: openScreensCount > 0 ? "Open now" : "All closed",
                 deltaColor: openScreensCount > 0 ? "lime" : "rose",
+                caption: "Ordering status",
               },
               {
                 icon: RiRefund2Fill,
-                iconTone: refundRequestsCount > 0 ? "danger" : "ok",
+                tone: refundRequestsCount > 0 ? "pink" : "emerald",
                 label: "Refund requests",
                 value: loading ? "—" : String(refundRequestsCount),
                 delta: refundRequestsCount > 0 ? "Needs review" : "Clear",
                 deltaColor: refundRequestsCount > 0 ? "rose" : "lime",
+                trend: refundRequestsCount > 0 ? "up" : "down",
+                caption: "Pending action",
               },
             ] satisfies Stat[]
           }

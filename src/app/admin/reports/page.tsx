@@ -26,6 +26,11 @@ import {
   OrdersChartCard,
   type OrdersPoint,
 } from "@/components/application/dashboard/orders-chart-card";
+import {
+  ScreenDonutCard,
+  type ScreenShareItem,
+} from "@/components/application/dashboard/screen-donut-card";
+import { BarListCard } from "@/components/application/dashboard/bar-list-card";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 type ReportPeriod = "daily" | "weekly" | "monthly" | "custom";
@@ -310,6 +315,23 @@ export default function AdminReportsPage() {
       .slice(0, 5);
   }, [validPeriodOrders]);
 
+  const screenShareItems: ScreenShareItem[] = React.useMemo(() => {
+    const map = new Map<number, { orders: number; revenuePaise: number }>();
+    for (const o of validPeriodOrders) {
+      const cur = map.get(o.screenNumber) ?? { orders: 0, revenuePaise: 0 };
+      cur.orders += 1;
+      cur.revenuePaise += o.totalPaise;
+      map.set(o.screenNumber, cur);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([num, val]) => ({
+        label: `Screen ${num}`,
+        orders: val.orders,
+        revenuePaise: val.revenuePaise,
+      }));
+  }, [validPeriodOrders]);
+
   const periodLabel =
     period === "custom"
       ? fromDate === toDate
@@ -559,7 +581,8 @@ export default function AdminReportsPage() {
         </AnimatePresence>
 
         <StatCards
-          variant="plain"
+          variant="sparkline"
+          chart="bars"
           columns={4}
           stats={
             [
@@ -569,6 +592,8 @@ export default function AdminReportsPage() {
                 value: mounted && !(loading && orders.length === 0) ? String(orderCount) : "—",
                 delta: periodLabel,
                 deltaColor: "neutral",
+                series: ordersSeries.map((p) => p.current),
+                seriesLabels: ordersSeries.map((p) => p.label),
               },
               {
                 icon: RiCoinsFill,
@@ -576,6 +601,9 @@ export default function AdminReportsPage() {
                 value: mounted && !(loading && orders.length === 0) ? formatRupees(totalSalesPaise) : "—",
                 delta: singleDay ? "Single day" : "Selected range",
                 deltaColor: totalSalesPaise > 0 ? "lime" : "neutral",
+                series: revenueSeries.map((p) => p.current),
+                seriesLabels: revenueSeries.map((p) => p.label),
+                format: (v: number) => `₹${v.toLocaleString("en-IN")}`,
               },
               {
                 icon: RiTicket2Line,
@@ -600,81 +628,50 @@ export default function AdminReportsPage() {
             role="status"
             aria-busy="true"
             aria-label="Loading sales charts"
-            className="grid gap-4 lg:grid-cols-2"
+            className="grid gap-4 lg:grid-cols-12"
           >
-            {Array.from({ length: 2 }).map((_, idx) => (
-              <div
-                key={`chart-skel-${idx}`}
-                className="rounded-2xl border border-line bg-surface p-5 space-y-4"
-              >
-                <div className="flex items-center justify-between">
-                  <Skeleton shape="text" className="h-5 w-36" />
-                  <Skeleton shape="text" className="h-4 w-16" />
-                </div>
-                <Skeleton shape="rect" className="h-52 w-full" />
-              </div>
-            ))}
+            <Skeleton shape="rect" className="h-[344px] w-full rounded-2xl lg:col-span-7" />
+            <Skeleton shape="rect" className="h-[344px] w-full rounded-2xl lg:col-span-5" />
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <RevenueChartCard
-              title={`Revenue (${periodLabel})`}
-              data={revenueSeries}
-            />
-            <OrdersChartCard
-              title={`Orders (${periodLabel})`}
-              data={ordersSeries}
-            />
-          </div>
-        )}
+          <>
+            <div className="grid gap-4 lg:grid-cols-12">
+              <RevenueChartCard
+                className="border border-white/[0.07] lg:col-span-7"
+                title={`Revenue (${periodLabel})`}
+                data={revenueSeries}
+                showComparison={false}
+                currentLabel={periodLabel}
+              />
+              <ScreenDonutCard
+                className="lg:col-span-5"
+                items={screenShareItems}
+              />
+            </div>
 
-        <section
-          aria-busy={!mounted || (loading && orders.length === 0)}
-          className="rounded-2xl border border-line bg-surface p-5"
-        >
-          <h2 className="font-display text-xl font-bold">Top selling items</h2>
-          {!mounted || (loading && orders.length === 0) ? (
-            <div className="mt-3 divide-y divide-line/70">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <div
-                  key={`top-item-skel-${idx}`}
-                  className="flex items-center justify-between gap-3 py-3"
-                >
-                  <Skeleton shape="text" className="h-4 w-40" />
-                  <div className="flex items-center gap-2.5">
-                    <Skeleton shape="text" className="h-4 w-14" />
-                    <Skeleton shape="rect" className="h-6 w-16 rounded-full" />
-                  </div>
-                </div>
-              ))}
+            <div className="grid gap-4 lg:grid-cols-12">
+              <OrdersChartCard
+                className="border border-white/[0.07] lg:col-span-6"
+                title={`Orders (${periodLabel})`}
+                data={ordersSeries}
+                showComparison={false}
+                currentLabel={periodLabel}
+              />
+              <BarListCard
+                className="lg:col-span-6"
+                title="Top selling items"
+                subtitle={periodLabel}
+                emptyMessage="No item sales recorded in this period."
+                items={topItems.map((item) => ({
+                  label: item.name,
+                  secondaryLabel: `${item.qty} sold`,
+                  valueLabel: formatRupees(item.revenuePaise),
+                  value: item.revenuePaise,
+                }))}
+              />
             </div>
-          ) : topItems.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">
-              No orders in this selected period.
-            </p>
-          ) : (
-            <div className="mt-3 divide-y divide-line/70">
-              {topItems.map((item) => (
-                <motion.div
-                  key={item.name}
-                  layout
-                  transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-                  className="flex items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <span className="font-medium text-ink">{item.name}</span>
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xs font-semibold tabular-nums text-ink">
-                      {formatRupees(item.revenuePaise)}
-                    </span>
-                    <span className="rounded-full bg-surface-elevated px-3 py-0.5 text-xs font-semibold tabular-nums text-gold">
-                      {item.qty} sold
-                    </span>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </section>
+          </>
+        )}
       </div>
     </AdminShell>
   );
