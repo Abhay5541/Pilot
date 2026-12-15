@@ -22,17 +22,19 @@ export async function GET(request: Request) {
   const sinceMs = sinceParam ? Number.parseInt(sinceParam, 10) : NaN;
 
   try {
-    const latestMs = await getOrdersLastUpdatedMs();
-    if (Number.isFinite(sinceMs) && sinceMs > 0 && latestMs > 0 && latestMs <= sinceMs) {
-      return new NextResponse(null, {
-        status: 304,
-        headers: { "Cache-Control": "no-store" },
-      });
+    if (Number.isFinite(sinceMs) && sinceMs > 0) {
+      const latestMs = await getOrdersLastUpdatedMs();
+      if (latestMs > 0 && latestMs <= sinceMs) {
+        return new NextResponse(null, {
+          status: 304,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
     }
 
     const summary = await getOwnerSummary(parsed.data);
     return NextResponse.json(
-      { summary, lastUpdatedMs: latestMs },
+      { summary, lastUpdatedMs: Date.now() },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {

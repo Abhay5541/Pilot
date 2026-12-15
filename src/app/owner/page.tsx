@@ -32,6 +32,7 @@ import {
   type OrdersPoint,
 } from "@/components/application/dashboard/orders-chart-card";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { subscribeToTables } from "@/lib/realtime";
 
 const RANGE_OPTIONS: Array<{ id: OwnerRange; label: string }> = [
   { id: "today", label: "Today" },
@@ -77,28 +78,22 @@ export default function OwnerDashboardPage() {
   const [summary, setSummary] = React.useState<OwnerSummary | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const abortRef = React.useRef<AbortController | null>(null);
   const inFlightRef = React.useRef(false);
   const lastUpdatedRef = React.useRef<number>(0);
+  const activeRangeRef = React.useRef<OwnerRange>(range);
+  React.useEffect(() => {
+    activeRangeRef.current = range;
+  }, [range]);
 
   const loadSummary = React.useCallback(
     async (targetRange: OwnerRange, forceFull = false) => {
       if (forceFull) {
-        abortRef.current?.abort();
         lastUpdatedRef.current = 0;
       } else if (inFlightRef.current) {
         return;
       }
 
-      const controller = new AbortController();
-      abortRef.current = controller;
       inFlightRef.current = true;
-      let timedOut = false;
-      const timeoutId = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, 25000);
-
       setError(null);
       let redirecting = false;
       try {
@@ -108,8 +103,9 @@ export default function OwnerDashboardPage() {
             : "";
         const res = await fetch(
           `/api/owner/summary?range=${encodeURIComponent(targetRange)}${sinceQuery}`,
-          { cache: "no-store", signal: controller.signal }
+          { cache: "no-store" }
         );
+        if (targetRange !== activeRangeRef.current) return;
         if (res.status === 401 || res.status === 403) {
           redirecting = true;
           router.replace("/owner/login");
@@ -127,25 +123,19 @@ export default function OwnerDashboardPage() {
           summary: OwnerSummary;
           lastUpdatedMs?: number;
         };
+        if (targetRange !== activeRangeRef.current) return;
         setSummary(data.summary);
         if (typeof data.lastUpdatedMs === "number" && data.lastUpdatedMs > 0) {
           lastUpdatedRef.current = data.lastUpdatedMs;
         }
-      } catch (err) {
-        if ((err as { name?: string })?.name === "AbortError") {
-          if (timedOut) {
-            setError("Summary request timed out. Please retry.");
-          }
-          return;
+      } catch {
+        if (targetRange === activeRangeRef.current) {
+          setError("Network issue while loading summary. Please retry.");
         }
-        setError("Network issue while loading summary. Please retry.");
       } finally {
-        clearTimeout(timeoutId);
-        if (abortRef.current === controller) {
-          inFlightRef.current = false;
-          if (!redirecting) {
-            setLoading(false);
-          }
+        inFlightRef.current = false;
+        if (!redirecting) {
+          setLoading(false);
         }
       }
     },
@@ -153,36 +143,27 @@ export default function OwnerDashboardPage() {
   );
 
   React.useEffect(() => {
-    let cancelled = false;
-    let timerId: ReturnType<typeof setTimeout>;
-
-    const runPoll = async (forceFull = false) => {
-      await loadSummary(range, forceFull);
-      if (!cancelled && !document.hidden) {
-        timerId = setTimeout(() => void runPoll(false), 5000);
+    void loadSummary(range, true);
+    const unsubscribeRealtime = subscribeToTables(
+      ["orders", "menu_items", "screens", "shows"],
+      () => {
+        if (!document.hidden) void loadSummary(range);
       }
-    };
-
-    void runPoll(true);
+    );
+    const timer = setInterval(() => {
+      if (!document.hidden) void loadSummary(range);
+    }, 5000);
     const onVisible = () => {
-      if (!document.hidden) {
-        clearTimeout(timerId);
-        void runPoll(false);
-      }
+      if (!document.hidden) void loadSummary(range);
     };
-    const onOnline = () => {
-      clearTimeout(timerId);
-      void runPoll(false);
-    };
+    const onOnline = () => void loadSummary(range);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {
-      cancelled = true;
-      clearTimeout(timerId);
+      unsubscribeRealtime();
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
-      abortRef.current?.abort();
-      inFlightRef.current = false;
     };
   }, [range, loadSummary]);
 
