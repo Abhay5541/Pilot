@@ -50,6 +50,8 @@ export default function StaffBoardPage() {
   const soundEnabledRef = React.useRef(false);
   const audioCtxRef = React.useRef<AudioContext | null>(null);
   const inFlightMutationsRef = React.useRef(0);
+  const inFlightFetchRef = React.useRef(false);
+  const consecutiveErrorsRef = React.useRef(0);
 
   React.useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -146,8 +148,10 @@ export default function StaffBoardPage() {
   }, [getOrUnlockAudioContext]);
 
   const fetchAll = React.useCallback(async () => {
+    if (inFlightFetchRef.current) return;
+    inFlightFetchRef.current = true;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
     try {
       const ordersUrl =
         lastOrderUpdateRef.current > 0
@@ -212,11 +216,16 @@ export default function StaffBoardPage() {
           second: "2-digit",
         })
       );
+      consecutiveErrorsRef.current = 0;
       setError(null);
     } catch {
-      setError("Connection lost. Retrying...");
+      consecutiveErrorsRef.current += 1;
+      if (consecutiveErrorsRef.current >= 2 || (typeof navigator !== "undefined" && !navigator.onLine)) {
+        setError("Connection lost. Retrying...");
+      }
     } finally {
       clearTimeout(timeoutId);
+      inFlightFetchRef.current = false;
       setLoading(false);
     }
   }, [playOrderChime, router]);
@@ -226,7 +235,7 @@ export default function StaffBoardPage() {
     const unsubscribeRealtime = subscribeToAllOrders(() => void fetchAll());
     const interval = setInterval(() => {
       if (!document.hidden) void fetchAll();
-    }, 3500);
+    }, 10000);
     const onVisible = () => {
       if (!document.hidden) void fetchAll();
     };
