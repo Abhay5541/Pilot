@@ -6,13 +6,10 @@ import {
   RiAlertLine,
   RiCheckDoubleLine,
   RiCoinsFill,
-  RiHistoryLine,
   RiLogoutBoxRLine,
   RiMovie2Line,
-  RiRestaurantLine,
   RiShoppingBasket2Fill,
   RiTicket2Line,
-  RiTimerLine,
 } from "@remixicon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -71,31 +68,6 @@ function formatRangeSubtitle(
     : `${fmt(fromDate)} – ${fmt(toDate)} at the theatre`;
 }
 
-function formatPrepDuration(seconds: number | null): string {
-  if (seconds === null) return "—";
-  if (seconds < 60) return `${seconds}s`;
-  const mins = Math.floor(seconds / 60);
-  const rem = seconds % 60;
-  return rem === 0 ? `${mins}m` : `${mins}m ${rem}s`;
-}
-
-function formatAuditTime(iso: string): string {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "";
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(ms));
-}
-
-function formatAuditLabel(action: string): string {
-  return action.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 const subscribeNoop = () => () => {};
 
 function getIstGreeting(): string {
@@ -123,6 +95,7 @@ export default function OwnerDashboardPage() {
     setFromDate((prev) => prev || today);
     setToDate((prev) => prev || today);
   }, []);
+
   const [summary, setSummary] = React.useState<OwnerSummary | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -227,7 +200,6 @@ export default function OwnerDashboardPage() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
     };
-    // Only re-subscribe/force-reload when activeKey changes (ignores fromDate/toDate init when range !== "custom")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, loadSummary]);
 
@@ -266,13 +238,6 @@ export default function OwnerDashboardPage() {
           icon: RiShoppingBasket2Fill,
         },
         {
-          label: "Avg. prep time",
-          value: "—",
-          delta: "Syncing...",
-          deltaColor: "neutral",
-          icon: RiTimerLine,
-        },
-        {
           label: "Refunds & alerts",
           value: "—",
           delta: "Syncing...",
@@ -284,7 +249,9 @@ export default function OwnerDashboardPage() {
     const deltaLabel =
       summary.revenueDeltaPct !== null
         ? `${summary.revenueDeltaPct >= 0 ? "+" : ""}${summary.revenueDeltaPct}% vs yesterday`
-        : `Gross ${formatRupees(summary.grossRevenuePaise)}`;
+        : summary.netRevenuePaise === 0
+          ? "Awaiting orders"
+          : `Gross ${formatRupees(summary.grossRevenuePaise)}`;
     const pickupRate =
       summary.paidOrderCount > 0
         ? Math.round((summary.collectedCount / summary.paidOrderCount) * 100)
@@ -318,27 +285,6 @@ export default function OwnerDashboardPage() {
             : "No paid orders yet",
         deltaColor: "neutral",
         icon: RiShoppingBasket2Fill,
-      },
-      {
-        label: "Avg. prep time",
-        value: formatPrepDuration(summary.avgPrepSeconds),
-        delta:
-          summary.avgPrepSeconds === null
-            ? "No ready orders yet"
-            : summary.avgPrepSeconds <= 300
-              ? `Fast · ${summary.prepSampleCount} ready`
-              : summary.avgPrepSeconds <= 480
-                ? `${summary.prepSampleCount} ready`
-                : `Slow · ${summary.prepSampleCount} ready`,
-        deltaColor:
-          summary.avgPrepSeconds === null
-            ? "neutral"
-            : summary.avgPrepSeconds <= 300
-              ? "lime"
-              : summary.avgPrepSeconds <= 480
-                ? "neutral"
-                : "rose",
-        icon: RiTimerLine,
       },
       {
         label: "Refunds & alerts",
@@ -378,31 +324,48 @@ export default function OwnerDashboardPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
+      {/* Top Navbar matching AdminShell style */}
       <header className="glass-chrome sticky top-0 z-30 border-b border-white/[0.08]">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gold">
-                {summary?.theatreName ?? "Theatre"} · Owner overview
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="font-display truncate text-lg font-bold tracking-wide text-gold">
+              {summary?.theatreName ?? "THEATRE"}
+            </span>
+            {summary && (
+              <span
+                className={
+                  summary.pauseAllOrdering
+                    ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/15 px-2.5 py-0.5 text-[11px] font-bold text-danger"
+                    : summary.activeScreensCount > 0
+                      ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-ok/15 px-2.5 py-0.5 text-[11px] font-bold text-ok"
+                      : "inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-muted"
+                }
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {summary.pauseAllOrdering
+                  ? "Paused"
+                  : `${summary.activeScreensCount}/${summary.totalScreensCount} Live`}
               </span>
-              {summary && (
-                <span
-                  className={
-                    summary.pauseAllOrdering
-                      ? "inline-flex items-center gap-1 rounded-full bg-danger/15 px-2 py-0.5 text-[10px] font-bold text-danger"
-                      : summary.activeScreensCount > 0
-                        ? "inline-flex items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-bold text-ok"
-                        : "inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-muted"
-                  }
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                  {summary.pauseAllOrdering
-                    ? "Paused"
-                    : `${summary.activeScreensCount}/${summary.totalScreensCount} Live`}
-                </span>
-              )}
-            </div>
-            <h1 className="font-display truncate text-2xl font-bold tracking-tight sm:text-3xl">
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            aria-label="Sign out"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-surface px-3.5 text-xs font-semibold text-muted transition-colors hover:text-ink active:scale-[0.97] cursor-pointer"
+          >
+            <RiLogoutBoxRLine className="size-4" aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        {/* Greeting + Period Selector Row */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {greeting}
             </h1>
             <p className="mt-0.5 text-xs text-muted">
@@ -410,23 +373,6 @@ export default function OwnerDashboardPage() {
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              aria-label="Sign out"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-surface px-3 text-xs font-semibold text-muted transition-colors hover:text-ink active:scale-[0.97] cursor-pointer"
-            >
-              <RiLogoutBoxRLine className="size-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-        {/* Controls Row: Period Pills + Copy Nightly Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Summary time range"
@@ -543,7 +489,7 @@ export default function OwnerDashboardPage() {
             aria-label="Loading owner summary"
             className="space-y-6"
           >
-            <StatCards variant="plain" columns={5} stats={stats} />
+            <StatCards variant="plain" columns={4} stats={stats} />
             <div className="grid gap-5 lg:grid-cols-2">
               <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
               <Skeleton shape="rect" className="h-72 w-full rounded-2xl" />
@@ -564,7 +510,7 @@ export default function OwnerDashboardPage() {
           )
         ) : (
           <>
-            {/* Stock & Leakage Alert Strip */}
+            {/* Attention Strip (only when action is needed) */}
             {(summary.refundRequestedCount > 0 ||
               summary.soldOutCount > 0 ||
               summary.lowStockCount > 0) && (
@@ -595,8 +541,8 @@ export default function OwnerDashboardPage() {
               </div>
             )}
 
-            {/* Executive KPIs */}
-            <StatCards variant="plain" columns={5} stats={stats} />
+            {/* 4 Clean Executive KPIs */}
+            <StatCards variant="plain" columns={4} stats={stats} />
 
             {/* Revenue & Order Volume Charts */}
             <div className="grid gap-5 lg:grid-cols-2">
@@ -630,156 +576,137 @@ export default function OwnerDashboardPage() {
               />
             </div>
 
-            {/* Screen & Movie Breakdown */}
-            <div className="grid gap-5 lg:grid-cols-2">
-              <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
+            {/* Screens & Shows (Sales per screen + running/upcoming shows + per-show revenue) */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-ink">
-                  Screen performance
+                  Screens &amp; shows
                 </h2>
-                <div className="mt-4 space-y-3.5">
-                  {summary.byScreen.length === 0 ? (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
-                      <RiMovie2Line className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                      <span>Screens will appear here once added in Settings.</span>
-                    </div>
-                  ) : (
-                    summary.byScreen.map((s) => {
-                      const pct = Math.round(
-                        (s.revenuePaise / maxScreenRevenue) * 100
-                      );
-                      return (
-                        <div key={s.screenNumber} className="space-y-1.5">
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="font-semibold text-ink">
+                <span className="text-xs text-muted">
+                  Live schedule &amp; revenue per show
+                </span>
+              </div>
+
+              {summary.byScreen.length === 0 ? (
+                <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-surface px-4 py-4 text-sm text-muted">
+                  <RiMovie2Line
+                    className="size-4 shrink-0 text-muted"
+                    aria-hidden="true"
+                  />
+                  <span>Screens will appear here once added in Settings.</span>
+                </div>
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-2">
+                  {summary.byScreen.map((s, idx) => {
+                    const pct = Math.round(
+                      (s.revenuePaise / maxScreenRevenue) * 100
+                    );
+                    return (
+                      <motion.article
+                        key={s.screenNumber}
+                        initial={
+                          prefersReducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: 8 }
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          type: "spring",
+                          bounce: 0,
+                          duration: 0.3,
+                          delay: prefersReducedMotion ? 0 : idx * 0.04,
+                        }}
+                        className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-surface p-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <h3 className="text-base font-bold text-ink">
                               Screen {s.screenNumber}
-                            </span>
-                            <span className="tabular-nums text-muted">
-                              {s.orders} orders ·{" "}
-                              <strong className="text-gold">
-                                {formatRupees(s.revenuePaise)}
-                              </strong>
+                            </h3>
+                            <span
+                              className={
+                                s.orderingOpen
+                                  ? "inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-0.5 text-[11px] font-bold text-ok"
+                                  : "inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-muted"
+                              }
+                            >
+                              {s.orderingOpen ? "Ordering open" : "Closed"}
                             </span>
                           </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-bg">
-                            <div
-                              className="h-full rounded-full bg-gold transition-[width] duration-500"
-                              style={{ width: `${Math.max(pct, s.orders > 0 ? 4 : 0)}%` }}
-                            />
+                          <span className="text-sm tabular-nums text-muted">
+                            {s.orders} order{s.orders === 1 ? "" : "s"} ·{" "}
+                            <strong className="text-gold">
+                              {formatRupees(s.revenuePaise)}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg">
+                          <div
+                            className="h-full rounded-full bg-gold transition-[width] duration-500"
+                            style={{
+                              width: `${Math.max(pct, s.orders > 0 ? 4 : 0)}%`,
+                            }}
+                          />
+                        </div>
+
+                        {s.shows.length === 0 ? (
+                          <p className="rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-2.5 text-xs text-muted">
+                            No shows scheduled for this screen yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {s.shows.map((sh, showIdx) => (
+                              <div
+                                key={sh.showId ?? `${sh.movieName}-${showIdx}`}
+                                className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-bg/60 px-3.5 py-2.5 text-xs"
+                              >
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={
+                                        sh.status === "running"
+                                          ? "inline-flex shrink-0 items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-bold text-ok"
+                                          : sh.status === "upcoming"
+                                            ? "inline-flex shrink-0 items-center rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold"
+                                            : "inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-muted"
+                                      }
+                                    >
+                                      {sh.status === "running"
+                                        ? "Running"
+                                        : sh.status === "upcoming"
+                                          ? "Upcoming"
+                                          : sh.status === "ended"
+                                            ? "Ended"
+                                            : "Other"}
+                                    </span>
+                                    <span className="truncate font-semibold text-ink">
+                                      {sh.movieName}
+                                    </span>
+                                  </div>
+                                  {sh.startTime && (
+                                    <p className="text-[11px] text-muted">
+                                      Show {sh.startTime}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <span className="shrink-0 tabular-nums text-muted">
+                                  {sh.orders} ·{" "}
+                                  <strong className="text-gold">
+                                    {formatRupees(sh.revenuePaise)}
+                                  </strong>
+                                </span>
+                              </div>
+                            ))}
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
+                        )}
+                      </motion.article>
+                    );
+                  })}
                 </div>
-              </section>
-
-              <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="text-base font-bold text-ink">
-                  By movie
-                </h2>
-                <div className="mt-4 space-y-3">
-                  {summary.byMovie.length === 0 ? (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
-                      <RiMovie2Line className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                      <span>Showtime snack sales will appear here once orders arrive.</span>
-                    </div>
-                  ) : (
-                    summary.byMovie.map((m) => (
-                      <div
-                        key={m.movieName}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-bg/60 px-3.5 py-2.5 text-sm"
-                      >
-                        <span className="truncate font-medium text-ink">
-                          {m.movieName}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted">
-                          {m.orders} ·{" "}
-                          <strong className="text-gold">
-                            {formatRupees(m.revenuePaise)}
-                          </strong>
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </section>
-            </div>
-
-            {/* Top Snacks & Recent Audit Activity */}
-            <div className="grid gap-5 lg:grid-cols-2">
-              <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="text-base font-bold text-ink">
-                  Top 5 snacks
-                </h2>
-                <div className="mt-4 space-y-2.5">
-                  {summary.topItems.length === 0 ? (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
-                      <RiRestaurantLine className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                      <span>Top snacks will rank here as orders come in.</span>
-                    </div>
-                  ) : (
-                    summary.topItems.map((item, idx) => (
-                      <div
-                        key={item.name}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-bg/60 px-3.5 py-2.5 text-sm"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold/15 text-xs font-bold text-gold">
-                            {idx + 1}
-                          </span>
-                          <span className="truncate font-medium text-ink">
-                            {item.name}
-                          </span>
-                        </div>
-                        <span className="shrink-0 tabular-nums text-muted">
-                          {item.quantity} sold ·{" "}
-                          <strong className="text-gold">
-                            {formatRupees(item.revenuePaise)}
-                          </strong>
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-white/[0.07] bg-surface p-5">
-                <h2 className="text-base font-bold text-ink">
-                  Recent activity
-                </h2>
-                <div className="mt-4 space-y-2">
-                  {summary.recentAudits.length === 0 ? (
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.05] bg-bg/50 px-3.5 py-3 text-sm text-muted">
-                      <RiHistoryLine className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                      <span>Quiet so far — manager &amp; system actions appear here.</span>
-                    </div>
-                  ) : (
-                    summary.recentAudits.map((a) => (
-                      <div
-                        key={a.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-bg/60 px-3.5 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <span className="font-semibold text-gold">
-                            {a.actorRole.toUpperCase()}
-                          </span>{" "}
-                          <span className="text-ink">
-                            {formatAuditLabel(a.action)}
-                          </span>{" "}
-                          <span className="text-muted">({a.entityType})</span>
-                        </div>
-                        <time
-                          dateTime={a.createdAt}
-                          className="shrink-0 tabular-nums text-muted"
-                        >
-                          {formatAuditTime(a.createdAt)}
-                        </time>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </section>
-            </div>
+              )}
+            </section>
           </>
         )}
       </main>

@@ -2055,7 +2055,7 @@ export async function getOwnerSummary(
     "collected",
   ] as const;
 
-  const [cfg, screenRows, showRows, itemRows, orderRows, paidItemRows, auditRows] =
+  const [cfg, screenRows, showRows, itemRows, orderRows] =
     await Promise.all([
       loadSettingsRow(db),
       db.select().from(screens).orderBy(asc(screens.screenNumber)),
@@ -2065,12 +2065,11 @@ export async function getOwnerSummary(
         .select({
           id: orders.id,
           screenNumber: orders.screenNumber,
+          showId: orders.showId,
           movieName: orders.movieName,
           status: orders.status,
           totalPaise: orders.totalPaise,
           refundRequested: orders.refundRequested,
-          paidAt: orders.paidAt,
-          readyAt: orders.readyAt,
           createdAt: orders.createdAt,
         })
         .from(orders)
@@ -2080,41 +2079,13 @@ export async function getOwnerSummary(
             lte(orders.createdAt, rangeEndUtc)
           )
         ),
-      db
-        .select({
-          name: orderItems.name,
-          quantity: orderItems.quantity,
-          lineTotalPaise: orderItems.lineTotalPaise,
-        })
-        .from(orderItems)
-        .innerJoin(orders, eq(orderItems.orderId, orders.id))
-        .where(
-          and(
-            inArray(orders.status, [...paidStatuses]),
-            gte(orders.createdAt, rangeStartUtc),
-            lte(orders.createdAt, rangeEndUtc)
-          )
-        ),
-      db
-        .select({
-          id: auditLog.id,
-          actorRole: auditLog.actorRole,
-          action: auditLog.action,
-          entityType: auditLog.entityType,
-          entityId: auditLog.entityId,
-          createdAt: auditLog.createdAt,
-        })
-        .from(auditLog)
-        .where(ne(auditLog.action, "order_updated"))
-        .orderBy(desc(auditLog.createdAt))
-        .limit(10)
-        .catch(() => []),
     ]);
 
   const showSlots = showRows.map(toShowSlot);
-  const activeScreensCount = screenRows.filter(
-    (s) => resolveScreenState(s, showSlots, cfg).orderingOpen
-  ).length;
+  const resolvedScreens = screenRows.map((s) =>
+    resolveScreenState(s, showSlots, cfg)
+  );
+  const activeScreensCount = resolvedScreens.filter((s) => s.orderingOpen).length;
 
   let netRevenuePaise = 0;
   let refundedPaise = 0;
@@ -2124,14 +2095,92 @@ export async function getOwnerSummary(
   let refundRequestedCount = 0;
   let cancelledCount = 0;
   let yesterdayNetRevenuePaise = 0;
-  let prepSumSeconds = 0;
-  let prepSampleCount = 0;
 
-  const screenMap = new Map<number, { revenuePaise: number; orders: number }>();
-  for (const s of screenRows) {
-    screenMap.set(s.screenNumber, { revenuePaise: 0, orders: 0 });
+  const nowMs = Date.now();
+  const screenMap = new Map<
+    number,
+    {
+      orderingOpen: boolean;
+      activeMovieName: string;
+      revenuePaise: number;
+      orders: number;
+      showStats: Map<
+        string,
+        {
+          showId?: string;
+          movieName: string;
+          startTime: string;
+          status: "running" | "upcoming" | "ended" | "unscheduled";
+          orders: number;
+          revenuePaise: number;
+          sortOrder: number;
+        }
+      >;
+    }
+  >();
+
+  for (const rs of resolvedScreens) {
+    const showStats = new Map<
+      string,
+      {
+        showId?: string;
+        movieName: string;
+        startTime: string;
+        status: "running" | "upcoming" | "ended" | "unscheduled";
+        orders: number;
+        revenuePaise: number;
+        sortOrder: number;
+      }
+    >();
+
+    const screenShows = showSlots
+      .filter((sh) => sh.screenNumber === rs.screenNumber)
+      .slice()
+      .sort(
+        (a, b) =>
+          (parseTodayTimeMs(a.startTime) ?? 0) -
+          (parseTodayTimeMs(b.startTime) ?? 0)
+      );
+
+    for (const sh of screenShows) {
+      const span = normalizeShowSpan(
+        sh.startTime,
+        sh.intervalStartTime,
+        sh.intervalEndTime,
+        sh.endTime
+      );
+      let status: "running" | "upcoming" | "ended" = "upcoming";
+      if (span) {
+        const isRunning =
+          (nowMs >= span.startMs && nowMs <= span.endMs) ||
+          (nowMs >= span.startMs - DAY_MS && nowMs <= span.endMs - DAY_MS);
+        if (isRunning) {
+          status = "running";
+        } else if (nowMs > span.endMs) {
+          status = "ended";
+        } else {
+          status = "upcoming";
+        }
+      }
+      showStats.set(sh.id, {
+        showId: sh.id,
+        movieName: sh.movieName,
+        startTime: sh.startTime,
+        status,
+        orders: 0,
+        revenuePaise: 0,
+        sortOrder: parseTodayTimeMs(sh.startTime) ?? 0,
+      });
+    }
+
+    screenMap.set(rs.screenNumber, {
+      orderingOpen: rs.orderingOpen,
+      activeMovieName: rs.movieName,
+      revenuePaise: 0,
+      orders: 0,
+      showStats,
+    });
   }
-  const movieMap = new Map<string, { revenuePaise: number; orders: number }>();
 
   const paidSet = new Set<string>(paidStatuses);
 
@@ -2160,16 +2209,7 @@ export async function getOwnerSummary(
     }
   }
 
-  const topItemMap = new Map<string, { quantity: number; revenuePaise: number }>();
-  for (const item of paidItemRows) {
-    const itemAgg = topItemMap.get(item.name) ?? {
-      quantity: 0,
-      revenuePaise: 0,
-    };
-    itemAgg.quantity += item.quantity;
-    itemAgg.revenuePaise += item.lineTotalPaise;
-    topItemMap.set(item.name, itemAgg);
-  }
+  // Pre-build trend buckets
 
   for (const row of orderRows) {
     const createdMs = row.createdAt.getTime();
@@ -2203,29 +2243,40 @@ export async function getOwnerSummary(
     paidOrderCount += 1;
     if (row.status === "collected") collectedCount += 1;
     if (row.status === "ready") uncollectedReadyCount += 1;
-    if (row.paidAt && row.readyAt) {
-      const diffSec = Math.round(
-        (row.readyAt.getTime() - row.paidAt.getTime()) / 1000
-      );
-      if (diffSec >= 0 && diffSec <= 14400) {
-        prepSumSeconds += diffSec;
-        prepSampleCount += 1;
-      }
-    }
 
-    const screenAgg = screenMap.get(row.screenNumber) ?? {
-      revenuePaise: 0,
-      orders: 0,
-    };
+    let screenAgg = screenMap.get(row.screenNumber);
+    if (!screenAgg) {
+      screenAgg = {
+        orderingOpen: false,
+        activeMovieName: "No show scheduled",
+        revenuePaise: 0,
+        orders: 0,
+        showStats: new Map(),
+      };
+      screenMap.set(row.screenNumber, screenAgg);
+    }
     screenAgg.revenuePaise += row.totalPaise;
     screenAgg.orders += 1;
-    screenMap.set(row.screenNumber, screenAgg);
 
-    const movieKey = row.movieName.trim() || "Walk-in / Unscheduled";
-    const movieAgg = movieMap.get(movieKey) ?? { revenuePaise: 0, orders: 0 };
-    movieAgg.revenuePaise += row.totalPaise;
-    movieAgg.orders += 1;
-    movieMap.set(movieKey, movieAgg);
+    const showKey =
+      row.showId && screenAgg.showStats.has(row.showId)
+        ? row.showId
+        : `unscheduled:${row.movieName.trim() || "Walk-in / Unscheduled"}`;
+    const existingShow = screenAgg.showStats.get(showKey);
+    if (existingShow) {
+      existingShow.orders += 1;
+      existingShow.revenuePaise += row.totalPaise;
+    } else {
+      screenAgg.showStats.set(showKey, {
+        showId: row.showId ?? undefined,
+        movieName: row.movieName.trim() || "Walk-in / Unscheduled",
+        startTime: "",
+        status: "unscheduled",
+        orders: 1,
+        revenuePaise: row.totalPaise,
+        sortOrder: Number.MAX_SAFE_INTEGER,
+      });
+    }
 
     if (isSingleDay) {
       const istHour = new Date(createdMs + IST_OFFSET_MS).getUTCHours();
@@ -2244,20 +2295,13 @@ export async function getOwnerSummary(
     }
   }
 
-  const topItems = Array.from(topItemMap.entries())
-    .map(([name, val]) => ({
-      name,
-      quantity: val.quantity,
-      revenuePaise: val.revenuePaise,
-    }))
-    .sort((a, b) => b.revenuePaise - a.revenuePaise)
-    .slice(0, 5);
-
   const grossRevenuePaise = netRevenuePaise + refundedPaise;
   const aovPaise =
     paidOrderCount > 0 ? Math.round(netRevenuePaise / paidOrderCount) : 0;
   const revenueDeltaPct =
-    range === "today" && yesterdayNetRevenuePaise > 0
+    range === "today" &&
+    netRevenuePaise > 0 &&
+    yesterdayNetRevenuePaise > 0
       ? Math.round(
           ((netRevenuePaise - yesterdayNetRevenuePaise) /
             yesterdayNetRevenuePaise) *
@@ -2275,22 +2319,42 @@ export async function getOwnerSummary(
         }))
     : Array.from(dayBuckets.values());
 
+  const statusPriority: Record<
+    "running" | "upcoming" | "ended" | "unscheduled",
+    number
+  > = {
+    running: 0,
+    upcoming: 1,
+    ended: 2,
+    unscheduled: 3,
+  };
+
   const byScreen = Array.from(screenMap.entries())
     .sort((a, b) => a[0] - b[0])
-    .map(([screenNumber, val]) => ({
-      screenNumber,
-      revenuePaise: val.revenuePaise,
-      orders: val.orders,
-    }));
+    .map(([screenNumber, val]) => {
+      const showsList = Array.from(val.showStats.values())
+        .filter(
+          (sh) =>
+            sh.status === "running" ||
+            sh.status === "upcoming" ||
+            sh.orders > 0
+        )
+        .sort((a, b) => {
+          const pDiff = statusPriority[a.status] - statusPriority[b.status];
+          if (pDiff !== 0) return pDiff;
+          return a.sortOrder - b.sortOrder;
+        })
+        .map(({ sortOrder: _sortOrder, ...rest }) => rest);
 
-  const byMovie = Array.from(movieMap.entries())
-    .sort((a, b) => b[1].revenuePaise - a[1].revenuePaise)
-    .slice(0, 6)
-    .map(([movieName, val]) => ({
-      movieName,
-      revenuePaise: val.revenuePaise,
-      orders: val.orders,
-    }));
+      return {
+        screenNumber,
+        orderingOpen: val.orderingOpen,
+        activeMovieName: val.activeMovieName,
+        revenuePaise: val.revenuePaise,
+        orders: val.orders,
+        shows: showsList,
+      };
+    });
 
   const threshold = cfg.lowStockThreshold ?? 5;
   const soldOutCount = itemRows.filter(
@@ -2317,25 +2381,12 @@ export async function getOwnerSummary(
     refundRequestedCount,
     cancelledCount,
     aovPaise,
-    avgPrepSeconds:
-      prepSampleCount > 0 ? Math.round(prepSumSeconds / prepSampleCount) : null,
-    prepSampleCount,
     yesterdayNetRevenuePaise,
     revenueDeltaPct,
     trend,
     byScreen,
-    byMovie,
-    topItems,
     lowStockCount,
     soldOutCount,
-    recentAudits: auditRows.map((a) => ({
-      id: a.id,
-      actorRole: a.actorRole,
-      action: a.action,
-      entityType: a.entityType,
-      entityId: a.entityId,
-      createdAt: a.createdAt.toISOString(),
-    })),
     generatedAt: new Date().toISOString(),
   };
 }

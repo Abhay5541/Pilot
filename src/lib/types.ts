@@ -245,6 +245,15 @@ export type DataResult<T> =
 
 export type OwnerRange = "today" | "7d" | "30d" | "custom";
 
+export interface OwnerScreenShowItem {
+  showId?: string;
+  movieName: string;
+  startTime: string;
+  status: "running" | "upcoming" | "ended" | "unscheduled";
+  orders: number;
+  revenuePaise: number;
+}
+
 export interface OwnerSummary {
   theatreName: string;
   pauseAllOrdering: boolean;
@@ -262,23 +271,18 @@ export interface OwnerSummary {
   refundRequestedCount: number;
   cancelledCount: number;
   aovPaise: number;
-  avgPrepSeconds: number | null;
-  prepSampleCount: number;
   yesterdayNetRevenuePaise: number;
   revenueDeltaPct: number | null;
   trend: Array<{ label: string; revenuePaise: number; orders: number }>;
-  byScreen: Array<{ screenNumber: number; revenuePaise: number; orders: number }>;
-  byMovie: Array<{ movieName: string; revenuePaise: number; orders: number }>;
-  topItems: Array<{ name: string; quantity: number; revenuePaise: number }>;
+  byScreen: Array<{
+    screenNumber: number;
+    orderingOpen: boolean;
+    activeMovieName: string;
+    revenuePaise: number;
+    orders: number;
+    shows: OwnerScreenShowItem[];
+  }>;
   lowStockCount: number;
   soldOutCount: number;
-  recentAudits: Array<{
-    id: number;
-    actorRole: string;
-    action: string;
-    entityType: string;
-    entityId: string;
-    createdAt: string;
-  }>;
   generatedAt: string;
 }
