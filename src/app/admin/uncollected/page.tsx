@@ -5,6 +5,7 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
+import { HoldConfirmButton } from "@/components/HoldConfirmButton";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
@@ -214,15 +215,13 @@ export default function AdminUncollectedPage() {
                         Cancel
                       </button>
                     </AlertDialog.Cancel>
-                    <AlertDialog.Action asChild>
-                      <button
-                        type="button"
-                        onClick={confirmRefund}
-                        className="min-h-[44px] rounded-lg bg-danger px-4 text-sm font-bold text-ink transition-transform active:scale-[0.97] cursor-pointer"
-                      >
-                        Confirm refund
-                      </button>
-                    </AlertDialog.Action>
+                    <HoldConfirmButton
+                      onConfirm={confirmRefund}
+                      label="Hold to refund"
+                      holdingLabel="Keep holding..."
+                      confirmedLabel="Refunding"
+                      variant="danger"
+                    />
                   </div>
                 </motion.div>
               </AlertDialog.Content>

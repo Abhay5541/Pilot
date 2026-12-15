@@ -51,3 +51,63 @@ export function checkRateLimit(
   buckets.set(key, bucket);
   return { allowed: true, retryAfterSec: 0 };
 }
+
+/**
+ * Distributed rate limiter backed by Upstash Redis REST API when configured
+ * (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`), falling back cleanly
+ * to the in-memory sliding window when unconfigured or unreachable.
+ */
+export async function checkRateLimitAsync(
+  key: string,
+  limit: number,
+  windowMs: number
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const restUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!restUrl || !restToken) {
+    return checkRateLimit(key, limit, windowMs);
+  }
+
+  const redisKey = `rl:${key}`;
+  try {
+    const res = await fetch(`${restUrl.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${restToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["PTTL", redisKey],
+      ]),
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500),
+    });
+
+    if (!res.ok) {
+      return checkRateLimit(key, limit, windowMs);
+    }
+
+    const payload = (await res.json()) as Array<{ result?: number }>;
+    const count = Number(payload?.[0]?.result ?? 0);
+    let ttlMs = Number(payload?.[1]?.result ?? -1);
+
+    if (count === 1 || ttlMs < 0) {
+      ttlMs = windowMs;
+      void fetch(`${restUrl.replace(/\/$/, "")}/pexpire/${encodeURIComponent(redisKey)}/${windowMs}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${restToken}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(1500),
+      }).catch(() => {});
+    }
+
+    if (count > limit) {
+      const retryAfterSec = Math.max(1, Math.ceil(ttlMs / 1000));
+      return { allowed: false, retryAfterSec };
+    }
+    return { allowed: true, retryAfterSec: 0 };
+  } catch {
+    return checkRateLimit(key, limit, windowMs);
+  }
+}

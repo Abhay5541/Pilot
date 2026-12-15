@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { Button, Header, useCart } from "@/components";
 import { SearchField } from "@/components/base/search-field/search-field";
+import { ShakeOnError } from "@/components/ShakeOnError";
 
 export default function FindOrderPage() {
   const prefersReducedMotion = useReducedMotion();
@@ -16,6 +17,7 @@ export default function FindOrderPage() {
   const [loading, setLoading] = React.useState(false);
   const [searched, setSearched] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [shakeKey, setShakeKey] = React.useState(0);
 
   React.useEffect(() => {
     try {
@@ -43,6 +45,7 @@ export default function FindOrderPage() {
       setError(
         query.trim() ? "Please enter your full 10-digit phone number." : null
       );
+      if (query.trim()) setShakeKey((k) => k + 1);
       return;
     }
     setLoading(true);
@@ -55,12 +58,14 @@ export default function FindOrderPage() {
       );
       if (!res.ok) {
         setError("Could not search orders right now.");
+        setShakeKey((k) => k + 1);
       } else {
         const data = (await res.json()) as { orders: Order[] };
         setOrders(data.orders ?? []);
       }
     } catch {
       setError("Network error while searching orders.");
+      setShakeKey((k) => k + 1);
     } finally {
       setLoading(false);
     }
@@ -81,29 +86,36 @@ export default function FindOrderPage() {
           Closed the page or lost signal? Enter the phone number you used.
         </p>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void search(phone);
-          }}
-          className="mt-5"
-        >
-          <SearchField
-            label="Phone number"
-            shape="rounded"
-            type="tel"
-            isLoading={loading}
-            value={phone}
-            onChange={setPhone}
-            onSubmit={() => void search(phone)}
-            placeholder="+91 98765 43210"
-          />
-          <div className="mt-3">
-            <Button type="submit" fullWidth disabled={loading}>
-              {loading ? "Searching..." : "Find my order"}
-            </Button>
-          </div>
-        </form>
+        <ShakeOnError shakeKey={shakeKey}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void search(phone);
+            }}
+            className="mt-5"
+          >
+            <SearchField
+              label="Phone number"
+              shape="rounded"
+              type="tel"
+              isLoading={loading}
+              value={phone}
+              onChange={setPhone}
+              onSubmit={() => void search(phone)}
+              placeholder="+91 98765 43210"
+            />
+            <div className="mt-3">
+              <Button
+                type="submit"
+                fullWidth
+                actionState={loading ? "loading" : "idle"}
+                loadingLabel="Searching..."
+              >
+                Find my order
+              </Button>
+            </div>
+          </form>
+        </ShakeOnError>
 
         {error && (
           <p role="alert" className="mt-4 text-sm text-danger">

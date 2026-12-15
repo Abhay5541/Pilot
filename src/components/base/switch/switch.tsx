@@ -113,7 +113,7 @@ export function SwitchTrack({
           "absolute flex items-center justify-center",
           "bg-linear-to-b from-control-indicator-background from-[43.837%] to-control-indicator-background-subtle",
           "shadow-[0_3px_3px_0_rgb(0_0_0/0.03),0_0.75px_0_0_rgb(0_0_0/0.05)]",
-          "transition-transform duration-200 ease",
+          "transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:duration-0 group-active:scale-x-110",
           s.thumb,
           s.thumbRadius[shape],
           s.offset,

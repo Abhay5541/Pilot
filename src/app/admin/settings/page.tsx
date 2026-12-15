@@ -6,6 +6,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Button } from "@/components/Button";
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
@@ -113,13 +114,17 @@ export default function AdminSettingsPage() {
               access rules.
             </p>
           </div>
-          <button
+          <Button
             type="submit"
-            disabled={saving || !settings}
-            className="min-h-[44px] rounded-full bg-gold px-6 py-2 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
+            size="compact"
+            disabled={!settings}
+            actionState={saving ? "loading" : saved ? "success" : "idle"}
+            loadingLabel="Saving..."
+            successLabel="Saved"
+            className="rounded-full px-6"
           >
-            {saving ? "Saving..." : saved ? "Saved ✓" : "Save changes"}
-          </button>
+            Save changes
+          </Button>
         </div>
 
         {error && (

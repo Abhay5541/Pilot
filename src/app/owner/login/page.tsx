@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useTheatreName } from "@/components/CartContext";
+import { ShakeOnError } from "@/components/ShakeOnError";
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function OwnerLoginPage() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [signingIn, setSigningIn] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [shakeKey, setShakeKey] = React.useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,11 +33,13 @@ export default function OwnerLoginPage() {
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setError(data.error ?? "Invalid email or password.");
+        setShakeKey((k) => k + 1);
         return;
       }
       router.push("/owner");
     } catch {
       setError("Network error. Please retry.");
+      setShakeKey((k) => k + 1);
     } finally {
       setSigningIn(false);
     }
@@ -58,21 +62,22 @@ export default function OwnerLoginPage() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,color-mix(in_srgb,var(--color-gold)_14%,transparent)_0%,var(--color-bg)_72%)]"
       />
 
-      <motion.form
-        onSubmit={handleSubmit}
-        initial={
-          prefersReducedMotion
-            ? { opacity: 0 }
-            : { opacity: 0, y: 16, scale: 0.97 }
-        }
-        animate={
-          prefersReducedMotion
-            ? { opacity: 1 }
-            : { opacity: 1, y: 0, scale: 1 }
-        }
-        transition={{ type: "spring", bounce: 0, duration: 0.42 }}
-        className="glass-chrome relative z-10 w-full max-w-sm rounded-[24px] border border-white/15 p-6 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
-      >
+      <ShakeOnError shakeKey={shakeKey} className="relative z-10 w-full max-w-sm">
+        <motion.form
+          onSubmit={handleSubmit}
+          initial={
+            prefersReducedMotion
+              ? { opacity: 0 }
+              : { opacity: 0, y: 16, scale: 0.97 }
+          }
+          animate={
+            prefersReducedMotion
+              ? { opacity: 1 }
+              : { opacity: 1, y: 0, scale: 1 }
+          }
+          transition={{ type: "spring", bounce: 0, duration: 0.42 }}
+          className="glass-chrome w-full rounded-[24px] border border-white/15 p-6 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
+        >
         <div className="flex items-center gap-3">
           <div
             aria-hidden="true"
@@ -251,6 +256,7 @@ export default function OwnerLoginPage() {
           </Link>
         </div>
       </motion.form>
+      </ShakeOnError>
     </div>
   );
 }

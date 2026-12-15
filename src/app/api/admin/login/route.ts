@@ -7,7 +7,7 @@ import {
   getCookieOptions,
   signSessionToken,
 } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 
 const AdminLoginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -22,7 +22,7 @@ function timingSafeEqualString(a: string, b: string): boolean {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`admin-login:${ip}`, 10, 10 * 60 * 1000);
+  const rl = await checkRateLimitAsync(`admin-login:${ip}`, 10, 10 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many login attempts. Retry in ${rl.retryAfterSec}s.` },

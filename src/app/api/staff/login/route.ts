@@ -6,7 +6,7 @@ import {
   signSessionToken,
 } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 
 const PinSchema = z.object({
   pin: z.string().regex(/^[0-9]{4}$/, "Enter a 4-digit PIN"),
@@ -14,7 +14,7 @@ const PinSchema = z.object({
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`staff-login:${ip}`, 10, 10 * 60 * 1000);
+  const rl = await checkRateLimitAsync(`staff-login:${ip}`, 10, 10 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many PIN attempts. Retry in ${rl.retryAfterSec}s.` },

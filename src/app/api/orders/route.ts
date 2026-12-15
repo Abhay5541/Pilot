@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { createOrder, getOrdersLastUpdatedMs, listOrders } from "@/lib/data";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
   const auth = await requireRole(request, ["staff", "admin"]);
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   // Generous limit to accommodate many moviegoers sharing cinema Wi-Fi NAT.
-  const rl = checkRateLimit(`orders-create:${ip}`, 400, 5 * 60 * 1000);
+  const rl = await checkRateLimitAsync(`orders-create:${ip}`, 400, 5 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       {
