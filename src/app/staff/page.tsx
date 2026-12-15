@@ -382,7 +382,7 @@ export default function StaffBoardPage() {
 
   React.useEffect(() => {
     setTodayIstYmd(istDateFmt.format(new Date()));
-  }, [istDateFmt]);
+  }, [istDateFmt, orders]);
 
   const collectedCount = orders.filter((o) => {
     if (o.status !== "collected" || !todayIstYmd) return false;

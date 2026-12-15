@@ -53,9 +53,32 @@ export default function StaffSearchPage() {
     return () => unsubscribeRealtime();
   }, [loadOrders]);
 
+  const [todayIstYmd, setTodayIstYmd] = React.useState("");
+  const istDateFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+      }),
+    []
+  );
+
+  React.useEffect(() => {
+    setTodayIstYmd(istDateFmt.format(new Date()));
+  }, [istDateFmt, orders]);
+
   const filtered = React.useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
-    if (!q) return orders.filter((o) => o.status === "collected");
+    if (!q) {
+      if (!todayIstYmd) return [];
+      return orders.filter((o) => {
+        if (o.status !== "collected") return false;
+        const createdMs = Date.parse(o.createdAt);
+        return (
+          Number.isFinite(createdMs) &&
+          istDateFmt.format(new Date(createdMs)) === todayIstYmd
+        );
+      });
+    }
     const nq = q.replace(/[\s-]/g, "");
     const matches = (value: string) => {
       const lower = value.toLowerCase();
@@ -71,7 +94,7 @@ export default function StaffSearchPage() {
         matches(o.seatNumber) ||
         matches(o.customerName)
     );
-  }, [orders, debouncedQuery]);
+  }, [orders, debouncedQuery, todayIstYmd, istDateFmt]);
 
   const markCollected = async (orderId: string) => {
     try {
