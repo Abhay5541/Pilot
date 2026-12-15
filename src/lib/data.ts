@@ -1966,7 +1966,6 @@ export async function getOwnerSummary(
 ): Promise<OwnerSummary> {
   await ensureSeeded();
   const db = getDb();
-  await expireStalePendingOrders(db);
 
   const istNow = new Date(Date.now() + IST_OFFSET_MS);
   const todayStartUtc = new Date(
@@ -1999,16 +1998,38 @@ export async function getOwnerSummary(
     "collected",
   ] as const;
 
-  const [cfg, screenRows, showRows, itemRows, rawOrderRows, auditRows] =
+  const [cfg, screenRows, showRows, itemRows, orderRows, paidItemRows, auditRows] =
     await Promise.all([
       loadSettingsRow(db),
       db.select().from(screens).orderBy(asc(screens.screenNumber)),
       db.select().from(shows),
       db.select().from(menuItems),
       db
-        .select()
+        .select({
+          id: orders.id,
+          screenNumber: orders.screenNumber,
+          movieName: orders.movieName,
+          status: orders.status,
+          totalPaise: orders.totalPaise,
+          refundRequested: orders.refundRequested,
+          createdAt: orders.createdAt,
+        })
         .from(orders)
         .where(gte(orders.createdAt, queryStartUtc)),
+      db
+        .select({
+          name: orderItems.name,
+          quantity: orderItems.quantity,
+          lineTotalPaise: orderItems.lineTotalPaise,
+        })
+        .from(orderItems)
+        .innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .where(
+          and(
+            inArray(orders.status, [...paidStatuses]),
+            gte(orders.createdAt, rangeStartUtc)
+          )
+        ),
       db
         .select({
           id: auditLog.id,
@@ -2023,7 +2044,6 @@ export async function getOwnerSummary(
         .limit(10)
         .catch(() => []),
     ]);
-  const hydratedOrders = await hydrateOrders(db, rawOrderRows, cfg);
 
   const showSlots = showRows.map(toShowSlot);
   const activeScreensCount = screenRows.filter(
@@ -2069,9 +2089,18 @@ export async function getOwnerSummary(
   }
 
   const topItemMap = new Map<string, { quantity: number; revenuePaise: number }>();
+  for (const item of paidItemRows) {
+    const itemAgg = topItemMap.get(item.name) ?? {
+      quantity: 0,
+      revenuePaise: 0,
+    };
+    itemAgg.quantity += item.quantity;
+    itemAgg.revenuePaise += item.lineTotalPaise;
+    topItemMap.set(item.name, itemAgg);
+  }
 
-  for (const row of hydratedOrders) {
-    const createdMs = Date.parse(row.createdAt);
+  for (const row of orderRows) {
+    const createdMs = row.createdAt.getTime();
     const isInRange = createdMs >= rangeStartUtc.getTime();
     const isYesterday =
       createdMs >= yesterdayStartUtc.getTime() &&
@@ -2103,16 +2132,6 @@ export async function getOwnerSummary(
     if (row.status === "collected") collectedCount += 1;
     if (row.status === "ready") uncollectedReadyCount += 1;
 
-    for (const item of row.items) {
-      const itemAgg = topItemMap.get(item.name) ?? {
-        quantity: 0,
-        revenuePaise: 0,
-      };
-      itemAgg.quantity += item.quantity;
-      itemAgg.revenuePaise += item.lineTotalPaise;
-      topItemMap.set(item.name, itemAgg);
-    }
-
     const screenAgg = screenMap.get(row.screenNumber) ?? {
       revenuePaise: 0,
       orders: 0,
@@ -2135,7 +2154,7 @@ export async function getOwnerSummary(
         bucket.orders += 1;
       }
     } else {
-      const ymd = formatIstYmd(new Date(createdMs));
+      const ymd = formatIstYmd(row.createdAt);
       const bucket = dayBuckets.get(ymd);
       if (bucket) {
         bucket.revenuePaise += row.totalPaise;
