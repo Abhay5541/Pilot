@@ -32,6 +32,46 @@ export function PayClient({ order }: { order: Order }) {
   const [paying, setPaying] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const audioCtxRef = React.useRef<AudioContext | null>(null);
+  const preloadedRzpRef = React.useRef<{
+    keyId?: string;
+    razorpayOrderId?: string;
+    amountPaise?: number;
+    currency?: string;
+    status?: string;
+    error?: string;
+  } | null>(null);
+  const preloadPromiseRef = React.useRef<Promise<typeof preloadedRzpRef.current> | null>(null);
+
+  const fetchRazorpayOrder = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/razorpay/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const data = (await res.json()) as {
+        keyId?: string;
+        razorpayOrderId?: string;
+        amountPaise?: number;
+        currency?: string;
+        status?: string;
+        error?: string;
+      };
+      if (res.ok && data.keyId && data.razorpayOrderId) {
+        preloadedRzpRef.current = data;
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  }, [order.id]);
+
+  React.useEffect(() => {
+    if (order.status !== "pending_payment") return;
+    if (!preloadPromiseRef.current) {
+      preloadPromiseRef.current = fetchRazorpayOrder();
+    }
+  }, [order.status, fetchRazorpayOrder]);
 
   const unlockAudio = React.useCallback(() => {
     try {
@@ -156,22 +196,20 @@ export function PayClient({ order }: { order: Order }) {
     setPaying(true);
 
     try {
-      const res = await fetch("/api/razorpay/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: order.id }),
-      });
+      let data = preloadedRzpRef.current;
+      if (!data && preloadPromiseRef.current) {
+        data = await preloadPromiseRef.current;
+      }
+      if (!data || !data.keyId || !data.razorpayOrderId) {
+        data = await fetchRazorpayOrder();
+      }
+      if (!data) {
+        setError("Network issue while starting UPI. Please retry.");
+        setPaying(false);
+        return;
+      }
 
-      const data = (await res.json()) as {
-        keyId?: string;
-        razorpayOrderId?: string;
-        amountPaise?: number;
-        currency?: string;
-        status?: string;
-        error?: string;
-      };
-
-      if (!res.ok || !data.keyId || !data.razorpayOrderId) {
+      if (!data.keyId || !data.razorpayOrderId) {
         if (data.status === "cancelled" || data.status === "refunded") {
           router.replace(`/order/${encodeURIComponent(order.id)}/failed`);
           return;

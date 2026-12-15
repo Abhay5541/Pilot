@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
-import { createOrder, getOrdersLastUpdatedMs, listOrders } from "@/lib/data";
+import {
+  createOrder,
+  getOrdersLastUpdatedMs,
+  listActiveStaffOrders,
+  listOrders,
+} from "@/lib/data";
 import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
@@ -20,7 +25,9 @@ export async function GET(request: Request) {
     }
   }
 
-  const orders = await listOrders();
+  const scope = searchParams.get("scope");
+  const orders =
+    scope === "active" ? await listActiveStaffOrders() : await listOrders();
   return NextResponse.json(
     { orders },
     { headers: { "Cache-Control": "no-store" } }

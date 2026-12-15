@@ -265,15 +265,6 @@ export default function StaffInventoryPage() {
               </span>
             </p>
           </div>
-          <button
-            type="button"
-            disabled={isSoldOut}
-            aria-label={`Mark ${item.name} out of stock`}
-            onClick={() => void updateQty(item.id, 0)}
-            className="min-h-[44px] shrink-0 rounded-lg border border-danger/35 bg-danger/10 px-3 text-xs font-bold text-danger transition-colors hover:bg-danger/20 active:scale-[0.96] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-          >
-            Out
-          </button>
         </div>
 
         {/* GPU-only visual stock bar */}

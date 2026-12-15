@@ -131,6 +131,14 @@ export default function AdminScreensPage() {
     screenNumber: number,
     accepting: boolean
   ) => {
+    const prevScreens = screens;
+    setScreens((curr) =>
+      curr.map((s) =>
+        s.screenNumber === screenNumber
+          ? { ...s, autoSchedule: accepting, orderingOpen: accepting }
+          : s
+      )
+    );
     try {
       const res = await fetch("/api/screens", {
         method: "PATCH",
@@ -149,9 +157,11 @@ export default function AdminScreensPage() {
         setScreens(data.screens ?? []);
         if (data.shows) setShows(data.shows);
       } else {
+        setScreens(prevScreens);
         toast.error("Could not update screen status");
       }
     } catch {
+      setScreens(prevScreens);
       toast.error("Network error while updating screen status");
     }
   };

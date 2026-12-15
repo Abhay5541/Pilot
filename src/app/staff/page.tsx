@@ -157,8 +157,8 @@ export default function StaffBoardPage() {
     try {
       const ordersUrl =
         lastOrderUpdateRef.current > 0
-          ? `/api/orders?since=${lastOrderUpdateRef.current}`
-          : "/api/orders";
+          ? `/api/orders?scope=active&since=${lastOrderUpdateRef.current}`
+          : "/api/orders?scope=active";
       const [ordersRes, screensRes] = await Promise.all([
         fetch(ordersUrl, { cache: "no-store", signal: controller.signal }),
         fetch("/api/screens", { cache: "no-store", signal: controller.signal }),

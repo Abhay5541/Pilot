@@ -9,6 +9,7 @@ import {
   lte,
   max,
   ne,
+  or,
   sql,
 } from "drizzle-orm";
 import { getDb } from "./db";
@@ -935,6 +936,47 @@ export async function listOrders(status?: OrderStatus): Promise<Order[]> {
           .where(gte(orders.createdAt, thirtyDaysAgo))
           .orderBy(desc(orders.createdAt))
           .limit(5000),
+  ]);
+  return hydrateOrders(db, rows, cfg);
+}
+
+export async function listActiveStaffOrders(): Promise<Order[]> {
+  await ensureSeeded();
+  const db = getDb();
+  const istNow = new Date(Date.now() + IST_OFFSET_MS);
+  const todayStartUtc = new Date(
+    Date.UTC(
+      istNow.getUTCFullYear(),
+      istNow.getUTCMonth(),
+      istNow.getUTCDate(),
+      0,
+      0,
+      0,
+      0
+    ) - IST_OFFSET_MS
+  );
+  const [cfg, rows] = await Promise.all([
+    loadSettingsRow(db),
+    db
+      .select()
+      .from(orders)
+      .where(
+        or(
+          inArray(orders.status, [
+            "paid",
+            "accepted",
+            "preparing",
+            "packing",
+            "ready",
+          ]),
+          and(
+            eq(orders.status, "collected"),
+            gte(orders.createdAt, todayStartUtc)
+          )
+        )
+      )
+      .orderBy(desc(orders.createdAt))
+      .limit(1000),
   ]);
   return hydrateOrders(db, rows, cfg);
 }
