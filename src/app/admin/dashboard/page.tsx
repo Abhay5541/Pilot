@@ -34,6 +34,7 @@ import {
 } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { Chip } from "@/components/base/badges/chip";
+import { StatusDot } from "@/components/base/badges/status-dot";
 import { Button } from "@/components/base/buttons/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { InputBase } from "@/components/base/input/input";
@@ -323,12 +324,13 @@ export default function AdminDashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {lastSynced && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-ok" />
-                Live · Synced {lastSynced}
-              </span>
-            )}
+            <span
+              title={lastSynced ? `Last synced at ${lastSynced}` : "Syncing"}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-ok/30 bg-ok/10 px-2.5 text-xs font-semibold text-ok"
+            >
+              <StatusDot color="green" halo className="animate-pulse" />
+              <span>Live</span>
+            </span>
             {settings?.pauseAllOrdering && (
               <Link
                 href="/admin/settings"

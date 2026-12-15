@@ -27,6 +27,7 @@ import {
 import { StaffHeader } from "@/components/StaffHeader";
 import { StatusDot } from "@/components/base/badges/status-dot";
 import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { hapticSuccess, hapticTap } from "@/lib/haptics";
 import { toast } from "@/components/base/toast/toast";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
@@ -165,70 +166,98 @@ export default function StaffBoardPage() {
         lastOrderUpdateRef.current > 0
           ? `/api/orders?scope=active&since=${lastOrderUpdateRef.current}`
           : "/api/orders?scope=active";
-      const [ordersRes, screensRes] = await Promise.all([
-        fetch(ordersUrl, { cache: "no-store", signal: controller.signal }),
-        fetch("/api/screens", { cache: "no-store", signal: controller.signal }),
-      ]);
-      if (ordersRes.status === 401 || screensRes.status === 401) {
-        router.replace("/staff/login");
-        return;
-      }
-      if (ordersRes.status === 304) {
-        // Unchanged in DB; skip JSON parse and state update
-      } else if (ordersRes.ok) {
-        const data = (await ordersRes.json()) as { orders: Order[] };
-        const nextOrders = data.orders ?? [];
-        const paidIds = new Set(
-          nextOrders.filter((o) => o.status === "paid").map((o) => o.id)
-        );
-        if (seenPaidIdsRef.current !== null) {
-          const newlyArrivedIds: string[] = [];
-          for (const id of paidIds) {
-            if (!seenPaidIdsRef.current.has(id)) {
-              newlyArrivedIds.push(id);
+      const ordersPromise = (async () => {
+        const ordersRes = await fetch(ordersUrl, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (ordersRes.status === 401) {
+          router.replace("/staff/login");
+          return "unauthorized" as const;
+        }
+        if (ordersRes.status === 304) {
+          // Unchanged in DB; skip JSON parse and state update
+          return "ok" as const;
+        }
+        if (ordersRes.ok) {
+          const data = (await ordersRes.json()) as { orders: Order[] };
+          const nextOrders = data.orders ?? [];
+          const paidIds = new Set(
+            nextOrders.filter((o) => o.status === "paid").map((o) => o.id)
+          );
+          if (seenPaidIdsRef.current !== null) {
+            const newlyArrivedIds: string[] = [];
+            for (const id of paidIds) {
+              if (!seenPaidIdsRef.current.has(id)) {
+                newlyArrivedIds.push(id);
+              }
             }
-          }
-          if (newlyArrivedIds.length > 0) {
-            setRecentOrderIds((prev) => {
-              const next = new Set(prev);
-              for (const id of newlyArrivedIds) next.add(id);
-              return next;
-            });
-            window.setTimeout(() => {
+            if (newlyArrivedIds.length > 0) {
               setRecentOrderIds((prev) => {
                 const next = new Set(prev);
-                for (const id of newlyArrivedIds) next.delete(id);
+                for (const id of newlyArrivedIds) next.add(id);
                 return next;
               });
-            }, 2200);
-          }
-          if (newlyArrivedIds.length > 0 && soundEnabledRef.current) {
-            void playOrderChime();
-            if (
-              typeof Notification !== "undefined" &&
-              Notification.permission === "granted"
-            ) {
-              new Notification("New Paid Order!", {
-                body: "A new snack order is waiting in the kitchen.",
-              });
+              window.setTimeout(() => {
+                setRecentOrderIds((prev) => {
+                  const next = new Set(prev);
+                  for (const id of newlyArrivedIds) next.delete(id);
+                  return next;
+                });
+              }, 2200);
+            }
+            if (newlyArrivedIds.length > 0 && soundEnabledRef.current) {
+              void playOrderChime();
+              if (
+                typeof Notification !== "undefined" &&
+                Notification.permission === "granted"
+              ) {
+                new Notification("New Paid Order!", {
+                  body: "A new snack order is waiting in the kitchen.",
+                });
+              }
             }
           }
-        }
-        seenPaidIdsRef.current = paidIds;
-        // Skip overwriting optimistic state while a status/refund PATCH is in-flight
-        if (inFlightMutationsRef.current === 0) {
-          setOrders(nextOrders);
-          let maxTs = lastOrderUpdateRef.current;
-          for (const o of nextOrders) {
-            const ts = Date.parse(o.updatedAt);
-            if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+          seenPaidIdsRef.current = paidIds;
+          // Skip overwriting optimistic state while a status/refund PATCH is in-flight
+          if (inFlightMutationsRef.current === 0) {
+            setOrders(nextOrders);
+            let maxTs = lastOrderUpdateRef.current;
+            for (const o of nextOrders) {
+              const ts = Date.parse(o.updatedAt);
+              if (Number.isFinite(ts) && ts > maxTs) maxTs = ts;
+            }
+            lastOrderUpdateRef.current = maxTs;
           }
-          lastOrderUpdateRef.current = maxTs;
+          setLoading(false);
+          return "ok" as const;
         }
-      }
-      if (screensRes.ok) {
-        const data = (await screensRes.json()) as { screens: ScreenInfo[] };
-        setScreens(data.screens ?? []);
+        return "error" as const;
+      })();
+
+      const screensPromise = (async () => {
+        const screensRes = await fetch("/api/screens", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (screensRes.status === 401) {
+          router.replace("/staff/login");
+          return "unauthorized" as const;
+        }
+        if (screensRes.ok) {
+          const data = (await screensRes.json()) as { screens: ScreenInfo[] };
+          setScreens(data.screens ?? []);
+          return "ok" as const;
+        }
+        return "error" as const;
+      })();
+
+      const [ordersStatus, screensStatus] = await Promise.all([
+        ordersPromise,
+        screensPromise,
+      ]);
+      if (ordersStatus === "unauthorized" || screensStatus === "unauthorized") {
+        return;
       }
       setLastSynced(
         new Date().toLocaleTimeString([], {
@@ -464,6 +493,18 @@ export default function StaffBoardPage() {
     []
   );
 
+  const renderColumnSkeleton = () => (
+    <div className="space-y-2 rounded-xl border border-line bg-surface p-4">
+      <div className="flex items-center justify-between">
+        <Skeleton shape="text" className="h-7 w-16" />
+        <Skeleton shape="rect" className="h-5 w-20 rounded-full" />
+      </div>
+      <Skeleton shape="text" className="h-4 w-36" />
+      <Skeleton shape="text" className="h-3.5 w-48" />
+      <Skeleton shape="rect" className="mt-2 h-11 w-full rounded-lg" />
+    </div>
+  );
+
   const renderOrderCard = (order: Order) => {
     const nextAction: { status: OrderStatus; label: string; green?: boolean } =
       order.status === "paid"
@@ -652,7 +693,15 @@ export default function StaffBoardPage() {
             )}
             <span className="relative z-10">All screens</span>
           </button>
-          {screens.map((s) => {
+          {loading && screens.length === 0
+            ? [1, 2, 3].map((n) => (
+                <Skeleton
+                  key={n}
+                  shape="rect"
+                  className="h-9 w-24 shrink-0 rounded-full"
+                />
+              ))
+            : screens.map((s) => {
             const isActive = screenFilter === s.screenNumber;
             return (
               <button
@@ -791,7 +840,7 @@ export default function StaffBoardPage() {
             </h2>
             <div className="space-y-3">
               {loading ? (
-                <div className="h-32 animate-pulse rounded-xl bg-surface" />
+                renderColumnSkeleton()
               ) : newOrders.length === 0 ? (
                 <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
                   <RiCheckDoubleLine className="size-4 shrink-0 text-ok" aria-hidden="true" />
@@ -811,7 +860,9 @@ export default function StaffBoardPage() {
               <span className="ml-2 text-muted">{preparingOrders.length}</span>
             </h2>
             <div className="space-y-3">
-              {preparingOrders.length === 0 ? (
+              {loading ? (
+                renderColumnSkeleton()
+              ) : preparingOrders.length === 0 ? (
                 <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
                   <RiRestaurantLine className="size-4 shrink-0 text-muted" aria-hidden="true" />
                   <span>Kitchen clear — accept a new order to start prep.</span>
@@ -830,7 +881,9 @@ export default function StaffBoardPage() {
               <span className="ml-2 text-muted">{readyOrders.length}</span>
             </h2>
             <div className="space-y-3">
-              {readyOrders.length === 0 ? (
+              {loading ? (
+                renderColumnSkeleton()
+              ) : readyOrders.length === 0 ? (
                 <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm text-muted">
                   <RiShoppingBag3Line className="size-4 shrink-0 text-muted" aria-hidden="true" />
                   <span>Shelf is clear — ready orders wait here for pickup.</span>

@@ -35,11 +35,11 @@ import { Kbd } from "@/components/base/kbd/kbd";
 
 const ADMIN_TABS = [
   { href: "/admin/dashboard", key: "dashboard", label: "Dashboard", icon: RiDashboardLine, activeIcon: RiDashboardFill },
-  { href: "/admin/menu", key: "menu", label: "Menu", icon: RiRestaurantLine, activeIcon: RiRestaurantFill },
   { href: "/admin/screens", key: "screens", label: "Screens", icon: RiMovie2Line, activeIcon: RiMovie2Fill },
-  { href: "/admin/qr", key: "qr", label: "QR codes", icon: RiQrCodeLine, activeIcon: RiQrCodeFill },
-  { href: "/admin/reports", key: "reports", label: "Reports", icon: RiBarChartBoxLine, activeIcon: RiBarChartBoxFill },
+  { href: "/admin/menu", key: "menu", label: "Menu", icon: RiRestaurantLine, activeIcon: RiRestaurantFill },
   { href: "/admin/uncollected", key: "uncollected", label: "Refunds", icon: RiRefund2Line, activeIcon: RiRefund2Fill },
+  { href: "/admin/reports", key: "reports", label: "Reports", icon: RiBarChartBoxLine, activeIcon: RiBarChartBoxFill },
+  { href: "/admin/qr", key: "qr", label: "QR codes", icon: RiQrCodeLine, activeIcon: RiQrCodeFill },
   { href: "/admin/settings", key: "settings", label: "Settings", icon: RiSettings3Line, activeIcon: RiSettings3Fill },
 ] as const;
 

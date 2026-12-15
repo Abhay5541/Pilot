@@ -581,12 +581,8 @@ function SparklineStatCard({ stat, chart, className }: { stat: Stat; chart: Stat
   const localize = useTemplateCopy();
   const [active, setActive] = useState<number | null>(null);
   const series = stat.series ?? [];
-  const latest = series[series.length - 1] ?? 0;
   const hovering = active !== null && active < series.length;
-  // Rolls to the hovered point and back. At rest it shows the stat's own
-  // text, which may be written in a way `format` is not ("$1.2M").
-  const shown = useCountUp(hovering ? series[active] : latest);
-  const resting = !hovering && shown === latest;
+  const shown = useCountUp(hovering ? series[active] : 0);
   const pointLabel = hovering ? stat.seriesLabels?.[active] : undefined;
   const bars = chart === "bars";
 
@@ -600,14 +596,14 @@ function SparklineStatCard({ stat, chart, className }: { stat: Stat; chart: Stat
         <div className="flex w-full items-baseline justify-between gap-2">
           <p className="min-w-0 truncate text-body-medium text-text-secondary">{stat.label}</p>
           {pointLabel && (
-            <span key={pointLabel} className="shrink-0 animate-number-fade text-body-medium whitespace-nowrap text-text-tertiary">
+            <span className="shrink-0 text-body-medium whitespace-nowrap text-text-tertiary tabular-nums">
               {pointLabel}
             </span>
           )}
         </div>
         <div className="flex w-full flex-wrap items-center gap-2">
           <p className="text-title-1-medium whitespace-nowrap text-text-primary tabular-nums">
-            {resting ? stat.value : (stat.format ?? formatGrouped)(shown)}
+            {hovering ? (stat.format ?? formatGrouped)(shown) : stat.value}
           </p>
           {/* The change is the latest value's, so it steps out while another is read. */}
           <Chip variant="bold" color={stat.deltaColor} className={hovering ? "invisible" : undefined}>

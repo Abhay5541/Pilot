@@ -11,6 +11,7 @@ import {
 } from "@/components/base/accordion/accordion";
 import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
 
@@ -19,6 +20,7 @@ export default function StaffSearchPage() {
   const [query, setQuery] = React.useState("");
   const [debouncedQuery, setDebouncedQuery] = React.useState("");
   const [orders, setOrders] = React.useState<Order[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
     if (!query.trim()) {
@@ -42,6 +44,8 @@ export default function StaffSearchPage() {
       }
     } catch {
       // Ignore transient network errors
+    } finally {
+      setLoading(false);
     }
   }, [router]);
 
@@ -132,18 +136,36 @@ export default function StaffSearchPage() {
             />
           </div>
           <Chip variant="subtle" color="soft">
-            {filtered.length}{" "}
-            {query.trim()
-              ? filtered.length === 1
-                ? "matching order"
-                : "matching orders"
-              : filtered.length === 1
-              ? "collected order"
-              : "collected orders"}
+            {loading
+              ? "Loading..."
+              : `${filtered.length} ${
+                  query.trim()
+                    ? filtered.length === 1
+                      ? "matching order"
+                      : "matching orders"
+                    : filtered.length === 1
+                      ? "collected order"
+                      : "collected orders"
+                }`}
           </Chip>
         </div>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div role="status" aria-busy="true" aria-label="Loading collected orders" className="space-y-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={`search-skel-${idx}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"
+              >
+                <div className="space-y-2">
+                  <Skeleton shape="text" className="h-5 w-28" />
+                  <Skeleton shape="text" className="h-3.5 w-44" />
+                </div>
+                <Skeleton shape="rect" className="h-6 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
           <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">
             {query.trim()
               ? "No matching orders found."

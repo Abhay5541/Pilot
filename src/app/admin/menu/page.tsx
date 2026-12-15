@@ -15,6 +15,7 @@ import { AdminShell } from "@/components/AdminShell";
 import { ProductImagePicker } from "@/components/admin/ProductImagePicker";
 import { FoodArt } from "@/components/FoodArt";
 import { Switch } from "@/components/base/switch/switch";
+import { Chip } from "@/components/base/badges/chip";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
@@ -308,22 +309,21 @@ export default function AdminMenuPage() {
             ) : (
               <>
                 <p className="truncate font-semibold text-ink">{item.name}</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {formatRupees(item.pricePaise)} · {item.stockQty} left
+                <p className="mt-0.5 text-xs font-medium text-muted tabular-nums">
+                  {formatRupees(item.pricePaise)}
                 </p>
               </>
             )}
           </div>
 
-          <label className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted cursor-pointer">
+          <div className="shrink-0">
             <Switch
               size="sm"
               isSelected={item.inStock}
               onChange={(val) => toggleStock(item.id, val)}
               aria-label={`Toggle ${item.name} availability`}
             />
-            <span>In stock</span>
-          </label>
+          </div>
         </div>
 
         <AnimatePresence initial={false} mode="wait">
@@ -462,21 +462,20 @@ export default function AdminMenuPage() {
               transition={{ duration: 0.15 }}
               className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-xs"
             >
-              <span
-                className={
-                  isSoldOut
-                    ? "font-semibold text-danger"
-                    : isLowStock
-                      ? "font-semibold text-gold"
-                      : "font-semibold text-ok"
-                }
+              <Chip
+                variant="subtle"
+                color={isSoldOut ? "rose" : isLowStock ? "yellow" : "lime"}
+                className="font-bold tabular-nums"
               >
-                {isSoldOut
-                  ? "Sold out"
-                  : isLowStock
-                    ? "Low stock"
-                    : "Available"}
-              </span>
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                <span>
+                  {isSoldOut
+                    ? `No stock · ${item.stockQty} left`
+                    : isLowStock
+                      ? `Low stock · ${item.stockQty} left`
+                      : `Available · ${item.stockQty} left`}
+                </span>
+              </Chip>
               <div className="flex items-center gap-3">
                 <label
                   title="Promote in customer menu top spotlight banner"
