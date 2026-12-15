@@ -149,18 +149,6 @@ export default function FindOrderPage() {
                 ? "No active orders found for that phone number. Double-check the 10-digit number used at checkout."
                 : "Enter your 10-digit phone number above to look up your active e-bills."}
             </p>
-            {phone.trim() && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPhone("");
-                  void search("");
-                }}
-                className="mt-2.5 inline-flex min-h-[44px] items-center rounded-lg border border-line px-3.5 text-xs font-semibold text-ink hover:border-gold cursor-pointer"
-              >
-                Clear search
-              </button>
-            )}
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
