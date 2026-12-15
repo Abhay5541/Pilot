@@ -376,7 +376,7 @@ export default function OwnerDashboardPage() {
           <div
             role="tablist"
             aria-label="Summary time range"
-            className="inline-flex rounded-full border border-white/[0.08] bg-surface p-1"
+            className="grid w-full grid-cols-4 rounded-full border border-white/[0.08] bg-surface p-1 sm:inline-flex sm:w-auto"
           >
             {RANGE_OPTIONS.map((opt) => {
               const active = range === opt.id;
@@ -387,7 +387,7 @@ export default function OwnerDashboardPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRange(opt.id)}
-                  className={`relative min-h-[44px] rounded-full px-4 text-xs font-bold transition-colors cursor-pointer ${
+                  className={`relative min-h-[44px] rounded-full px-2 text-center text-xs font-bold transition-colors cursor-pointer sm:px-4 ${
                     active ? "text-bg" : "text-muted hover:text-ink"
                   }`}
                 >
@@ -431,8 +431,8 @@ export default function OwnerDashboardPage() {
               }
               className="overflow-hidden"
             >
-              <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs">
-                <label className="block font-semibold text-muted">
+              <div className="grid grid-cols-1 gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-xs sm:flex sm:flex-wrap sm:items-end">
+                <label className="block w-full font-semibold text-muted sm:w-auto">
                   From date
                   <input
                     type="date"
@@ -443,10 +443,10 @@ export default function OwnerDashboardPage() {
                       setFromDate(val);
                       if (toDate && val > toDate) setToDate(val);
                     }}
-                    className="mt-1 block min-h-[44px] rounded-xl border border-white/10 bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                    className="mt-1 block min-h-[44px] w-full rounded-xl border border-white/10 bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold sm:w-auto"
                   />
                 </label>
-                <label className="block font-semibold text-muted">
+                <label className="block w-full font-semibold text-muted sm:w-auto">
                   To date
                   <input
                     type="date"
@@ -454,10 +454,10 @@ export default function OwnerDashboardPage() {
                     min={fromDate || undefined}
                     max={todayYmd || undefined}
                     onChange={(e) => setToDate(e.target.value)}
-                    className="mt-1 block min-h-[44px] rounded-xl border border-white/10 bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold"
+                    className="mt-1 block min-h-[44px] w-full rounded-xl border border-white/10 bg-bg px-3 text-sm font-normal text-ink outline-none focus:border-gold sm:w-auto"
                   />
                 </label>
-                <p className="pb-2.5 text-xs text-muted">
+                <p className="text-xs text-muted sm:pb-2.5">
                   Pick the same date in both fields for a single day, or a start
                   and end date for a range (up to 90 days).
                 </p>
@@ -616,7 +616,7 @@ export default function OwnerDashboardPage() {
                           duration: 0.3,
                           delay: prefersReducedMotion ? 0 : idx * 0.04,
                         }}
-                        className="flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-surface p-5"
+                        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-white/[0.07] bg-surface p-4 sm:p-5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
@@ -661,7 +661,7 @@ export default function OwnerDashboardPage() {
                                 key={sh.showId ?? `${sh.movieName}-${showIdx}`}
                                 className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-bg/60 px-3.5 py-2.5 text-xs"
                               >
-                                <div className="min-w-0 space-y-0.5">
+                                <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className="flex items-center gap-2">
                                     <span
                                       className={

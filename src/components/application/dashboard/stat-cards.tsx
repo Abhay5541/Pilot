@@ -305,7 +305,11 @@ function PlainStatCard({ stat }: { stat: Stat }) {
           <p className="text-title-1-medium whitespace-nowrap text-text-primary">
             <AnimatedStatValue value={stat.value} />
           </p>
-          <Chip variant="bold" color={stat.deltaColor}>
+          <Chip
+            variant="bold"
+            color={stat.deltaColor}
+            className="max-w-full whitespace-normal text-start leading-snug"
+          >
             {stat.delta}
           </Chip>
         </div>
@@ -664,7 +668,7 @@ export function StatCards({
           ? "grid-cols-1"
           : variant === "footer"
             ? "grid-cols-1 sm:grid-cols-2"
-            : "grid-cols-2",
+            : "grid-cols-1 min-[380px]:grid-cols-2",
         columns === 4 && (variant === "footer" ? "xl:grid-cols-4" : "lg:grid-cols-4"),
         columns === 5 &&
           (variant === "footer"
