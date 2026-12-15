@@ -60,6 +60,8 @@ export type Stat = {
   value: string;
   delta: string;
   deltaColor: "lime" | "rose" | "neutral";
+  /** Plain variant: optional brand-aligned icon tile tint. */
+  iconTone?: "neutral" | "gold" | "ok" | "danger";
   /** Footer variant: icon tile tint (defaults to blue). */
   tone?: StatTone;
   /** Footer variant: comparison caption in the band ("From last month"). */
@@ -292,12 +294,32 @@ function AnimatedStatValue({ value }: { value: string }) {
   );
 }
 
+const PLAIN_ICON_TONES: Record<NonNullable<Stat["iconTone"]>, { wrap: string; icon: string }> = {
+  neutral: {
+    wrap: "bg-stat-card-icon-background",
+    icon: "text-foreground-icon-primary",
+  },
+  gold: {
+    wrap: "bg-gold/15",
+    icon: "text-gold",
+  },
+  ok: {
+    wrap: "bg-ok/15",
+    icon: "text-ok",
+  },
+  danger: {
+    wrap: "bg-danger/15",
+    icon: "text-danger",
+  },
+};
+
 function PlainStatCard({ stat }: { stat: Stat }) {
   const localize = useTemplateCopy();
+  const tone = PLAIN_ICON_TONES[stat.iconTone ?? "neutral"];
   return localize((
-    <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-2 rounded-2xl bg-background-secondary-default p-4">
-      <span className="flex items-center rounded-md bg-stat-card-icon-background p-1.5">
-        <stat.icon className="size-5 shrink-0 text-foreground-icon-primary" aria-hidden />
+    <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-2 rounded-2xl border border-white/[0.07] bg-background-secondary-default p-4">
+      <span className={cx("flex items-center rounded-lg p-1.5", tone.wrap)}>
+        <stat.icon className={cx("size-5 shrink-0", tone.icon)} aria-hidden />
       </span>
       <div className="flex w-full flex-col gap-0.5">
         <p className="w-full text-body-medium text-text-secondary">{stat.label}</p>

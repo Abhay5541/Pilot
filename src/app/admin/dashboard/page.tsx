@@ -348,6 +348,7 @@ export default function AdminDashboardPage() {
             [
               {
                 icon: RiCoinsFill,
+                iconTone: "gold",
                 label: "Today's revenue",
                 value: loading ? "—" : formatRupees(todaysSalesPaise),
                 delta: `${todaysPaidCount} paid today`,
@@ -355,6 +356,7 @@ export default function AdminDashboardPage() {
               },
               {
                 icon: RiShoppingBasket2Fill,
+                iconTone: "gold",
                 label: "In kitchen now",
                 value: loading ? "—" : String(inKitchenCount),
                 delta:
@@ -365,6 +367,7 @@ export default function AdminDashboardPage() {
               },
               {
                 icon: RiMovie2Line,
+                iconTone: openScreensCount > 0 ? "ok" : "neutral",
                 label: "Live screens",
                 value: loading ? "—" : `${openScreensCount} of ${screens.length}`,
                 delta: openScreensCount > 0 ? "Open now" : "All closed",
@@ -372,6 +375,7 @@ export default function AdminDashboardPage() {
               },
               {
                 icon: RiRefund2Fill,
+                iconTone: refundRequestsCount > 0 ? "danger" : "ok",
                 label: "Refund requests",
                 value: loading ? "—" : String(refundRequestsCount),
                 delta: refundRequestsCount > 0 ? "Needs review" : "Clear",

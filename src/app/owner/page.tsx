@@ -220,6 +220,7 @@ export default function OwnerDashboardPage() {
           value: "—",
           delta: "Syncing...",
           deltaColor: "neutral",
+          iconTone: "gold",
           icon: RiCoinsFill,
         },
         {
@@ -227,6 +228,7 @@ export default function OwnerDashboardPage() {
           value: "—",
           delta: "Syncing...",
           deltaColor: "neutral",
+          iconTone: "ok",
           icon: RiCheckDoubleLine,
         },
         {
@@ -234,6 +236,7 @@ export default function OwnerDashboardPage() {
           value: "—",
           delta: "Syncing...",
           deltaColor: "neutral",
+          iconTone: "gold",
           icon: RiShoppingBasket2Fill,
         },
         {
@@ -241,6 +244,7 @@ export default function OwnerDashboardPage() {
           value: "—",
           delta: "Syncing...",
           deltaColor: "neutral",
+          iconTone: "neutral",
           icon: RiTicket2Line,
         },
       ];
@@ -266,6 +270,7 @@ export default function OwnerDashboardPage() {
             : summary.revenueDeltaPct >= 0
               ? "lime"
               : "rose",
+        iconTone: "gold",
         icon: RiCoinsFill,
       },
       {
@@ -273,6 +278,7 @@ export default function OwnerDashboardPage() {
         value: String(summary.paidOrderCount),
         delta: `${summary.collectedCount} collected · ${pickupRate}%`,
         deltaColor: "lime",
+        iconTone: "ok",
         icon: RiCheckDoubleLine,
       },
       {
@@ -283,6 +289,7 @@ export default function OwnerDashboardPage() {
             ? `Across ${summary.paidOrderCount} order${summary.paidOrderCount === 1 ? "" : "s"}`
             : "No paid orders yet",
         deltaColor: "neutral",
+        iconTone: "gold",
         icon: RiShoppingBasket2Fill,
       },
       {
@@ -293,6 +300,10 @@ export default function OwnerDashboardPage() {
             ? `${summary.refundRequestedCount} pending refund`
             : `${summary.uncollectedReadyCount} waiting pickup`,
         deltaColor: summary.refundRequestedCount > 0 ? "rose" : "neutral",
+        iconTone:
+          summary.refundRequestedCount > 0 || summary.refundedPaise > 0
+            ? "danger"
+            : "neutral",
         icon: RiTicket2Line,
       },
     ];
@@ -322,7 +333,11 @@ export default function OwnerDashboardPage() {
   }, [summary]);
 
   return (
-    <div className="min-h-dvh bg-bg text-ink">
+    <div className="relative min-h-dvh bg-bg text-ink">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--color-gold)_8%,transparent)_0%,transparent_70%)]"
+      />
       {/* Top Navbar matching AdminShell style */}
       <header className="glass-chrome sticky top-0 z-30 border-b border-white/[0.08]">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
