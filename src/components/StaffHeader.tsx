@@ -26,7 +26,7 @@ const STAFF_TABS = [
 type StaffTabKey = "board" | "inventory" | "search" | "uncollected" | "login";
 
 const StaffHeaderContext = React.createContext<{
-  setRight: (value?: string) => void;
+  setRight: (value?: React.ReactNode) => void;
 } | null>(null);
 
 export function StaffLayoutProvider({
@@ -35,7 +35,9 @@ export function StaffLayoutProvider({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [right, setRight] = React.useState<string | undefined>(undefined);
+  const [right, setRight] = React.useState<React.ReactNode | undefined>(
+    undefined
+  );
 
   const active: StaffTabKey =
     pathname === "/staff/login"
@@ -63,7 +65,7 @@ export function StaffHeader({
   right,
 }: {
   active?: StaffTabKey;
-  right?: string;
+  right?: React.ReactNode;
 }) {
   const ctx = React.useContext(StaffHeaderContext);
 
@@ -84,7 +86,7 @@ function StaffHeaderView({
   right,
 }: {
   active?: StaffTabKey;
-  right?: string;
+  right?: React.ReactNode;
 }) {
   const router = useRouter();
   const theatreName = useTheatreName();
@@ -242,7 +244,12 @@ function StaffHeaderView({
         )}
 
         <div className="flex items-center gap-2.5 md:justify-self-end">
-          {right && <span className="text-xs text-muted">{right}</span>}
+          {right &&
+            (typeof right === "string" ? (
+              <span className="text-xs text-muted">{right}</span>
+            ) : (
+              right
+            ))}
           {active !== "login" && (
             <AriaDialogTrigger isOpen={alertsOpen} onOpenChange={setAlertsOpen}>
               <AriaButton

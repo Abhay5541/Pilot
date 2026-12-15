@@ -26,6 +26,7 @@ import {
   type ScreenInfo,
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
+import { StatusDot } from "@/components/base/badges/status-dot";
 import { hapticSuccess, hapticTap } from "@/lib/haptics";
 import { toast } from "@/components/base/toast/toast";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
@@ -513,7 +514,24 @@ export default function StaffBoardPage() {
     <div className="min-h-dvh bg-bg text-ink">
       <StaffHeader
         active="board"
-        right={lastSynced ? `Synced ${lastSynced}` : undefined}
+        right={
+          <span
+            title={lastSynced ? `Last synced at ${lastSynced}` : "Syncing"}
+            className={[
+              "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold",
+              isOffline || error
+                ? "border-danger/40 bg-danger/15 text-danger"
+                : "border-ok/30 bg-ok/10 text-ok",
+            ].join(" ")}
+          >
+            <StatusDot
+              color={isOffline || error ? "yellow" : "green"}
+              halo
+              className={!isOffline && !error ? "animate-pulse" : undefined}
+            />
+            <span>{isOffline ? "Offline" : error ? "Retrying" : "Live"}</span>
+          </span>
+        }
       />
 
       <AnimatePresence initial={false}>
