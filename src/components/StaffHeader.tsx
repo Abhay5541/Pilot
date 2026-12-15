@@ -14,6 +14,7 @@ import { RiNotification3Line } from "@remixicon/react";
 import type { MenuItem } from "@/lib/types";
 import { useTheatreName } from "@/components/CartContext";
 import { toast } from "@/components/base/toast/toast";
+import { subscribeToTables } from "@/lib/realtime";
 
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
@@ -154,6 +155,9 @@ function StaffHeaderView({
     };
 
     void checkStock();
+    const unsubscribeRealtime = subscribeToTables(["menu_items"], () => {
+      if (!document.hidden) void checkStock();
+    });
     const timer = setInterval(() => void checkStock(), 10000);
     const onVisible = () => {
       if (!document.hidden) void checkStock();
@@ -163,6 +167,7 @@ function StaffHeaderView({
     window.addEventListener("online", onOnline);
     return () => {
       cancelled = true;
+      unsubscribeRealtime();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);

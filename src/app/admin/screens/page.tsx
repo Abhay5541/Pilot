@@ -10,6 +10,7 @@ import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
 import { TimePicker } from "@/components/TimePicker";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { subscribeToTables } from "@/lib/realtime";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -116,8 +117,14 @@ export default function AdminScreensPage() {
 
   React.useEffect(() => {
     void loadAll();
+    const unsubscribeRealtime = subscribeToTables(["screens", "shows"], () => {
+      if (!document.hidden) void loadAll();
+    });
     const timer = setInterval(() => void loadAll(), 30000);
-    return () => clearInterval(timer);
+    return () => {
+      unsubscribeRealtime();
+      clearInterval(timer);
+    };
   }, [loadAll]);
 
   const toggleScreenAccepting = async (

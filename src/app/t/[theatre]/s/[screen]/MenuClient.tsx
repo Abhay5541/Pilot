@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
+import { subscribeToTables } from "@/lib/realtime";
 import {
   AnimatePresence,
   motion,
@@ -93,6 +95,7 @@ function CategoryIcon({ cat }: { cat: "popular" | MenuCategory | "all" }) {
 }
 
 export function MenuClient({ menu }: { menu: MenuResponse }) {
+  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const { screen, items } = menu;
   const {
@@ -139,6 +142,16 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   React.useEffect(() => {
     syncShowSession(screen);
   }, [syncShowSession, screen]);
+
+  React.useEffect(() => {
+    return subscribeToTables(
+      ["menu_items", "screens", "shows"],
+      () => {
+        if (!document.hidden) router.refresh();
+      },
+      250
+    );
+  }, [router]);
 
   const { scrollY } = useScroll();
   const heroScale = useTransform(scrollY, [0, 140], [1, 0.96]);

@@ -37,28 +37,53 @@ export function isRealtimeConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
+export type RealtimeTable = "orders" | "menu_items" | "screens" | "shows";
+
+/**
+ * Subscribes to all INSERT/UPDATE/DELETE changes on one or more public tables,
+ * coalescing rapid burst updates within a transaction into a single callback.
+ */
+export function subscribeToTables(
+  tables: readonly RealtimeTable[],
+  onChange: () => void,
+  debounceMs = 120
+): () => void {
+  const client = getRealtimeClient();
+  if (!client || tables.length === 0) return () => {};
+
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  const trigger = () => {
+    if (timerId) clearTimeout(timerId);
+    timerId = setTimeout(() => {
+      timerId = null;
+      onChange();
+    }, debounceMs);
+  };
+
+  let channel = client.channel(
+    `tables-${tables.join("-")}-${Math.random().toString(36).slice(2, 8)}`
+  );
+  for (const table of tables) {
+    channel = channel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table },
+      trigger
+    );
+  }
+  channel.subscribe();
+
+  return () => {
+    if (timerId) clearTimeout(timerId);
+    void client.removeChannel(channel);
+  };
+}
+
 /**
  * Subscribes to all INSERT/UPDATE changes on `public.orders` for Kitchen KDS.
  * Falls back cleanly to a no-op cleanup when Realtime env vars are absent.
  */
 export function subscribeToAllOrders(onChange: () => void): () => void {
-  const client = getRealtimeClient();
-  if (!client) return () => {};
-
-  const channel = client
-    .channel(`staff-orders-${Math.random().toString(36).slice(2, 8)}`)
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "orders" },
-      () => {
-        onChange();
-      }
-    )
-    .subscribe();
-
-  return () => {
-    void client.removeChannel(channel);
-  };
+  return subscribeToTables(["orders"], onChange, 80);
 }
 
 /**

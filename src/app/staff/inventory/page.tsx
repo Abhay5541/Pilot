@@ -13,6 +13,7 @@ import { StaffHeader } from "@/components/StaffHeader";
 import { FoodArt } from "@/components/FoodArt";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { toast } from "@/components/base/toast/toast";
+import { subscribeToTables } from "@/lib/realtime";
 
 const CATEGORY_LABELS: Record<MenuCategory, string> = {
   popcorn: "Popcorn",
@@ -73,6 +74,9 @@ export default function StaffInventoryPage() {
 
   React.useEffect(() => {
     void load();
+    const unsubscribeRealtime = subscribeToTables(["menu_items"], () => {
+      if (!document.hidden) void load();
+    });
     const timer = setInterval(() => void load(), 5000);
     const onVisible = () => {
       if (!document.hidden) void load();
@@ -81,6 +85,7 @@ export default function StaffInventoryPage() {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {
+      unsubscribeRealtime();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);

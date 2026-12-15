@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { subscribeToTables } from "@/lib/realtime";
 import {
   RiAlertFill,
   RiArrowDownSLine,
@@ -160,6 +161,12 @@ export default function AdminDashboardPage() {
   React.useEffect(() => {
     setMounted(true);
     void fetchAll();
+    const unsubscribeRealtime = subscribeToTables(
+      ["orders", "menu_items", "screens", "shows"],
+      () => {
+        if (!document.hidden) void fetchAll();
+      }
+    );
     const timer = setInterval(() => void fetchAll(), 5000);
     const onVisible = () => {
       if (!document.hidden) void fetchAll();
@@ -169,6 +176,7 @@ export default function AdminDashboardPage() {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {
+      unsubscribeRealtime();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
