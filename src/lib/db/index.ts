@@ -23,7 +23,7 @@ export function getDb(): PostgresJsDatabase<typeof schema> {
     // prepare: false is required for Supavisor Transaction Pooler (port 6543).
     globalForDb.__pgClient = postgres(url, {
       prepare: false,
-      max: 10,
+      max: 5,
       idle_timeout: 20,
       connect_timeout: 10,
     });

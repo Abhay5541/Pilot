@@ -167,7 +167,9 @@ export default function AdminDashboardPage() {
         if (!document.hidden) void fetchAll();
       }
     );
-    const timer = setInterval(() => void fetchAll(), 5000);
+    const timer = setInterval(() => {
+      if (!document.hidden) void fetchAll();
+    }, 15000);
     const onVisible = () => {
       if (!document.hidden) void fetchAll();
     };

@@ -214,7 +214,7 @@ export default function OwnerDashboardPage() {
     );
     const timer = setInterval(() => {
       if (!document.hidden) void loadSummary(range, fromDate, toDate);
-    }, 5000);
+    }, 15000);
     const onVisible = () => {
       if (!document.hidden) void loadSummary(range, fromDate, toDate);
     };
