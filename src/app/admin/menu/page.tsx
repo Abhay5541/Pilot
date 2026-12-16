@@ -929,28 +929,30 @@ export default function AdminMenuPage() {
             >
               <form
                 onSubmit={handleAdd}
-                className="grid gap-3 rounded-2xl border border-gold/40 bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"
+                className="grid grid-cols-1 gap-3.5 rounded-2xl border border-gold/40 bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-12"
               >
-            <label className="block">
+            <label className="block text-xs font-semibold text-muted lg:col-span-5">
               Item name
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Peri Peri Fries"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
               />
             </label>
 
-            <div>
-              <span className="block">Category</span>
+            <div className="lg:col-span-3">
+              <span className="block text-xs font-semibold text-muted">
+                Category
+              </span>
               <Select.Root
                 value={category}
                 onValueChange={(val) => setCategory(val as MenuCategory)}
               >
                 <Select.Trigger
                   aria-label="Category"
-                  className="mt-1 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
+                  className="mt-1.5 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
                 >
                   <Select.Value />
                   <Select.Icon className="text-muted">
@@ -1000,7 +1002,7 @@ export default function AdminMenuPage() {
               </Select.Root>
             </div>
 
-            <label className="block">
+            <label className="block text-xs font-semibold text-muted lg:col-span-2">
               Price (₹)
               <input
                 type="text"
@@ -1011,11 +1013,11 @@ export default function AdminMenuPage() {
                 onChange={(e) =>
                   setPriceRupees(e.target.value.replace(/[^0-9]/g, ""))
                 }
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
               />
             </label>
 
-            <label className="block">
+            <label className="block text-xs font-semibold text-muted lg:col-span-2">
               Initial stock
               <input
                 type="text"
@@ -1026,23 +1028,23 @@ export default function AdminMenuPage() {
                 onChange={(e) =>
                   setStockQty(e.target.value.replace(/[^0-9]/g, ""))
                 }
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
               />
             </label>
 
-            <label className="block lg:col-span-2">
+            <label className="block text-xs font-semibold text-muted sm:col-span-2 lg:col-span-5">
               Description / deal note
-              <textarea
-                rows={2}
+              <input
+                type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Hot salted popcorn + chilled cola (shown when tapped)"
-                className="mt-1 w-full resize-none rounded-lg border border-line bg-bg px-3 py-2 text-ink outline-none focus:border-gold"
+                placeholder="e.g. Hot salted popcorn + chilled cola"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
               />
             </label>
 
-            <label className="block">
-              Discount / Save amount (₹)
+            <label className="block text-xs font-semibold text-muted lg:col-span-3">
+              Discount (₹)
               <input
                 type="text"
                 inputMode="numeric"
@@ -1051,36 +1053,43 @@ export default function AdminMenuPage() {
                 onChange={(e) =>
                   setSavingsRupees(e.target.value.replace(/[^0-9]/g, ""))
                 }
-                placeholder="e.g. 50 (shows Save ₹50)"
-                className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
+                placeholder="e.g. 50 (Save ₹50)"
+                className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
               />
             </label>
 
-            <div className="flex h-11 items-center gap-2.5 rounded-lg border border-line bg-bg px-3">
-              <Switch
-                size="sm"
-                isSelected={isVeg}
-                onChange={setIsVeg}
-                aria-label="Vegetarian item"
-              />
-              <span className="text-xs font-semibold text-ink">
-                {isVeg ? "Veg" : "Non-veg"}
+            <div className="sm:col-span-2 lg:col-span-4">
+              <span className="block text-xs font-semibold text-muted">
+                Options
               </span>
+              <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+                <div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-bg px-3">
+                  <Switch
+                    size="sm"
+                    isSelected={isVeg}
+                    onChange={setIsVeg}
+                    aria-label="Vegetarian item"
+                  />
+                  <span className="truncate text-xs font-semibold text-ink">
+                    {isVeg ? "Veg" : "Non-veg"}
+                  </span>
+                </div>
+
+                <div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-bg px-3">
+                  <Switch
+                    size="sm"
+                    isSelected={isFeatured || category === "combos"}
+                    onChange={setIsFeatured}
+                    aria-label="Featured special in top moving banner"
+                  />
+                  <span className="truncate text-xs font-semibold text-ink">
+                    Top banner
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="flex h-11 items-center gap-2.5 rounded-lg border border-line bg-bg px-3">
-              <Switch
-                size="sm"
-                isSelected={isFeatured || category === "combos"}
-                onChange={setIsFeatured}
-                aria-label="Featured special in top moving banner"
-              />
-              <span className="text-xs font-semibold text-ink">
-                Featured special (top banner)
-              </span>
-            </div>
-
-            <div className="sm:col-span-2 lg:col-span-full">
+            <div className="col-span-full">
               <ProductImagePicker
                 instanceId="add-item"
                 icon={newIcon}
@@ -1090,13 +1099,15 @@ export default function AdminMenuPage() {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="h-11 rounded-lg bg-gold px-5 font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50"
-            >
-              {submitting ? "Saving..." : "Save item"}
-            </button>
+            <div className="col-span-full flex justify-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="min-h-[44px] w-full rounded-full bg-gold px-6 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer disabled:opacity-50 sm:w-auto"
+              >
+                {submitting ? "Saving..." : "Save item"}
+              </button>
+            </div>
           </form>
             </motion.div>
           )}
