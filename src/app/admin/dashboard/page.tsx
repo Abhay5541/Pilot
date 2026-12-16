@@ -446,13 +446,17 @@ export default function AdminDashboardPage() {
                     {s.movieName}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    {s.showTime
-                      ? `Show ${s.showTime} · ${
-                          s.intervalInMinutes > 0
-                            ? `${s.intervalInMinutes}m to interval`
-                            : "Interval passed"
-                        }`
-                      : "Ordering closed"}
+                    {!s.showTime || s.showStatus === "none"
+                      ? "No show scheduled"
+                      : s.showStatus === "upcoming"
+                        ? `Starts ${s.showTime} · Upcoming`
+                        : s.showStatus === "ended"
+                          ? `Show ${s.showTime} · Ended`
+                          : `Show ${s.showTime} · ${
+                              s.intervalInMinutes > 0
+                                ? `${s.intervalInMinutes}m to interval`
+                                : "Interval passed"
+                            }`}
                   </p>
                 </div>
               ))

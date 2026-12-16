@@ -163,6 +163,7 @@ export interface ScreenInfo {
   orderingClosesAtMs?: number;
   orderingOpen: boolean;
   activeShowId?: string;
+  showStatus?: "running" | "pre_open" | "upcoming" | "ended" | "none";
 }
 
 export const MENU_ITEM_ICONS = [

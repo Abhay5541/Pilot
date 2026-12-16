@@ -653,26 +653,18 @@ export function OwnerClient({
                         }}
                         className="flex min-w-0 flex-col gap-4 rounded-2xl border border-white/[0.07] bg-surface p-4 sm:p-5"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <h3 className="text-base font-bold text-ink">
-                              Screen {s.screenNumber}
-                            </h3>
-                            <span
-                              className={
-                                s.orderingOpen
-                                  ? "inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-0.5 text-[11px] font-bold text-ok"
-                                  : "inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-muted"
-                              }
-                            >
-                              {s.orderingOpen ? "Ordering open" : "Closed"}
-                            </span>
-                          </div>
-                          <span className="text-sm tabular-nums text-muted">
-                            {s.orders} order{s.orders === 1 ? "" : "s"} ·{" "}
-                            <strong className="text-gold">
-                              {formatRupees(s.revenuePaise)}
-                            </strong>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-base font-bold text-ink">
+                            Screen {s.screenNumber}
+                          </h3>
+                          <span
+                            className={
+                              s.orderingOpen
+                                ? "inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-0.5 text-[11px] font-bold text-ok"
+                                : "inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-muted"
+                            }
+                          >
+                            {s.orderingOpen ? "Ordering open" : "Closed"}
                           </span>
                         </div>
 
@@ -725,17 +717,25 @@ export function OwnerClient({
                                     </p>
                                   )}
                                 </div>
-
-                                <span className="shrink-0 tabular-nums text-muted">
-                                  {sh.orders} ·{" "}
-                                  <strong className="text-gold">
-                                    {formatRupees(sh.revenuePaise)}
-                                  </strong>
-                                </span>
                               </div>
                             ))}
                           </div>
                         )}
+
+                        <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3 text-xs">
+                          <div>
+                            <span className="text-muted">Orders </span>
+                            <strong className="font-bold tabular-nums text-ink">
+                              {s.orders}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-muted">Collected </span>
+                            <strong className="font-bold tabular-nums text-gold">
+                              {formatRupees(s.revenuePaise)}
+                            </strong>
+                          </div>
+                        </div>
                       </motion.article>
                     );
                   })}

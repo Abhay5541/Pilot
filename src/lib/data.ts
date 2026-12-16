@@ -328,11 +328,46 @@ function resolveScreenState(
       showTime: "",
       intervalTime: "",
       activeShowId: undefined,
+      showStatus: "none",
       autoSchedule: raw.autoSchedule,
       intervalInMinutes: 0,
       orderingOpen: false,
     };
   }
+
+  const rawSpan = normalizeShowSpan(
+    activeShow.startTime,
+    activeShow.intervalStartTime,
+    activeShow.intervalEndTime,
+    activeShow.endTime
+  );
+  const now = Date.now();
+  const isYesterdaySpan =
+    rawSpan !== null &&
+    !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
+    now >= rawSpan.startMs - DAY_MS &&
+    now <= rawSpan.endMs - DAY_MS;
+  const isTomorrowPreOpen =
+    rawSpan !== null &&
+    !isYesterdaySpan &&
+    !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
+    now >= rawSpan.startMs + DAY_MS - preShowOpenMs &&
+    now < rawSpan.startMs + DAY_MS;
+  const shift = isYesterdaySpan ? DAY_MS : isTomorrowPreOpen ? -DAY_MS : 0;
+  const startMs = rawSpan ? rawSpan.startMs - shift : 0;
+  const intervalMs = rawSpan ? rawSpan.intStartMs - shift : 0;
+  const endMs = rawSpan ? rawSpan.endMs - shift : 0;
+  const openAtMs = startMs - preShowOpenMs;
+
+  const showStatus: ScreenInfo["showStatus"] = !rawSpan
+    ? "none"
+    : now >= startMs && now <= endMs
+      ? "running"
+      : now >= openAtMs && now < startMs
+        ? "pre_open"
+        : now < openAtMs
+          ? "upcoming"
+          : "ended";
 
   const resolved: ScreenInfo = {
     theatreSlug: cfg.slug,
@@ -342,6 +377,7 @@ function resolveScreenState(
     showTime: activeShow.startTime,
     intervalTime: activeShow.intervalStartTime,
     activeShowId: activeShow.id,
+    showStatus,
     autoSchedule: raw.autoSchedule,
     intervalInMinutes: 0,
     orderingOpen: raw.orderingOpen,
@@ -363,12 +399,6 @@ function resolveScreenState(
     };
   }
 
-  const rawSpan = normalizeShowSpan(
-    activeShow.startTime,
-    activeShow.intervalStartTime,
-    activeShow.intervalEndTime,
-    activeShow.endTime
-  );
   if (!rawSpan) {
     return {
       ...resolved,
@@ -376,23 +406,6 @@ function resolveScreenState(
       intervalInMinutes: 0,
     };
   }
-
-  const now = Date.now();
-  const isYesterdaySpan =
-    !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
-    now >= rawSpan.startMs - DAY_MS &&
-    now <= rawSpan.endMs - DAY_MS;
-  const isTomorrowPreOpen =
-    !isYesterdaySpan &&
-    !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
-    now >= rawSpan.startMs + DAY_MS - preShowOpenMs &&
-    now < rawSpan.startMs + DAY_MS;
-  const shift = isYesterdaySpan ? DAY_MS : isTomorrowPreOpen ? -DAY_MS : 0;
-  const startMs = rawSpan.startMs - shift;
-  const intervalMs = rawSpan.intStartMs - shift;
-  const endMs = rawSpan.endMs - shift;
-
-  const openAtMs = startMs - preShowOpenMs;
   const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
   const cutoffMs = intervalMs - cfg.cutoffBeforeIntervalMinutes * 60_000;
   const orderingClosesInMinutes = Math.max(0, Math.ceil((cutoffMs - now) / 60_000));

@@ -601,11 +601,21 @@ export default function AdminScreensPage() {
                   </Switch>
                 </div>
 
-                {/* Active show summary */}
+                {/* Show summary */}
                 <div className="rounded-xl bg-bg/60 px-3.5 py-2.5 text-xs">
                   <p className="font-semibold text-ink">
-                    Active: {screen.movieName}
-                    {screen.showTime ? (
+                    {!hasScheduledShow
+                      ? "No show scheduled"
+                      : `${
+                          screen.showStatus === "running"
+                            ? "Now showing"
+                            : screen.showStatus === "pre_open"
+                              ? "Opening soon"
+                              : screen.showStatus === "ended"
+                                ? "Last show"
+                                : "Next show"
+                        }: ${screen.movieName}`}
+                    {hasScheduledShow && screen.showTime ? (
                       <span className="font-normal text-muted">
                         {" "}
                         ({screen.showTime})

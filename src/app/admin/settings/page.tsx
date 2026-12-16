@@ -289,6 +289,9 @@ export default function AdminSettingsPage() {
                     }
                     className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                   />
+                  <span className="mt-1 block text-[11px] text-muted">
+                    Stop accepting snack orders this many minutes before the interval.
+                  </span>
                 </label>
 
                 <label className="block text-sm sm:col-span-2">
