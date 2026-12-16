@@ -420,6 +420,10 @@ export default function AdminMenuPage() {
     const isEditing = editingId === item.id;
     const isSoldOut = !item.inStock || item.stockQty === 0;
     const isLowStock = !isSoldOut && item.stockQty <= lowStockThreshold;
+    const stockCap = Math.max(25, lowStockThreshold * 4);
+    const stockRatio = isSoldOut
+      ? 0
+      : Math.max(0.06, Math.min(1, item.stockQty / stockCap));
     return (
       <article
         key={item.id}
@@ -465,6 +469,20 @@ export default function AdminMenuPage() {
               aria-label={`Toggle ${item.name} availability`}
             />
           </div>
+        </div>
+
+        {/* GPU-only visual stock bar */}
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-bg/80"
+        >
+          <div
+            className={[
+              "h-full w-full origin-left transition-transform duration-300 ease-out motion-reduce:duration-0",
+              isSoldOut ? "bg-danger" : isLowStock ? "bg-gold" : "bg-ok",
+            ].join(" ")}
+            style={{ transform: `scaleX(${stockRatio})` }}
+          />
         </div>
 
         <AnimatePresence initial={false} mode="wait">
@@ -656,14 +674,11 @@ export default function AdminMenuPage() {
                 color={isSoldOut ? "rose" : isLowStock ? "yellow" : "lime"}
                 className="font-bold tabular-nums"
               >
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
-                <span>
-                  {isSoldOut
-                    ? `No stock · ${item.stockQty} left`
-                    : isLowStock
-                      ? `Low stock · ${item.stockQty} left`
-                      : `Available · ${item.stockQty} left`}
-                </span>
+                {isSoldOut
+                  ? `No stock · ${item.stockQty} left`
+                  : isLowStock
+                    ? `Low stock · ${item.stockQty} left`
+                    : `Available · ${item.stockQty} left`}
               </Chip>
               <div className="flex items-center gap-3">
                 <label
