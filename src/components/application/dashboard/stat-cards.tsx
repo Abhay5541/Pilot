@@ -323,7 +323,7 @@ function PlainStatCard({ stat }: { stat: Stat }) {
       </span>
       <div className="flex w-full flex-col gap-0.5">
         <p className="w-full text-body-medium text-text-secondary">{stat.label}</p>
-        <div className="flex min-h-[56px] w-full flex-wrap content-start items-center gap-2">
+        <div className="flex w-full flex-col items-start gap-1.5">
           <p className="text-title-1-medium whitespace-nowrap text-text-primary">
             <AnimatedStatValue value={stat.value} />
           </p>
@@ -601,7 +601,7 @@ function SparklineStatCard({ stat, chart, className }: { stat: Stat; chart: Stat
             </span>
           )}
         </div>
-        <div className="flex min-h-[56px] w-full flex-wrap content-start items-center gap-2">
+        <div className="flex w-full flex-col items-start gap-1.5">
           <p className="text-title-1-medium whitespace-nowrap text-text-primary tabular-nums">
             {hovering ? (stat.format ?? formatGrouped)(shown) : stat.value}
           </p>
