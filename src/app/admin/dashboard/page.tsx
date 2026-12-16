@@ -79,7 +79,6 @@ export default function AdminDashboardPage() {
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const inFlightRef = React.useRef(false);
-  const [ordersExpanded, setOrdersExpanded] = React.useState(false);
 
   React.useEffect(() => {
     if (!search.trim()) {
@@ -549,10 +548,7 @@ export default function AdminDashboardPage() {
                     </div>
                   )}
                 >
-                  {(ordersExpanded
-                    ? table.getRowModel().rows
-                    : table.getRowModel().rows.slice(0, 3)
-                  ).map((row) => (
+                  {table.getRowModel().rows.map((row) => (
                     <TableRow key={row.id}>
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>
@@ -568,33 +564,15 @@ export default function AdminDashboardPage() {
               </Table>
             )}
 
-            {mounted && filteredOrders.length > 3 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="small"
-                  trailingIcon={
-                    ordersExpanded ? RiArrowUpSLine : RiArrowDownSLine
+            {mounted && table.getPageCount() > 1 && (
+              <div className="mt-4 flex justify-end">
+                <Pagination
+                  page={pagination.pageIndex + 1}
+                  totalPages={table.getPageCount()}
+                  onChange={(page: number) =>
+                    setPagination((prev) => ({ ...prev, pageIndex: page - 1 }))
                   }
-                  onClick={() => {
-                    setOrdersExpanded((prev) => !prev);
-                    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-                  }}
-                >
-                  {ordersExpanded
-                    ? "Show less"
-                    : `Expand (${filteredOrders.length - 3} more)`}
-                </Button>
-                {ordersExpanded && table.getPageCount() > 1 && (
-                  <Pagination
-                    page={pagination.pageIndex + 1}
-                    totalPages={table.getPageCount()}
-                    onChange={(page: number) =>
-                      setPagination((prev) => ({ ...prev, pageIndex: page - 1 }))
-                    }
-                  />
-                )}
+                />
               </div>
             )}
           </section>
@@ -648,14 +626,14 @@ export default function AdminDashboardPage() {
                 <span>All menu items are stocked and no refunds pending.</span>
               </div>
             ) : (
-              <div className="relative max-h-[260px] overflow-hidden">
+              <div className="relative min-h-0 flex-1 overflow-hidden">
                 <ScrollFade
                   progress={alertsFade.progress}
                   surfaceClassName="from-background-secondary-default"
                 />
                 <div
                   onScroll={alertsFade.onScroll}
-                  className="max-h-[260px] space-y-2.5 overflow-y-auto pr-1"
+                  className="h-full max-h-[420px] space-y-2.5 overflow-y-auto pr-1"
                 >
                   {refundAlerts.map((order) => (
                     <Link
