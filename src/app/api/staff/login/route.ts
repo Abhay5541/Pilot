@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -12,13 +13,19 @@ const PinSchema = z.object({
   pin: z.string().regex(/^[0-9]{4}$/, "Enter a 4-digit PIN"),
 });
 
+function timingSafeEqualString(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const rl = await checkRateLimitAsync(`staff-login:${ip}`, 10, 10 * 60 * 1000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many PIN attempts. Retry in ${rl.retryAfterSec}s.` },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
     );
   }
 
@@ -33,7 +40,7 @@ export async function POST(request: Request) {
     }
 
     const settings = await getSettings();
-    if (parsed.data.pin !== settings.staffPin) {
+    if (!timingSafeEqualString(parsed.data.pin, settings.staffPin)) {
       return NextResponse.json(
         { error: "Incorrect PIN. Please try again." },
         { status: 401 }
@@ -41,7 +48,10 @@ export async function POST(request: Request) {
     }
 
     const token = await signSessionToken("staff", "kitchen-staff");
-    const res = NextResponse.json({ ok: true });
+    const res = NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
     res.cookies.set(
       getCookieNameForRole("staff"),
       token,

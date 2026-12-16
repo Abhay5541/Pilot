@@ -20,8 +20,17 @@ export async function POST(request: Request) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
     );
   }
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid payment verification payload." },
+      { status: 400 }
+    );
+  }
+
+  try {
     const parsed = VerifySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -61,11 +70,15 @@ export async function POST(request: Request) {
       razorpay_order_id,
       razorpay_payment_id
     );
-    return NextResponse.json({ ok: true, order });
-  } catch {
     return NextResponse.json(
-      { error: "Could not verify payment." },
-      { status: 400 }
+      { ok: true, order },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.error("[razorpay/verify] Unexpected verification error:", err);
+    return NextResponse.json(
+      { error: "Temporary server error verifying payment. Please retry." },
+      { status: 500 }
     );
   }
 }

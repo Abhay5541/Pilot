@@ -51,9 +51,15 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
   try {
     const { id } = await context.params;
-    const body = await request.json();
     const parsed = UpdateOrderStatusSchema.safeParse({
       orderId: id,
       status: body?.status,
@@ -138,7 +144,11 @@ export async function PATCH(
     }
 
     return NextResponse.json({ order: updated });
-  } catch {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  } catch (err) {
+    console.error("[api/orders/[id]] Unexpected update error:", err);
+    return NextResponse.json(
+      { error: "Temporary server error updating order." },
+      { status: 500 }
+    );
   }
 }

@@ -120,9 +120,9 @@ function defaultTokenPrefixForScreen(screenNumber: number): string {
 
 function createPublicOrderId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `ord_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+    return `ord_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   }
-  return `ord_${Math.random().toString(36).slice(2, 14)}`;
+  return `ord_${Math.random().toString(36).slice(2, 14)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 function toShowSlot(row: typeof shows.$inferSelect): ShowSlot {
@@ -831,6 +831,8 @@ export async function createOrder(
       const prefix =
         rawPrefix.trim().toUpperCase() ||
         defaultTokenPrefixForScreen(resolvedScreen.screenNumber);
+
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tokenScope}))`);
 
       const [{ existingCount }] = await tx
         .select({ existingCount: sql<number>`count(*)::int` })
