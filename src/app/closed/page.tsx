@@ -31,19 +31,26 @@ export default function OrderingClosedPage() {
             </svg>
           </div>
           <h1 className="font-display mt-5 text-3xl font-bold tracking-wide">
-            INTERVAL ORDERS CLOSED
+            ORDERING IS CURRENTLY CLOSED
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Pre-ordering has wrapped for this screening. Snacks and drinks are
-            still available directly at the lobby counter.
+            Seat-side snack ordering opens 10 minutes before showtime and stays
+            open through the interval. Snacks and drinks are still available at
+            the lobby counter.
           </p>
 
-          <div className="mt-6">
+          <div className="mt-6 flex flex-col gap-2.5">
             <Link
               href="/find"
               className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform active:scale-[0.98]"
             >
               Find my existing order
+            </Link>
+            <Link
+              href="/"
+              className="flex min-h-[48px] w-full items-center justify-center rounded-[14px] border border-line bg-surface text-sm font-semibold text-ink transition-colors hover:border-gold/50 active:scale-[0.98]"
+            >
+              Back to home
             </Link>
           </div>
         </Card>

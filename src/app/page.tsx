@@ -1,9 +1,41 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Header, TokenTicket } from "@/components";
 import { TheatreNameText } from "@/components/CartContext";
 import { HowItWorksShowcase } from "@/components/HowItWorksShowcase";
 import { SpotlightShader } from "@/components/SpotlightShader";
-import { THEATRE_CONFIG } from "@/lib/data";
+import { getSettings, listScreens, THEATRE_CONFIG } from "@/lib/data";
+
+function OrderNowButton({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="group relative inline-flex min-h-[52px] items-center justify-center overflow-hidden rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_24px_-6px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-[0.98]"
+    >
+      <span className="relative z-10">Order now ›</span>
+    </Link>
+  );
+}
+
+async function DynamicOrderNowButton() {
+  await connection();
+  try {
+    const [allScreens, settings] = await Promise.all([
+      listScreens(),
+      getSettings(),
+    ]);
+    const openScreen = !settings.pauseAllOrdering
+      ? allScreens.find((s) => s.orderingOpen)
+      : undefined;
+    const href = openScreen
+      ? `/t/${settings.slug}/s/${openScreen.screenNumber}`
+      : "/closed";
+    return <OrderNowButton href={href} />;
+  } catch {
+    return <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/2`} />;
+  }
+}
 
 export default function HomePage() {
   return (
@@ -28,12 +60,13 @@ export default function HomePage() {
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                href={`/t/${THEATRE_CONFIG.slug}/s/2`}
-                className="group relative inline-flex min-h-[52px] items-center justify-center overflow-hidden rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_24px_-6px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-[0.98]"
+              <Suspense
+                fallback={
+                  <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/2`} />
+                }
               >
-                <span className="relative z-10">Order now ›</span>
-              </Link>
+                <DynamicOrderNowButton />
+              </Suspense>
               <Link
                 href="/find"
                 className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] border border-line bg-surface px-6 text-base font-semibold text-ink transition-transform hover:border-gold/50 hover:bg-surface-elevated active:scale-[0.98]"
