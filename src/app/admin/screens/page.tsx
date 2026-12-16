@@ -64,6 +64,7 @@ export default function AdminScreensPage() {
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [shows, setShows] = React.useState<ShowSlot[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [openBeforeMin, setOpenBeforeMin] = React.useState(10);
   const [cutoffMin, setCutoffMin] = React.useState(15);
   const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
 
@@ -104,8 +105,16 @@ export default function AdminScreensPage() {
       }
       if (settingsRes.ok) {
         const settingsData = (await settingsRes.json()) as {
-          settings?: { cutoffBeforeIntervalMinutes?: number };
+          settings?: {
+            openBeforeShowMinutes?: number;
+            cutoffBeforeIntervalMinutes?: number;
+          };
         };
+        if (
+          typeof settingsData.settings?.openBeforeShowMinutes === "number"
+        ) {
+          setOpenBeforeMin(settingsData.settings.openBeforeShowMinutes);
+        }
         if (
           typeof settingsData.settings?.cutoffBeforeIntervalMinutes === "number"
         ) {
@@ -517,7 +526,7 @@ export default function AdminScreensPage() {
 
         <div
           aria-busy={loading && screens.length === 0}
-          className="grid gap-4 lg:grid-cols-2"
+          className="grid gap-4 lg:grid-cols-2 lg:items-start"
         >
           {loading && screens.length === 0 ? (
             Array.from({ length: 3 }).map((_, idx) => (
@@ -610,7 +619,7 @@ export default function AdminScreensPage() {
                         ? `Ordering paused manually for Screen ${screen.screenNumber}.`
                         : isAccepting
                           ? `Interval in ${screen.intervalInMinutes} min · Auto-closes ${cutoffMin} min before ${screen.intervalTime || "interval"}.`
-                          : `Closed (opens 10 min before ${screen.showTime}, or within ${cutoffMin} min of ${screen.intervalTime || "interval"} / show ended).`}
+                          : `Closed (opens ${openBeforeMin} min before ${screen.showTime}, or within ${cutoffMin} min of ${screen.intervalTime || "interval"} / show ended).`}
                   </p>
                 </div>
 

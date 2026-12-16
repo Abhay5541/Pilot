@@ -33,7 +33,7 @@ async function DynamicOrderNowButton() {
       : "/closed";
     return <OrderNowButton href={href} />;
   } catch {
-    return <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/2`} />;
+    return <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/1`} />;
   }
 }
 
@@ -62,7 +62,7 @@ export default function HomePage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Suspense
                 fallback={
-                  <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/2`} />
+                  <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/1`} />
                 }
               >
                 <DynamicOrderNowButton />

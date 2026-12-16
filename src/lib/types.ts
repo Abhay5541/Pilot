@@ -121,9 +121,10 @@ export interface TheatreSettings {
   tagline: string;
   gstNumber: string;
   taxRate: number;
-  platformFeePaise: number;
+  platformFeeRate: number;
   supportPhone: string;
   ebillFooterNote: string;
+  openBeforeShowMinutes: number;
   cutoffBeforeIntervalMinutes: number;
   paymentHoldMinutes: number;
   lowStockThreshold: number;

@@ -16,7 +16,7 @@ export default function AdminQrPage() {
     THEATRE_CONFIG.slug
   );
   const [screens, setScreens] = React.useState<number[]>([1, 2, 3]);
-  const [screenNumber, setScreenNumber] = React.useState("2");
+  const [screenNumber, setScreenNumber] = React.useState("1");
   const [headline, setHeadline] = React.useState(
     "Scan. Order. Skip the queue."
   );
@@ -95,8 +95,8 @@ export default function AdminQrPage() {
   return (
     <AdminShell active="qr">
       <h1 className="font-display text-3xl font-bold print:hidden">QR codes</h1>
-      <div className="mt-5 grid gap-5 lg:grid-cols-2 print:mt-0 print:block">
-        <section className="rounded-xl border border-line bg-surface p-5 print:hidden">
+      <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start print:mt-0 print:block">
+        <section className="rounded-2xl border border-white/[0.07] bg-surface p-5 print:hidden">
           <div>
             <label
               htmlFor="qr-screen-select"
@@ -165,47 +165,27 @@ export default function AdminQrPage() {
               className="mt-2 h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink outline-none focus:border-gold"
             />
           </label>
-          <p className="mt-4 text-xs text-muted">
-            Scannable URL:{" "}
-            <code className="break-all text-gold">{fullUrl}</code>
-          </p>
-        </section>
-
-        <section className="flex flex-col items-center rounded-3xl border border-gold/30 bg-surface p-6 text-center text-ink shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)] print:border-0 print:bg-ink print:text-bg print:shadow-none">
-          <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-white/10 bg-bg/70 p-6 print:border-0 print:bg-transparent">
-            <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
-              {theatreName} · Screen {screenNumber}
-            </span>
-            <h2 className="mt-3 font-display text-3xl font-bold uppercase leading-none">
-              {headline}
-            </h2>
-            <p className="mt-1.5 text-[11px] font-medium text-muted">
-              Scan from your seat · Collect at interval
+          <div className="mt-4 rounded-xl border border-line/70 bg-bg/60 p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              Scannable URL
             </p>
-            <div
-              aria-label={`Scannable QR code for Screen ${screenNumber}`}
-              className="mt-4 h-44 w-44 rounded-2xl border-2 border-gold/40 bg-ink p-2.5 shadow-inner [&>svg]:h-full [&>svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: svgMarkup }}
-            />
-            <p className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-gold/80">
-              Seat-back &amp; Lobby Standee Plaque
-            </p>
+            <code className="mt-1 block break-all text-xs text-gold">
+              {fullUrl}
+            </code>
           </div>
-          <p className="mt-3 text-sm font-medium text-muted">
-            Collect at the QR pickup counter
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2 print:hidden">
+
+          <div className="mt-5 flex flex-wrap gap-2.5 border-t border-white/[0.07] pt-4">
             <button
               type="button"
               onClick={downloadSvg}
-              className="min-h-[44px] rounded-lg bg-gold px-4 py-2 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
+              className="min-h-[44px] flex-1 rounded-full bg-gold px-4 py-2 text-sm font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer sm:flex-none"
             >
               Download SVG
             </button>
             <button
               type="button"
               onClick={copyLink}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-line bg-bg/60 px-4 py-2 text-sm font-semibold text-ink transition-transform hover:border-white/25 active:scale-[0.97] cursor-pointer"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {copied ? (
@@ -238,11 +218,36 @@ export default function AdminQrPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="min-h-[44px] rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
+              className="min-h-[44px] rounded-full border border-line bg-bg/60 px-4 py-2 text-sm font-semibold text-ink transition-transform hover:border-white/25 active:scale-[0.97] cursor-pointer"
             >
               Print / PDF
             </button>
           </div>
+        </section>
+
+        <section className="flex flex-col items-center rounded-3xl border border-gold/30 bg-surface p-6 text-center text-ink shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)] print:border-0 print:bg-ink print:text-bg print:shadow-none">
+          <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-white/10 bg-bg/70 p-6 print:border-0 print:bg-transparent">
+            <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
+              {theatreName} · Screen {screenNumber}
+            </span>
+            <h2 className="mt-3 font-display text-3xl font-bold uppercase leading-none">
+              {headline}
+            </h2>
+            <p className="mt-1.5 text-[11px] font-medium text-muted">
+              Scan from your seat · Collect at interval
+            </p>
+            <div
+              aria-label={`Scannable QR code for Screen ${screenNumber}`}
+              className="mt-4 h-44 w-44 rounded-2xl border-2 border-gold/40 bg-ink p-2.5 shadow-inner [&>svg]:h-full [&>svg]:w-full"
+              dangerouslySetInnerHTML={{ __html: svgMarkup }}
+            />
+            <p className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-gold/80">
+              Seat-back &amp; Lobby Standee Plaque
+            </p>
+          </div>
+          <p className="mt-3 text-sm font-medium text-muted">
+            Collect at the QR pickup counter
+          </p>
         </section>
       </div>
     </AdminShell>

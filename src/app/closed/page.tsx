@@ -34,7 +34,7 @@ export default function OrderingClosedPage() {
             ORDERING IS CURRENTLY CLOSED
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Seat-side snack ordering opens 10 minutes before showtime and stays
+            Seat-side snack ordering opens shortly before showtime and stays
             open through the interval. Snacks and drinks are still available at
             the lobby counter.
           </p>

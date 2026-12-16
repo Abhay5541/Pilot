@@ -417,7 +417,6 @@ export default function AdminMenuPage() {
   );
 
   const renderMenuCard = (item: MenuItem) => {
-    const isEditing = editingId === item.id;
     const isSoldOut = !item.inStock || item.stockQty === 0;
     const isLowStock = !isSoldOut && item.stockQty <= lowStockThreshold;
     const stockCap = Math.max(25, lowStockThreshold * 4);
@@ -429,8 +428,8 @@ export default function AdminMenuPage() {
         key={item.id}
         className={[
           "flex flex-col gap-3 rounded-xl border p-3.5 transition-colors",
-          isEditing
-            ? "border-gold/60 bg-surface-elevated shadow-[0_14px_30px_-14px_rgba(0,0,0,0.75)]"
+          editingId === item.id
+            ? "border-gold/60 bg-surface-elevated"
             : isSoldOut
               ? "border-danger/60 bg-danger/5"
               : isLowStock
@@ -444,21 +443,10 @@ export default function AdminMenuPage() {
           </div>
 
           <div className="min-w-0 flex-1">
-            {isEditing ? (
-              <input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                aria-label="Edit item name"
-                className="h-10 w-full rounded-lg border border-line bg-bg px-2.5 text-base font-semibold text-ink outline-none focus:border-gold sm:text-sm"
-              />
-            ) : (
-              <>
-                <p className="truncate font-semibold text-ink">{item.name}</p>
-                <p className="mt-0.5 text-xs font-medium text-muted tabular-nums">
-                  {formatRupees(item.pricePaise)}
-                </p>
-              </>
-            )}
+            <p className="truncate font-semibold text-ink">{item.name}</p>
+            <p className="mt-0.5 text-xs font-medium text-muted tabular-nums">
+              {formatRupees(item.pricePaise)}
+            </p>
           </div>
 
           <div className="shrink-0">
@@ -485,228 +473,47 @@ export default function AdminMenuPage() {
           />
         </div>
 
-        <AnimatePresence initial={false} mode="wait">
-          {isEditing ? (
-            <motion.div
-              key="edit-panel"
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { height: 0, opacity: 0 }
-              }
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { height: "auto", opacity: 1 }
-              }
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { height: 0, opacity: 0 }
-              }
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0.01 }
-                  : {
-                      type: "spring",
-                      bounce: 0,
-                      duration: 0.28,
-                    }
-              }
-              className="overflow-hidden"
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-xs">
+          <Chip
+            variant="subtle"
+            color={isSoldOut ? "rose" : isLowStock ? "yellow" : "lime"}
+            className="font-bold tabular-nums"
+          >
+            {isSoldOut
+              ? `No stock · ${item.stockQty} left`
+              : isLowStock
+                ? `Low stock · ${item.stockQty} left`
+                : `Available · ${item.stockQty} left`}
+          </Chip>
+          <div className="flex items-center gap-3">
+            <label
+              title="Promote in customer menu top spotlight banner"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted cursor-pointer"
             >
-              <div className="space-y-2.5 border-t border-white/[0.07] pt-2.5">
-                <div className="text-xs">
-                  <span className="block text-muted">Category</span>
-                  <Select.Root
-                    value={editCategory}
-                    onValueChange={(val) => setEditCategory(val as MenuCategory)}
-                  >
-                    <Select.Trigger
-                      aria-label="Edit item category"
-                      className="mt-1 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-2.5 text-xs font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
-                    >
-                      <Select.Value />
-                      <Select.Icon className="text-muted">▾</Select.Icon>
-                    </Select.Trigger>
-                    <Select.Portal>
-                      <Select.Content position="popper" sideOffset={6} asChild>
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          transition={{ duration: 0.16, ease: "easeOut" }}
-                          className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
-                        >
-                          <Select.Viewport className="space-y-1">
-                            {categories.map((c) => (
-                              <Select.Item
-                                key={c.id}
-                                value={c.id}
-                                className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-[8px] px-2.5 text-xs font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
-                              >
-                                <Select.ItemText>{c.label}</Select.ItemText>
-                                <Select.ItemIndicator className="text-gold">
-                                  ✓
-                                </Select.ItemIndicator>
-                              </Select.Item>
-                            ))}
-                          </Select.Viewport>
-                        </motion.div>
-                      </Select.Content>
-                    </Select.Portal>
-                  </Select.Root>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <label className="block text-muted">
-                    Price (₹)
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      value={editPrice}
-                      onChange={(e) =>
-                        setEditPrice(e.target.value.replace(/[^0-9]/g, ""))
-                      }
-                      aria-label="Edit item price"
-                      className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
-                    />
-                  </label>
-                  <label className="block text-muted">
-                    Stock
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      value={editQty}
-                      onChange={(e) =>
-                        setEditQty(e.target.value.replace(/[^0-9]/g, ""))
-                      }
-                      aria-label="Edit stock quantity"
-                      className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
-                    />
-                  </label>
-                </div>
-                <label className="block text-xs text-muted">
-                  Discount / Save (₹, optional)
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={editSavingsRupees}
-                    onChange={(e) =>
-                      setEditSavingsRupees(e.target.value.replace(/[^0-9]/g, ""))
-                    }
-                    placeholder="0 (shows Save ₹... badge)"
-                    aria-label="Edit discount savings in rupees"
-                    className="mt-1 h-9 w-full rounded-lg border border-line bg-bg px-2.5 text-sm text-ink outline-none focus:border-gold"
-                  />
-                </label>
-                <label className="block text-xs text-muted">
-                  Description / deal note
-                  <textarea
-                    rows={2}
-                    value={editDescription}
-                    onChange={(e) => setEditDescription(e.target.value)}
-                    placeholder="Shown when customer taps the item"
-                    aria-label="Edit item description"
-                    className="mt-1 w-full resize-none rounded-lg border border-line bg-bg px-2.5 py-2 text-sm text-ink outline-none focus:border-gold"
-                  />
-                </label>
-                <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                  <span>Dietary type</span>
-                  <div className="inline-flex items-center gap-2">
-                    <Switch
-                      size="sm"
-                      isSelected={editIsVeg}
-                      onChange={setEditIsVeg}
-                      aria-label="Vegetarian item"
-                    />
-                    <span className="font-semibold text-ink">
-                      {editIsVeg ? "Veg" : "Non-veg"}
-                    </span>
-                  </div>
-                </div>
-                <ProductImagePicker
-                  compact
-                  instanceId={`edit-${item.id}`}
-                  icon={editIcon}
-                  imageUrl={editImageUrl}
-                  onChangeIcon={setEditIcon}
-                  onChangeImageUrl={setEditImageUrl}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => saveEdit(item.id)}
-                    className="min-h-[44px] flex-1 rounded-lg bg-gold text-xs font-bold text-bg transition-transform active:scale-[0.97] cursor-pointer"
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(null)}
-                    className="min-h-[44px] rounded-lg border border-line px-3 text-xs font-semibold text-ink transition-transform active:scale-[0.97] cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setArchiveTarget(item)}
-                    aria-label={`Remove ${item.name} from menu`}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-danger/40 bg-danger/10 text-danger transition-colors hover:bg-danger/20 active:scale-[0.96] cursor-pointer"
-                  >
-                    <RiDeleteBinLine className="size-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="view-footer"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5 text-xs"
+              <Switch
+                size="sm"
+                isSelected={Boolean(item.isFeatured || item.isCombo)}
+                onChange={(val) => toggleFeatured(item.id, val)}
+                aria-label={`Show ${item.name} in customer top banner`}
+              />
+              <span>Top banner</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => startEdit(item)}
+              className="min-h-[44px] rounded-lg border border-line px-3.5 text-xs font-semibold text-ink transition-transform hover:border-gold active:scale-[0.97] cursor-pointer"
             >
-              <Chip
-                variant="subtle"
-                color={isSoldOut ? "rose" : isLowStock ? "yellow" : "lime"}
-                className="font-bold tabular-nums"
-              >
-                {isSoldOut
-                  ? `No stock · ${item.stockQty} left`
-                  : isLowStock
-                    ? `Low stock · ${item.stockQty} left`
-                    : `Available · ${item.stockQty} left`}
-              </Chip>
-              <div className="flex items-center gap-3">
-                <label
-                  title="Promote in customer menu top spotlight banner"
-                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted cursor-pointer"
-                >
-                  <Switch
-                    size="sm"
-                    isSelected={Boolean(item.isFeatured || item.isCombo)}
-                    onChange={(val) => toggleFeatured(item.id, val)}
-                    aria-label={`Show ${item.name} in customer top banner`}
-                  />
-                  <span>Top banner</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => startEdit(item)}
-                  className="min-h-[44px] rounded-lg border border-line px-3.5 text-xs font-semibold text-ink transition-transform hover:border-gold active:scale-[0.97] cursor-pointer"
-                >
-                  Edit
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              Edit
+            </button>
+          </div>
+        </div>
       </article>
     );
   };
+
+  const editingItem = editingId
+    ? items.find((m) => m.id === editingId) ?? null
+    : null;
 
   return (
     <AdminShell active="menu">
@@ -1294,6 +1101,244 @@ export default function AdminMenuPage() {
                       </button>
                     </div>
                   </motion.div>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
+
+      <Dialog.Root
+        open={Boolean(editingItem)}
+        onOpenChange={(open) => {
+          if (!open && !submitting) setEditingId(null);
+        }}
+      >
+        <AnimatePresence>
+          {editingItem && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void saveEdit(editingItem.id);
+                    }}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
+                    }
+                    transition={{ type: "spring", bounce: 0, duration: 0.26 }}
+                    className="glass-chrome pointer-events-auto flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[24px] rounded-b-none border border-white/15 p-5 shadow-2xl outline-none sm:rounded-[22px]"
+                  >
+                    <div className="flex items-center justify-between gap-3 border-b border-line/70 pb-3">
+                      <Dialog.Title className="font-display text-xl font-bold text-ink">
+                        Edit · {editingItem.name}
+                      </Dialog.Title>
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          aria-label="Close"
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-transform active:scale-[0.95] cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </Dialog.Close>
+                    </div>
+
+                    <div className="mt-4 space-y-3.5 overflow-y-auto pr-1">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="block text-xs font-semibold text-muted">
+                          Item name
+                          <input
+                            required
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            aria-label="Edit item name"
+                            className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
+                          />
+                        </label>
+
+                        <div>
+                          <span className="block text-xs font-semibold text-muted">
+                            Category
+                          </span>
+                          <Select.Root
+                            value={editCategory}
+                            onValueChange={(val) =>
+                              setEditCategory(val as MenuCategory)
+                            }
+                          >
+                            <Select.Trigger
+                              aria-label="Edit item category"
+                              className="mt-1.5 flex h-11 w-full items-center justify-between rounded-lg border border-line bg-bg px-3 text-sm font-semibold text-ink outline-none transition-colors hover:border-gold/60 focus:border-gold cursor-pointer"
+                            >
+                              <Select.Value />
+                              <Select.Icon className="text-muted">▾</Select.Icon>
+                            </Select.Trigger>
+                            <Select.Portal>
+                              <Select.Content
+                                position="popper"
+                                sideOffset={6}
+                                asChild
+                              >
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  transition={{ duration: 0.16, ease: "easeOut" }}
+                                  className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
+                                >
+                                  <Select.Viewport className="space-y-1">
+                                    {categories.map((c) => (
+                                      <Select.Item
+                                        key={c.id}
+                                        value={c.id}
+                                        className="flex min-h-[40px] cursor-pointer items-center justify-between rounded-[8px] px-3 text-sm font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
+                                      >
+                                        <Select.ItemText>
+                                          {c.label}
+                                        </Select.ItemText>
+                                        <Select.ItemIndicator className="text-gold">
+                                          ✓
+                                        </Select.ItemIndicator>
+                                      </Select.Item>
+                                    ))}
+                                  </Select.Viewport>
+                                </motion.div>
+                              </Select.Content>
+                            </Select.Portal>
+                          </Select.Root>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <label className="block text-xs font-semibold text-muted">
+                          Price (₹)
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={editPrice}
+                            onChange={(e) =>
+                              setEditPrice(
+                                e.target.value.replace(/[^0-9]/g, "")
+                              )
+                            }
+                            aria-label="Edit item price"
+                            className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
+                          />
+                        </label>
+                        <label className="block text-xs font-semibold text-muted">
+                          Stock
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={editQty}
+                            onChange={(e) =>
+                              setEditQty(e.target.value.replace(/[^0-9]/g, ""))
+                            }
+                            aria-label="Edit stock quantity"
+                            className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
+                          />
+                        </label>
+                        <label className="col-span-2 block text-xs font-semibold text-muted sm:col-span-1">
+                          Discount (₹)
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={editSavingsRupees}
+                            onChange={(e) =>
+                              setEditSavingsRupees(
+                                e.target.value.replace(/[^0-9]/g, "")
+                              )
+                            }
+                            placeholder="0 (Save ₹)"
+                            aria-label="Edit discount savings in rupees"
+                            className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                        <label className="block text-xs font-semibold text-muted">
+                          Description / deal note
+                          <input
+                            type="text"
+                            value={editDescription}
+                            onChange={(e) => setEditDescription(e.target.value)}
+                            placeholder="Shown when customer taps the item"
+                            aria-label="Edit item description"
+                            className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base font-normal text-ink outline-none focus:border-gold sm:text-sm"
+                          />
+                        </label>
+                        <div className="flex h-11 items-center gap-2.5 rounded-lg border border-line bg-bg px-3">
+                          <Switch
+                            size="sm"
+                            isSelected={editIsVeg}
+                            onChange={setEditIsVeg}
+                            aria-label="Vegetarian item"
+                          />
+                          <span className="text-xs font-semibold text-ink">
+                            {editIsVeg ? "Veg" : "Non-veg"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <ProductImagePicker
+                        instanceId={`edit-${editingItem.id}`}
+                        icon={editIcon}
+                        imageUrl={editImageUrl}
+                        onChangeIcon={setEditIcon}
+                        onChangeImageUrl={setEditImageUrl}
+                      />
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-2 border-t border-line/70 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setArchiveTarget(editingItem)}
+                        aria-label={`Remove ${editingItem.name} from menu`}
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-danger/40 bg-danger/10 text-danger transition-colors hover:bg-danger/20 active:scale-[0.96] cursor-pointer"
+                      >
+                        <RiDeleteBinLine className="size-4" aria-hidden="true" />
+                      </button>
+                      <div className="flex flex-1 justify-end gap-2">
+                        <Dialog.Close asChild>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            className="min-h-[44px] rounded-full border border-line px-4 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </Dialog.Close>
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="min-h-[44px] rounded-full bg-gold px-6 text-xs font-bold text-bg transition-transform active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+                        >
+                          {submitting ? "Saving..." : "Save changes"}
+                        </button>
+                      </div>
+                    </div>
+                  </motion.form>
                 </Dialog.Content>
               </div>
             </Dialog.Portal>

@@ -18,13 +18,17 @@ export const settings = pgTable("settings", {
   name: text("name").notNull().default("GRAND CINEMA"),
   tagline: text("tagline").notNull().default("Interval Snacks, Delivered Hot"),
   gstNumber: text("gst_number").notNull().default("29ABCDE1234F1Z5"),
-  // Basis points (500 = 5.00%) so tax math stays 100% integer.
+  // Basis points (500 = 5.00%) so tax & fee math stays 100% integer.
   taxRateBps: integer("tax_rate_bps").notNull().default(500),
   platformFeePaise: integer("platform_fee_paise").notNull().default(500),
+  platformFeeBps: integer("platform_fee_bps").notNull().default(200),
   supportPhone: text("support_phone").notNull().default("+91 80 4123 4567"),
   ebillFooterNote: text("ebill_footer_note")
     .notNull()
     .default("Show this token at the counter when status turns Ready."),
+  openBeforeShowMinutes: integer("open_before_show_minutes")
+    .notNull()
+    .default(10),
   cutoffBeforeIntervalMinutes: integer("cutoff_before_interval_minutes")
     .notNull()
     .default(15),

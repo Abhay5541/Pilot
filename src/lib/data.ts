@@ -199,9 +199,10 @@ function toTheatreSettings(
     tagline: row.tagline,
     gstNumber: row.gstNumber,
     taxRate,
-    platformFeePaise: row.platformFeePaise,
+    platformFeeRate: (row.platformFeeBps ?? 0) / 10000,
     supportPhone: row.supportPhone,
     ebillFooterNote: row.ebillFooterNote,
+    openBeforeShowMinutes: row.openBeforeShowMinutes ?? 10,
     cutoffBeforeIntervalMinutes: row.cutoffBeforeIntervalMinutes,
     paymentHoldMinutes: row.paymentHoldMinutes,
     lowStockThreshold: row.lowStockThreshold,
@@ -250,7 +251,8 @@ function normalizeShowSpan(
 
 function pickActiveShowForScreen(
   screenNumber: number,
-  allShows: ShowSlot[]
+  allShows: ShowSlot[],
+  preShowOpenMs = PRE_SHOW_OPEN_MS
 ): ShowSlot | undefined {
   const screenShows = allShows
     .filter((s) => s.screenNumber === screenNumber)
@@ -283,9 +285,9 @@ function pickActiveShowForScreen(
     );
     if (!span) return false;
     const preToday =
-      now >= span.startMs - PRE_SHOW_OPEN_MS && now < span.startMs;
+      now >= span.startMs - preShowOpenMs && now < span.startMs;
     const preTomorrow =
-      now >= span.startMs + DAY_MS - PRE_SHOW_OPEN_MS &&
+      now >= span.startMs + DAY_MS - preShowOpenMs &&
       now < span.startMs + DAY_MS;
     return preToday || preTomorrow;
   });
@@ -308,7 +310,15 @@ function resolveScreenState(
   allShows: ShowSlot[],
   cfg: typeof settings.$inferSelect
 ): ScreenInfo {
-  const activeShow = pickActiveShowForScreen(raw.screenNumber, allShows);
+  const preShowOpenMs = Math.max(
+    0,
+    (cfg.openBeforeShowMinutes ?? 10) * 60_000
+  );
+  const activeShow = pickActiveShowForScreen(
+    raw.screenNumber,
+    allShows,
+    preShowOpenMs
+  );
   if (!activeShow) {
     return {
       theatreSlug: cfg.slug,
@@ -375,14 +385,14 @@ function resolveScreenState(
   const isTomorrowPreOpen =
     !isYesterdaySpan &&
     !(now >= rawSpan.startMs && now <= rawSpan.endMs) &&
-    now >= rawSpan.startMs + DAY_MS - PRE_SHOW_OPEN_MS &&
+    now >= rawSpan.startMs + DAY_MS - preShowOpenMs &&
     now < rawSpan.startMs + DAY_MS;
   const shift = isYesterdaySpan ? DAY_MS : isTomorrowPreOpen ? -DAY_MS : 0;
   const startMs = rawSpan.startMs - shift;
   const intervalMs = rawSpan.intStartMs - shift;
   const endMs = rawSpan.endMs - shift;
 
-  const openAtMs = startMs - PRE_SHOW_OPEN_MS;
+  const openAtMs = startMs - preShowOpenMs;
   const intervalInMinutes = Math.max(0, Math.ceil((intervalMs - now) / 60_000));
   const cutoffMs = intervalMs - cfg.cutoffBeforeIntervalMinutes * 60_000;
   const orderingClosesInMinutes = Math.max(0, Math.ceil((cutoffMs - now) / 60_000));
@@ -773,7 +783,9 @@ export async function createOrder(
         0
       );
       const taxPaise = Math.round((subtotalPaise * cfg.taxRateBps) / 10000);
-      const platformFeePaise = cfg.platformFeePaise ?? 0;
+      const platformFeePaise = Math.round(
+        (subtotalPaise * (cfg.platformFeeBps ?? 0)) / 10000
+      );
       const totalPaise = subtotalPaise + taxPaise + platformFeePaise;
 
       const activeShowRow = resolvedScreen.activeShowId
@@ -1934,10 +1946,10 @@ export async function updateSettings(
         typeof patch.taxRate === "number" && patch.taxRate >= 0
           ? Math.round(patch.taxRate * 10000)
           : cfg.taxRateBps,
-      platformFeePaise:
-        typeof patch.platformFeePaise === "number" && patch.platformFeePaise >= 0
-          ? Math.round(patch.platformFeePaise)
-          : cfg.platformFeePaise,
+      platformFeeBps:
+        typeof patch.platformFeeRate === "number" && patch.platformFeeRate >= 0
+          ? Math.min(5000, Math.round(patch.platformFeeRate * 10000))
+          : cfg.platformFeeBps,
       supportPhone:
         typeof patch.supportPhone === "string"
           ? patch.supportPhone.trim()
@@ -1946,6 +1958,10 @@ export async function updateSettings(
         typeof patch.ebillFooterNote === "string"
           ? patch.ebillFooterNote.trim()
           : cfg.ebillFooterNote,
+      openBeforeShowMinutes:
+        typeof patch.openBeforeShowMinutes === "number"
+          ? Math.max(0, Math.min(180, Math.round(patch.openBeforeShowMinutes)))
+          : cfg.openBeforeShowMinutes,
       cutoffBeforeIntervalMinutes:
         typeof patch.cutoffBeforeIntervalMinutes === "number"
           ? Math.max(0, Math.round(patch.cutoffBeforeIntervalMinutes))

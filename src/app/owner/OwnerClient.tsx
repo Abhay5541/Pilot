@@ -594,27 +594,26 @@ export function OwnerClient({
               />
             </div>
 
-            {/* Bento Row 2: Orders Volume + Screens & Shows */}
-            <div className="grid gap-5 lg:grid-cols-12">
-              <OrdersChartCard
-                className="border border-white/[0.07] lg:col-span-5"
-                data={ordersSeries}
-                showComparison={false}
-                currentLabel={
-                  range === "today"
-                    ? "Today"
-                    : range === "7d"
-                      ? "Last 7 days"
-                      : range === "30d"
-                        ? "Last 30 days"
-                        : "Selected"
-                }
-                previousLabel={range === "today" ? "Yesterday" : "Prior period"}
-              />
+            {/* Bento Row 2: Full-width Orders Volume */}
+            <OrdersChartCard
+              className="border border-white/[0.07]"
+              data={ordersSeries}
+              showComparison={false}
+              currentLabel={
+                range === "today"
+                  ? "Today"
+                  : range === "7d"
+                    ? "Last 7 days"
+                    : range === "30d"
+                      ? "Last 30 days"
+                      : "Selected"
+              }
+              previousLabel={range === "today" ? "Yesterday" : "Prior period"}
+            />
 
-              {/* Screens & Shows (Sales per screen + running/upcoming shows + per-show revenue) */}
-              <section className="space-y-4 lg:col-span-7">
-              <div className="flex items-center justify-between gap-2">
+            {/* Bento Row 3: Full-width Screens & Shows (scales cleanly for any screen count) */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-ink">
                   Screens &amp; shows
                 </h2>
@@ -632,7 +631,7 @@ export function OwnerClient({
                   <span>Screens will appear here once added in Settings.</span>
                 </div>
               ) : (
-                <div className="grid gap-5 lg:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:items-start">
                   {summary.byScreen.map((s, idx) => {
                     const pct = Math.round(
                       (s.revenuePaise / maxScreenRevenue) * 100
@@ -743,7 +742,6 @@ export function OwnerClient({
                 </div>
               )}
             </section>
-            </div>
           </>
         )}
       </main>

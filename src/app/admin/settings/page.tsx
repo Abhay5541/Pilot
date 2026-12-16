@@ -14,7 +14,8 @@ export default function AdminSettingsPage() {
   const prefersReducedMotion = useReducedMotion();
   const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
   const [taxPct, setTaxPct] = React.useState("5");
-  const [platformFeeRupees, setPlatformFeeRupees] = React.useState("5");
+  const [platformFeePct, setPlatformFeePct] = React.useState("2");
+  const [openBeforeMin, setOpenBeforeMin] = React.useState("10");
   const [cutoffMin, setCutoffMin] = React.useState("15");
   const [lowStockThreshold, setLowStockThreshold] = React.useState("5");
   const [saving, setSaving] = React.useState(false);
@@ -37,9 +38,10 @@ export default function AdminSettingsPage() {
       const data = (await res.json()) as { settings: TheatreSettings };
       setSettings(data.settings);
       setTaxPct(String(Math.round(data.settings.taxRate * 100)));
-      setPlatformFeeRupees(
-        String(Math.round((data.settings.platformFeePaise ?? 500) / 100))
+      setPlatformFeePct(
+        String(Number(((data.settings.platformFeeRate ?? 0.02) * 100).toFixed(2)))
       );
+      setOpenBeforeMin(String(data.settings.openBeforeShowMinutes ?? 10));
       setCutoffMin(String(data.settings.cutoffBeforeIntervalMinutes));
       setLowStockThreshold(String(data.settings.lowStockThreshold ?? 5));
     } catch {
@@ -69,11 +71,16 @@ export default function AdminSettingsPage() {
           tagline: settings.tagline,
           gstNumber: settings.gstNumber,
           taxRate: Number.parseFloat(taxPct || "5") / 100,
-          platformFeePaise: Math.round(
-            Number.parseFloat(platformFeeRupees || "0") * 100
+          platformFeeRate: Math.max(
+            0,
+            Math.min(0.5, Number.parseFloat(platformFeePct || "0") / 100)
           ),
           supportPhone: settings.supportPhone,
           ebillFooterNote: settings.ebillFooterNote,
+          openBeforeShowMinutes: Math.max(
+            0,
+            Math.min(180, Number.parseInt(openBeforeMin || "10", 10) || 0)
+          ),
           cutoffBeforeIntervalMinutes: Number.parseInt(cutoffMin || "15", 10),
           lowStockThreshold: Math.max(
             1,
@@ -170,7 +177,7 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             {/* 1. Theatre & Billing */}
             <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
               <h2 className="font-display text-xl font-bold text-gold">
@@ -202,15 +209,21 @@ export default function AdminSettingsPage() {
                   />
                 </label>
                 <label className="block text-sm">
-                  Platform fee (₹)
+                  Platform fee (%)
                   <input
                     type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={platformFeeRupees}
-                    onChange={(e) =>
-                      setPlatformFeeRupees(e.target.value.replace(/[^0-9]/g, ""))
-                    }
+                    inputMode="decimal"
+                    value={platformFeePct}
+                    onChange={(e) => {
+                      const cleaned = e.target.value.replace(/[^0-9.]/g, "");
+                      const parts = cleaned.split(".");
+                      setPlatformFeePct(
+                        parts.length > 2
+                          ? `${parts[0]}.${parts.slice(1).join("")}`
+                          : cleaned
+                      );
+                    }}
+                    placeholder="2"
                     className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                   />
                 </label>
@@ -247,6 +260,24 @@ export default function AdminSettingsPage() {
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
+                  Open before show (min)
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={openBeforeMin}
+                    onChange={(e) =>
+                      setOpenBeforeMin(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    placeholder="10"
+                    className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
+                  />
+                  <span className="mt-1 block text-[11px] text-muted">
+                    Start accepting snack orders this many minutes before showtime.
+                  </span>
+                </label>
+
+                <label className="block text-sm">
                   Close before interval (min)
                   <input
                     type="text"
@@ -260,7 +291,7 @@ export default function AdminSettingsPage() {
                   />
                 </label>
 
-                <label className="block text-sm">
+                <label className="block text-sm sm:col-span-2">
                   Low stock alert threshold
                   <input
                     type="text"

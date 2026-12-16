@@ -58,7 +58,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     qty: number;
   } | null>(null);
   const [taxRate, setTaxRate] = React.useState(0.05);
-  const [platformFeePaise, setPlatformFeePaise] = React.useState(500);
+  const [platformFeeRate, setPlatformFeeRate] = React.useState(0.02);
   const [undoRemainingMs, setUndoRemainingMs] = React.useState(5000);
   const [undoPaused, setUndoPaused] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{
@@ -102,13 +102,13 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
         const res = await fetch("/api/settings", { cache: "no-store" });
         if (res.ok) {
           const data = (await res.json()) as {
-            settings?: { taxRate?: number; platformFeePaise?: number };
+            settings?: { taxRate?: number; platformFeeRate?: number };
           };
           if (typeof data.settings?.taxRate === "number") {
             setTaxRate(data.settings.taxRate);
           }
-          if (typeof data.settings?.platformFeePaise === "number") {
-            setPlatformFeePaise(data.settings.platformFeePaise);
+          if (typeof data.settings?.platformFeeRate === "number") {
+            setPlatformFeeRate(data.settings.platformFeeRate);
           }
         }
       } catch {
@@ -153,7 +153,9 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
   );
   const previewTaxPaise = Math.round(previewSubtotalPaise * taxRate);
   const previewPlatformFeePaise =
-    selectedItems.length > 0 ? platformFeePaise : 0;
+    selectedItems.length > 0
+      ? Math.round(previewSubtotalPaise * platformFeeRate)
+      : 0;
   const previewTotalPaise =
     previewSubtotalPaise + previewTaxPaise + previewPlatformFeePaise;
 
@@ -634,7 +636,9 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
               </div>
               {previewPlatformFeePaise > 0 && (
                 <div className="flex justify-between py-1 text-[15px] text-muted">
-                  <span>Platform fee</span>
+                  <span>
+                    Platform fee ({Number((platformFeeRate * 100).toFixed(2))}%)
+                  </span>
                   <span>{formatRupees(previewPlatformFeePaise)}</span>
                 </div>
               )}
