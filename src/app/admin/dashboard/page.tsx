@@ -617,9 +617,10 @@ export default function AdminDashboardPage() {
               </div>
               <Link
                 href="/admin/menu"
-                className="text-xs font-semibold text-gold underline"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-4 text-xs font-bold text-gold transition-all hover:border-gold/60 hover:bg-gold/20 active:scale-[0.96]"
               >
-                Manage ›
+                <span>Manage</span>
+                <span aria-hidden="true">›</span>
               </Link>
             </div>
 

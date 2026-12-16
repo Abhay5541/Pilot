@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import * as Select from "@radix-ui/react-select";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
@@ -83,6 +84,9 @@ export default function AdminScreensPage() {
   const [editIntEnd, setEditIntEnd] = React.useState("");
   const [editEnd, setEditEnd] = React.useState("");
   const [savingShowId, setSavingShowId] = React.useState<string | null>(null);
+  const [deleteShowTarget, setDeleteShowTarget] =
+    React.useState<ShowSlot | null>(null);
+  const [deletingShow, setDeletingShow] = React.useState(false);
 
   const loadAll = React.useCallback(async () => {
     try {
@@ -212,6 +216,7 @@ export default function AdminScreensPage() {
   };
 
   const handleDeleteShow = async (showId: string) => {
+    setDeletingShow(true);
     try {
       const res = await fetch(
         `/api/screens?showId=${encodeURIComponent(showId)}`,
@@ -226,6 +231,7 @@ export default function AdminScreensPage() {
         };
         setScreens(data.screens ?? []);
         if (data.shows) setShows(data.shows);
+        setDeleteShowTarget(null);
         toast.success("Show removed");
       } else {
         const err = (await res.json().catch(() => ({}))) as { error?: string };
@@ -233,6 +239,8 @@ export default function AdminScreensPage() {
       }
     } catch {
       toast.error("Network error while deleting show");
+    } finally {
+      setDeletingShow(false);
     }
   };
 
@@ -735,26 +743,27 @@ export default function AdminScreensPage() {
                                   </p>
                                 </div>
 
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-2">
                                   <button
                                     type="button"
                                     aria-label={`Edit ${sh.movieName} at ${sh.startTime}`}
                                     onClick={() => startEditShow(sh)}
-                                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-muted transition-all hover:border-gold/60 hover:text-gold active:scale-[0.95] cursor-pointer"
+                                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-surface-elevated px-3 text-xs font-semibold text-ink transition-all hover:border-gold/50 hover:bg-gold/10 hover:text-gold active:scale-[0.96] cursor-pointer"
                                   >
                                     <RiEditLine
-                                      className="size-3.5"
+                                      className="size-3.5 shrink-0"
                                       aria-hidden="true"
                                     />
+                                    <span>Edit</span>
                                   </button>
                                   <button
                                     type="button"
                                     aria-label={`Remove ${sh.movieName} at ${sh.startTime}`}
-                                    onClick={() => handleDeleteShow(sh.id)}
-                                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-muted transition-all hover:border-danger/60 hover:text-danger active:scale-[0.95] cursor-pointer"
+                                    onClick={() => setDeleteShowTarget(sh)}
+                                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-surface-elevated text-muted transition-all hover:border-danger/50 hover:bg-danger/10 hover:text-danger active:scale-[0.96] cursor-pointer"
                                   >
                                     <RiDeleteBinLine
-                                      className="size-3.5"
+                                      className="size-4"
                                       aria-hidden="true"
                                     />
                                   </button>
@@ -773,6 +782,77 @@ export default function AdminScreensPage() {
           )}
         </div>
       </div>
+
+      <Dialog.Root
+        open={Boolean(deleteShowTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deletingShow) setDeleteShowTarget(null);
+        }}
+      >
+        <AnimatePresence>
+          {deleteShowTarget && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.div
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
+                    }
+                    transition={{ type: "spring", bounce: 0, duration: 0.24 }}
+                    className="glass-chrome pointer-events-auto w-full max-w-md rounded-t-[24px] rounded-b-none border border-white/15 p-5 shadow-2xl outline-none sm:rounded-[22px]"
+                  >
+                    <Dialog.Title className="font-display text-xl font-bold text-ink">
+                      Remove &ldquo;{deleteShowTarget.movieName}&rdquo;?
+                    </Dialog.Title>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                      Screen {deleteShowTarget.screenNumber} ·{" "}
+                      {deleteShowTarget.startTime} – {deleteShowTarget.endTime}.
+                      Shows with active orders cannot be removed.
+                    </p>
+                    <div className="mt-5 flex justify-end gap-2">
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          disabled={deletingShow}
+                          className="min-h-[44px] rounded-full border border-line px-4 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </Dialog.Close>
+                      <button
+                        type="button"
+                        disabled={deletingShow}
+                        onClick={() =>
+                          void handleDeleteShow(deleteShowTarget.id)
+                        }
+                        className="min-h-[44px] rounded-full bg-danger px-5 text-xs font-bold text-ink transition-transform active:scale-[0.97] disabled:opacity-60 cursor-pointer"
+                      >
+                        {deletingShow ? "Removing..." : "Remove show"}
+                      </button>
+                    </div>
+                  </motion.div>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
     </AdminShell>
   );
 }

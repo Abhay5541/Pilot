@@ -3,11 +3,19 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import {
   addMenuItem,
+  archiveMenuItem,
   listAllMenuItems,
   setMenuItemStock,
   updateMenuItem,
 } from "@/lib/data";
-import { MENU_CATEGORIES, MENU_ITEM_ICONS } from "@/lib/types";
+import { MENU_ITEM_ICONS } from "@/lib/types";
+
+const CategorySlugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(32)
+  .regex(/^[a-z0-9-]+$/, "Invalid category");
 
 const ImageUrlSchema = z
   .string()
@@ -33,7 +41,7 @@ const StockPatchSchema = z.object({
 
 const AddItemSchema = z.object({
   name: z.string().trim().min(2),
-  category: z.enum(MENU_CATEGORIES),
+  category: CategorySlugSchema,
   pricePaise: z.number().int().min(100),
   stockQty: z.number().int().min(0),
   description: z.string().trim().optional(),
@@ -47,7 +55,7 @@ const AddItemSchema = z.object({
 const EditItemSchema = z.object({
   itemId: z.string().min(1),
   name: z.string().trim().min(2).optional(),
-  category: z.enum(MENU_CATEGORIES).optional(),
+  category: CategorySlugSchema.optional(),
   pricePaise: z.number().int().min(100).optional(),
   stockQty: z.number().int().min(0).optional(),
   description: z.string().trim().optional(),
@@ -129,6 +137,31 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
     return NextResponse.json({ item });
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await requireRole(request, ["admin"]);
+  if ("error" in auth) return auth.error;
+  try {
+    const url = new URL(request.url);
+    let itemId = url.searchParams.get("itemId")?.trim() ?? "";
+    if (!itemId) {
+      const body = (await request.json().catch(() => ({}))) as {
+        itemId?: string;
+      };
+      itemId = typeof body.itemId === "string" ? body.itemId.trim() : "";
+    }
+    if (!itemId) {
+      return NextResponse.json({ error: "Missing itemId" }, { status: 400 });
+    }
+    const ok = await archiveMenuItem(itemId);
+    if (!ok) {
+      return NextResponse.json({ error: "Item not found" }, { status: 404 });
+    }
+    return NextResponse.json({ archived: true });
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }

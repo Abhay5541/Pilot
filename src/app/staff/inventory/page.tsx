@@ -4,9 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  DEFAULT_MENU_CATEGORIES,
+  formatCategoryLabel,
   formatRupees,
-  MENU_CATEGORIES,
   type MenuCategory,
+  type MenuCategoryDef,
   type MenuItem,
 } from "@/lib/types";
 import { StaffHeader } from "@/components/StaffHeader";
@@ -17,17 +19,13 @@ import { StatusDot } from "@/components/base/badges/status-dot";
 import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
 
-const CATEGORY_LABELS: Record<MenuCategory, string> = {
-  popcorn: "Popcorn",
-  drinks: "Drinks",
-  snacks: "Snacks",
-  combos: "Combos",
-};
-
 export default function StaffInventoryPage() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const [items, setItems] = React.useState<MenuItem[]>([]);
+  const [categories, setCategories] = React.useState<MenuCategoryDef[]>(
+    DEFAULT_MENU_CATEGORIES
+  );
   const [lowStockThreshold, setLowStockThreshold] = React.useState(5);
   const [loading, setLoading] = React.useState(true);
   const [restockIds, setRestockIds] = React.useState<string[]>([]);
@@ -57,10 +55,19 @@ export default function StaffInventoryPage() {
       }
       if (settingsRes.ok) {
         const sData = (await settingsRes.json()) as {
-          settings?: { lowStockThreshold?: number };
+          settings?: {
+            lowStockThreshold?: number;
+            menuCategories?: MenuCategoryDef[];
+          };
         };
         if (typeof sData.settings?.lowStockThreshold === "number") {
           setLowStockThreshold(sData.settings.lowStockThreshold);
+        }
+        if (
+          Array.isArray(sData.settings?.menuCategories) &&
+          sData.settings.menuCategories.length > 0
+        ) {
+          setCategories(sData.settings.menuCategories);
         }
       }
       if (res.ok && !pinnedRef.current) {
@@ -208,9 +215,11 @@ export default function StaffInventoryPage() {
     return items.filter(
       (m) =>
         m.name.toLowerCase().includes(normalizedQuery) ||
-        CATEGORY_LABELS[m.category].toLowerCase().includes(normalizedQuery)
+        formatCategoryLabel(m.category, categories)
+          .toLowerCase()
+          .includes(normalizedQuery)
     );
-  }, [items, normalizedQuery]);
+  }, [items, normalizedQuery, categories]);
 
   const restockSet = React.useMemo(() => new Set(restockIds), [restockIds]);
   const restockItems = React.useMemo(
@@ -391,14 +400,13 @@ export default function StaffInventoryPage() {
             aria-label="Filter inventory by category"
             className="glass-chrome inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)]"
           >
-            {(["all", ...MENU_CATEGORIES] as const).map((cat) => {
-              const isActive = activeCategory === cat;
-              const label = cat === "all" ? "All" : CATEGORY_LABELS[cat];
+            {[{ id: "all", label: "All" }, ...categories].map((cat) => {
+              const isActive = activeCategory === cat.id;
               return (
                 <button
-                  key={cat}
+                  key={cat.id}
                   type="button"
-                  onClick={() => setActiveCategory(cat)}
+                  onClick={() => setActiveCategory(cat.id)}
                   className={[
                     "relative min-h-[44px] rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
                     isActive ? "text-bg" : "text-muted hover:text-ink",
@@ -415,7 +423,7 @@ export default function StaffInventoryPage() {
                       className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
                     />
                   )}
-                  <span className="relative z-10">{label}</span>
+                  <span className="relative z-10">{cat.label}</span>
                 </button>
               );
             })}
@@ -472,8 +480,10 @@ export default function StaffInventoryPage() {
             No snacks match &ldquo;{searchQuery.trim()}&rdquo;.
           </div>
         ) : (
-          (activeCategory === "all" ? MENU_CATEGORIES : [activeCategory]).map(
-            (cat) => {
+          (activeCategory === "all"
+            ? categories.map((c) => c.id)
+            : [activeCategory]
+          ).map((cat) => {
               const groupItems = visibleItems.filter(
                 (item) =>
                   item.category === cat &&
@@ -486,7 +496,7 @@ export default function StaffInventoryPage() {
                 <section key={cat} className="space-y-3 pt-1">
                   <div className="flex items-center justify-between border-b border-line/60 pb-1.5">
                     <h2 className="font-display text-lg font-bold tracking-wide text-ink">
-                      {CATEGORY_LABELS[cat].toUpperCase()}{" "}
+                      {formatCategoryLabel(cat, categories).toUpperCase()}{" "}
                       <span className="ml-1.5 text-sm font-normal text-muted">
                         ({groupItems.length})
                       </span>

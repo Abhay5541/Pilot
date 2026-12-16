@@ -27,7 +27,9 @@ import {
   CreateOrderInput,
   CreateOrderSchema,
   DataResult,
+  DEFAULT_MENU_CATEGORIES,
   MenuCategory,
+  MenuCategoryDef,
   MenuItem,
   MenuItemIcon,
   MenuResponse,
@@ -39,6 +41,7 @@ import {
   PickupTiming,
   ScreenInfo,
   ShowSlot,
+  slugifyCategory,
   THEATRE_CONFIG,
   TheatreSettings,
 } from "./types";
@@ -50,11 +53,11 @@ type DbExecutor = ReturnType<typeof getDb>;
 const VALID_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   pending_payment: ["paid", "cancelled"],
   paid: ["accepted", "preparing", "packing", "ready", "collected", "refunded"],
-  accepted: ["preparing", "packing", "ready", "collected", "refunded"],
-  preparing: ["packing", "ready", "collected", "refunded"],
-  packing: ["ready", "collected", "refunded"],
-  ready: ["collected", "refunded"],
-  collected: ["refunded"],
+  accepted: ["paid", "preparing", "packing", "ready", "collected", "refunded"],
+  preparing: ["accepted", "packing", "ready", "collected", "refunded"],
+  packing: ["preparing", "ready", "collected", "refunded"],
+  ready: ["preparing", "collected", "refunded"],
+  collected: ["ready", "refunded"],
   cancelled: [],
   refunded: [],
 };
@@ -153,6 +156,27 @@ function toMenuItem(row: typeof menuItems.$inferSelect): MenuItem {
   };
 }
 
+function normalizeMenuCategories(
+  raw?: Array<{ id?: string; label?: string }> | null
+): MenuCategoryDef[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return DEFAULT_MENU_CATEGORIES;
+  }
+  const seen = new Set<string>();
+  const out: MenuCategoryDef[] = [];
+  for (const entry of raw) {
+    const label = typeof entry?.label === "string" ? entry.label.trim() : "";
+    const id =
+      typeof entry?.id === "string" && entry.id.trim()
+        ? slugifyCategory(entry.id)
+        : slugifyCategory(label);
+    if (!id || !label || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, label: label.slice(0, 40) });
+  }
+  return out.length > 0 ? out : DEFAULT_MENU_CATEGORIES;
+}
+
 function toTheatreSettings(
   row: typeof settings.$inferSelect,
   screenRows: Array<typeof screens.$inferSelect>
@@ -188,6 +212,7 @@ function toTheatreSettings(
     tokenPrefix: prefixes[1] ?? "A",
     uncollectedHoldWindow: "Show end + 30 min",
     staffPin: row.staffPin,
+    menuCategories: normalizeMenuCategories(row.menuCategories),
   };
 }
 
@@ -521,7 +546,11 @@ export async function getMenu(
     loadSettingsRow(db),
     db.select().from(screens).where(eq(screens.screenNumber, screenNumber)),
     db.select().from(shows).where(eq(shows.screenNumber, screenNumber)),
-    db.select().from(menuItems).orderBy(asc(menuItems.name)),
+    db
+      .select()
+      .from(menuItems)
+      .where(eq(menuItems.archived, false))
+      .orderBy(asc(menuItems.name)),
     db
       .select({
         itemId: orderItems.itemId,
@@ -594,6 +623,7 @@ export async function getMenu(
       items,
       featuredCombo,
       topPickIds,
+      categories: normalizeMenuCategories(cfg.menuCategories),
     },
   };
 }
@@ -1039,7 +1069,8 @@ export async function findOrdersByPhone(phoneQuery: string): Promise<Order[]> {
 export async function updateOrderStatus(
   orderId: string,
   status?: OrderStatus,
-  refundRequested?: boolean
+  refundRequested?: boolean,
+  contactPatch?: { seatNumber?: string; phone?: string }
 ): Promise<Order | null> {
   await ensureSeeded();
   const db = getDb();
@@ -1098,11 +1129,23 @@ export async function updateOrderStatus(
         ? now
         : null);
 
+    const nextSeat =
+      typeof contactPatch?.seatNumber === "string" &&
+      contactPatch.seatNumber.trim()
+        ? contactPatch.seatNumber.trim().toUpperCase()
+        : existing.seatNumber;
+    const nextPhone =
+      typeof contactPatch?.phone === "string" && contactPatch.phone.trim()
+        ? contactPatch.phone.trim()
+        : existing.phone;
+
     const [updated] = await tx
       .update(orders)
       .set({
         status: nextStatus,
         refundRequested: nextRefundRequested,
+        seatNumber: nextSeat,
+        phone: nextPhone,
         upiRef: nextUpiRef,
         paidAt: nextPaidAt,
         readyAt: nextReadyAt,
@@ -1134,8 +1177,18 @@ export async function updateOrderStatus(
       "order_updated",
       "order",
       orderId,
-      { status: currentStatus, refundRequested: existing.refundRequested },
-      { status: nextStatus, refundRequested: nextRefundRequested }
+      {
+        status: currentStatus,
+        refundRequested: existing.refundRequested,
+        seatNumber: existing.seatNumber,
+        phone: existing.phone,
+      },
+      {
+        status: nextStatus,
+        refundRequested: nextRefundRequested,
+        seatNumber: nextSeat,
+        phone: nextPhone,
+      }
     );
 
     const [hydrated] = await hydrateOrders(
@@ -1174,7 +1227,11 @@ export async function getOwnerLastUpdatedMs(): Promise<number> {
 export async function listAllMenuItems(): Promise<MenuItem[]> {
   await ensureSeeded();
   const db = getDb();
-  const rows = await db.select().from(menuItems).orderBy(asc(menuItems.name));
+  const rows = await db
+    .select()
+    .from(menuItems)
+    .where(eq(menuItems.archived, false))
+    .orderBy(asc(menuItems.name));
   return rows.map(toMenuItem);
 }
 
@@ -1270,7 +1327,7 @@ export async function addMenuItem(input: {
       category: input.category,
       pricePaise: input.pricePaise,
       description: input.description ?? "",
-      icon: input.icon ?? iconMap[input.category],
+      icon: input.icon ?? iconMap[input.category] ?? "nachos",
       imageUrl: cleanImageUrl,
       stockQty: qty,
       inStock: qty > 0,
@@ -1376,6 +1433,61 @@ export async function updateMenuItem(
   );
 
   return toMenuItem(updated);
+}
+
+export async function archiveMenuItem(itemId: string): Promise<boolean> {
+  await ensureSeeded();
+  const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(menuItems)
+    .where(and(eq(menuItems.id, itemId), eq(menuItems.archived, false)));
+  if (!existing) return false;
+
+  await db
+    .update(menuItems)
+    .set({
+      archived: true,
+      inStock: false,
+      updatedAt: new Date(),
+    })
+    .where(eq(menuItems.id, itemId));
+
+  await appendAudit(
+    db,
+    "admin",
+    "menu_item_archived",
+    "menu_item",
+    itemId,
+    { name: existing.name, category: existing.category },
+    { archived: true }
+  );
+
+  return true;
+}
+
+export async function clearAllOrdersForLaunch(): Promise<{
+  deletedOrders: number;
+}> {
+  await ensureSeeded();
+  const db = getDb();
+
+  return db.transaction(async (tx) => {
+    await tx.delete(orderItems);
+    const deleted = await tx.delete(orders).returning({ id: orders.id });
+
+    await appendAudit(
+      tx as unknown as DbExecutor,
+      "admin",
+      "orders_reset",
+      "orders",
+      "all",
+      { count: deleted.length },
+      { count: 0 }
+    );
+
+    return { deletedOrders: deleted.length };
+  });
 }
 
 export async function listScreens(): Promise<ScreenInfo[]> {
@@ -1852,6 +1964,9 @@ export async function updateSettings(
           : cfg.pauseAllOrdering,
       screenCount: finalScreens.length,
       screenTokenPrefixes: nextPrefixes,
+      menuCategories: Array.isArray(patch.menuCategories)
+        ? normalizeMenuCategories(patch.menuCategories)
+        : normalizeMenuCategories(cfg.menuCategories),
       staffPin:
         typeof patch.staffPin === "string" && /^[0-9]{4}$/.test(patch.staffPin)
           ? patch.staffPin
@@ -2136,7 +2251,7 @@ export async function getOwnerSummary(
       loadSettingsRow(db),
       db.select().from(screens).orderBy(asc(screens.screenNumber)),
       db.select().from(shows),
-      db.select().from(menuItems),
+      db.select().from(menuItems).where(eq(menuItems.archived, false)),
       db
         .select({
           id: orders.id,

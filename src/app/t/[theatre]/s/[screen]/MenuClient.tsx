@@ -14,6 +14,8 @@ import {
   type PanInfo,
 } from "motion/react";
 import {
+  DEFAULT_MENU_CATEGORIES,
+  formatCategoryLabel,
   formatRupees,
   type MenuCategory,
   type MenuItem,
@@ -32,22 +34,6 @@ import { BrandLogo, PRODUCT_NAME } from "@/components/BrandMark";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { RollingRupees } from "@/components/RollingRupees";
 import { OrderingCountdown } from "@/components/OrderingCountdown";
-
-const ORDERED_CATEGORIES: readonly ("popular" | MenuCategory | "all")[] = [
-  "popular",
-  "combos",
-  "popcorn",
-  "drinks",
-  "snacks",
-  "all",
-];
-
-const CATEGORY_LABELS: Record<MenuCategory, string> = {
-  popcorn: "Popcorn",
-  drinks: "Drinks",
-  snacks: "Snacks",
-  combos: "Combos",
-};
 
 function CategoryIcon({ cat }: { cat: "popular" | MenuCategory | "all" }) {
   switch (cat) {
@@ -90,6 +76,13 @@ function CategoryIcon({ cat }: { cat: "popular" | MenuCategory | "all" }) {
           <rect x="14" y="3" width="7" height="7" rx="1.5" />
           <rect x="3" y="14" width="7" height="7" rx="1.5" />
           <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+          <circle cx="7" cy="7" r="1.5" />
         </svg>
       );
   }
@@ -866,21 +859,29 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
             aria-label="Food categories"
             className="glass-chrome flex w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto"
           >
-            {ORDERED_CATEGORIES.map((cat) => {
+            {(
+              [
+                "popular",
+                ...(menu.categories ?? DEFAULT_MENU_CATEGORIES).map(
+                  (c) => c.id
+                ),
+                "all",
+              ] as const
+            ).map((cat, _idx, orderedList) => {
               const active = activeTab === cat;
               const label =
                 cat === "popular"
                   ? "Top picks"
                   : cat === "all"
-                  ? `All (${items.length})`
-                  : CATEGORY_LABELS[cat];
+                    ? `All (${items.length})`
+                    : formatCategoryLabel(cat, menu.categories);
               return (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => {
-                    const prevIdx = ORDERED_CATEGORIES.indexOf(activeTab);
-                    const nextIdx = ORDERED_CATEGORIES.indexOf(cat);
+                    const prevIdx = orderedList.indexOf(activeTab);
+                    const nextIdx = orderedList.indexOf(cat);
                     setTabDirection(nextIdx >= prevIdx ? 1 : -1);
                     setActiveTab(cat);
                   }}

@@ -23,6 +23,16 @@ const UpdateSettingsSchema = z.object({
   tokenPrefix: z.string().min(1).max(3).optional(),
   uncollectedHoldWindow: z.string().optional(),
   staffPin: z.string().regex(/^[0-9]{4}$/).optional(),
+  menuCategories: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(32),
+        label: z.string().trim().min(1).max(40),
+      })
+    )
+    .min(1)
+    .max(20)
+    .optional(),
 });
 
 export async function GET(request: Request) {

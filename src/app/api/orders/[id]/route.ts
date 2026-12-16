@@ -58,9 +58,17 @@ export async function PATCH(
       orderId: id,
       status: body?.status,
       refundRequested: body?.refundRequested,
+      seatNumber: body?.seatNumber,
+      phone: body?.phone,
     });
 
-    if (!parsed.success || (!parsed.data.status && typeof parsed.data.refundRequested !== "boolean")) {
+    if (
+      !parsed.success ||
+      (!parsed.data.status &&
+        typeof parsed.data.refundRequested !== "boolean" &&
+        !parsed.data.seatNumber &&
+        !parsed.data.phone)
+    ) {
       return NextResponse.json(
         { error: parsed.success ? "Nothing to update" : parsed.error.issues[0]?.message ?? "Invalid status" },
         { status: 400 }
@@ -120,7 +128,10 @@ export async function PATCH(
     const updated = await updateOrderStatus(
       id,
       parsed.data.status,
-      parsed.data.refundRequested
+      parsed.data.refundRequested,
+      parsed.data.seatNumber || parsed.data.phone
+        ? { seatNumber: parsed.data.seatNumber, phone: parsed.data.phone }
+        : undefined
     );
     if (!updated) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });

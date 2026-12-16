@@ -129,10 +129,21 @@ function AdminShellView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/logout?role=admin", { method: "POST" });
+    } catch {
+      // Redirect even if logout request fails offline
+    } finally {
+      router.push("/admin/login");
+    }
+  };
+
   return (
-    <div className="min-h-dvh bg-bg text-ink lg:grid lg:grid-cols-[220px_1fr]">
-      <aside className="border-b border-line bg-surface p-5 lg:border-b-0 lg:border-r">
-        <div className="flex items-start justify-between gap-2">
+    <div className="min-h-dvh bg-bg text-ink">
+      {/* Top Navbar matching Owner & Staff */}
+      <header className="w-full px-4 pt-3">
+        <div className="glass-chrome mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 p-3">
           <BrandMark
             theatreName={theatreName}
             roleBadge="ADMIN"
@@ -141,43 +152,40 @@ function AdminShellView({
             }
             href="/admin/dashboard"
           />
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await fetch("/api/logout?role=admin", { method: "POST" });
-              } catch {
-                // Redirect even if logout request fails offline
-              } finally {
-                router.push("/admin/login");
-              }
-            }}
-            aria-label="Sign out"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-bg/60 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] lg:hidden cursor-pointer"
-          >
-            <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
-            <span>Sign out</span>
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Quick jump"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-white/10 bg-surface/80 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] cursor-pointer"
+            >
+              <RiSearchLine className="size-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Quick jump</span>
+              <span className="hidden md:inline-flex">
+                <Kbd>Ctrl K</Kbd>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              aria-label="Sign out"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-surface/80 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] cursor-pointer"
+            >
+              <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          </div>
         </div>
+      </header>
 
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className="mt-4 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-bg/70 px-3 text-xs text-muted hover:border-gold/50 hover:text-ink cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <RiSearchLine className="size-3.5" aria-hidden />
-            Quick jump
-          </span>
-          <span className="hidden lg:inline-flex">
-            <Kbd>Ctrl K</Kbd>
-          </span>
-        </button>
-
+      {/* Admin Navigation Pill Strip */}
+      <div className="mt-4 flex justify-center px-4">
         <motion.nav
           layoutScroll
           aria-label="Admin navigation"
-          className="mt-4 flex gap-1.5 overflow-x-auto lg:flex-col"
+          className="glass-chrome inline-flex max-w-full snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-full border border-white/10 p-1.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {ADMIN_TABS.map((tab) => {
             const isActive = active === tab.key;
@@ -188,7 +196,7 @@ function AdminShellView({
                 href={tab.href}
                 aria-current={isActive ? "page" : undefined}
                 className={[
-                  "relative inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl px-4 text-sm transition-colors",
+                  "relative inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 rounded-full px-4 text-xs transition-colors",
                   isActive
                     ? "font-bold text-bg"
                     : "font-medium text-muted hover:text-ink",
@@ -202,34 +210,18 @@ function AdminShellView({
                         ? { duration: 0.01 }
                         : { type: "spring", bounce: 0.12, duration: 0.32 }
                     }
-                    className="absolute inset-0 rounded-xl bg-gold shadow-[0_6px_16px_-4px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
+                    className="absolute inset-0 rounded-full bg-gold shadow-[0_4px_14px_-2px_color-mix(in_srgb,var(--color-gold)_50%,transparent)]"
                   />
                 )}
                 <Icon className="relative z-10 size-4 shrink-0" aria-hidden="true" />
-                <span className="relative z-10">{tab.label}</span>
+                <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
               </Link>
             );
           })}
         </motion.nav>
+      </div>
 
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await fetch("/api/logout?role=admin", { method: "POST" });
-            } catch {
-              // Redirect even if logout request fails offline
-            } finally {
-              router.push("/admin/login");
-            }
-          }}
-          className="mt-4 hidden min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-white/10 bg-bg/60 px-3.5 text-xs font-semibold text-muted transition-all hover:border-white/20 hover:text-ink active:scale-[0.97] lg:flex cursor-pointer"
-        >
-          <RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />
-          <span>Sign out</span>
-        </button>
-      </aside>
-      <main className="min-w-0 p-5 lg:p-8">
+      <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 sm:px-6">
         <AnimatePresence initial={false}>
           {orderingPaused && (
             <motion.div

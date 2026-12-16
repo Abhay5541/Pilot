@@ -36,6 +36,15 @@ export const settings = pgTable("settings", {
     .$type<Record<number, string>>()
     .notNull()
     .default({ 1: "A", 2: "B", 3: "C" }),
+  menuCategories: jsonb("menu_categories")
+    .$type<Array<{ id: string; label: string }>>()
+    .notNull()
+    .default([
+      { id: "popcorn", label: "Popcorn" },
+      { id: "drinks", label: "Drinks" },
+      { id: "snacks", label: "Snacks" },
+      { id: "combos", label: "Combos" },
+    ]),
   staffPin: text("staff_pin").notNull().default("1234"),
   adminEmail: text("admin_email").notNull().default("admin@cinema.com"),
   adminPasswordHash: text("admin_password_hash"),
@@ -91,6 +100,7 @@ export const menuItems = pgTable(
     isVeg: boolean("is_veg").notNull().default(true),
     icon: text("icon").notNull().default("popcorn"),
     imageUrl: text("image_url"),
+    archived: boolean("archived").notNull().default(false),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

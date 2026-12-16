@@ -65,10 +65,30 @@ export default function AdminUncollectedPage() {
         setOrders((curr) => curr.filter((o) => o.id !== target.id));
         toast.success(`Refund issued for ${target.token}`);
       } else {
-        toast.error("Could not issue refund");
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(err.error ?? "Could not issue refund");
       }
     } catch {
       toast.error("Network error while issuing refund");
+    }
+  };
+
+  const handleRejectRefund = async (order: Order) => {
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refundRequested: false }),
+      });
+      if (res.ok) {
+        setOrders((curr) => curr.filter((o) => o.id !== order.id));
+        toast.success(`Dismissed refund request for ${order.token}`);
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(err.error ?? "Could not dismiss refund request");
+      }
+    } catch {
+      toast.error("Network error while updating refund request");
     }
   };
 
@@ -144,13 +164,22 @@ export default function AdminUncollectedPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setRefundTarget(order)}
-                  className="min-h-[44px] shrink-0 rounded-lg border border-danger/50 px-5 py-2 text-sm font-semibold text-danger transition-transform hover:bg-danger/10 active:scale-[0.97] cursor-pointer"
-                >
-                  Issue refund
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleRejectRefund(order)}
+                    className="min-h-[44px] rounded-lg border border-line px-4 py-2 text-xs font-semibold text-muted transition-colors hover:text-ink active:scale-[0.97] cursor-pointer"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRefundTarget(order)}
+                    className="min-h-[44px] rounded-lg border border-danger/50 px-5 py-2 text-sm font-semibold text-danger transition-transform hover:bg-danger/10 active:scale-[0.97] cursor-pointer"
+                  >
+                    Issue refund
+                  </button>
+                </div>
               </article>
             ))}
           </div>

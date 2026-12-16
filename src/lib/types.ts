@@ -17,13 +17,49 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PICKUP_TIMINGS = ["before_interval", "during_interval"] as const;
 export type PickupTiming = (typeof PICKUP_TIMINGS)[number];
 
+export interface MenuCategoryDef {
+  id: string;
+  label: string;
+}
+
+export const DEFAULT_MENU_CATEGORIES: MenuCategoryDef[] = [
+  { id: "popcorn", label: "Popcorn" },
+  { id: "drinks", label: "Drinks" },
+  { id: "snacks", label: "Snacks" },
+  { id: "combos", label: "Combos" },
+];
+
 export const MENU_CATEGORIES = [
   "popcorn",
   "drinks",
   "snacks",
   "combos",
 ] as const;
-export type MenuCategory = (typeof MENU_CATEGORIES)[number];
+export type MenuCategory = string;
+
+export function formatCategoryLabel(
+  id: string,
+  categories?: MenuCategoryDef[]
+): string {
+  const found = categories?.find((c) => c.id === id);
+  if (found) return found.label;
+  const def = DEFAULT_MENU_CATEGORIES.find((c) => c.id === id);
+  if (def) return def.label;
+  return id
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+export function slugifyCategory(label: string): string {
+  return label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+}
 
 export const ERROR_CODES = [
   "SOLD_OUT",
@@ -98,6 +134,7 @@ export interface TheatreSettings {
   tokenPrefix: string;
   uncollectedHoldWindow: string;
   staffPin: string;
+  menuCategories: MenuCategoryDef[];
 }
 
 export interface ShowSlot {
@@ -162,6 +199,7 @@ export interface MenuResponse {
   items: MenuItem[];
   featuredCombo: MenuItem | null;
   topPickIds: string[];
+  categories: MenuCategoryDef[];
 }
 
 export interface OrderLineItem {
@@ -232,6 +270,16 @@ export const UpdateOrderStatusSchema = z.object({
   orderId: z.string().min(1),
   status: z.enum(ORDER_STATUSES).optional(),
   refundRequested: z.boolean().optional(),
+  seatNumber: z.string().trim().min(1).max(20).optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+]?[0-9\s-]{10,15}$/, "Enter a valid 10-digit mobile number")
+    .refine(
+      (val) => val.replace(/\D/g, "").length >= 10,
+      "Enter a valid 10-digit mobile number"
+    )
+    .optional(),
 });
 
 export type DataResult<T> =

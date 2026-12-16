@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { TheatreSettings } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { toast } from "@/components/base/toast/toast";
@@ -9,6 +11,7 @@ import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/Button";
 
 export default function AdminSettingsPage() {
+  const prefersReducedMotion = useReducedMotion();
   const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
   const [taxPct, setTaxPct] = React.useState("5");
   const [platformFeeRupees, setPlatformFeeRupees] = React.useState("5");
@@ -18,6 +21,9 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = React.useState(true);
   const [saved, setSaved] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [resetOpen, setResetOpen] = React.useState(false);
+  const [resetPassword, setResetPassword] = React.useState("");
+  const [resetting, setResetting] = React.useState(false);
 
   const loadSettings = React.useCallback(async () => {
     setLoading(true);
@@ -419,9 +425,144 @@ export default function AdminSettingsPage() {
                 counter tablet.
               </p>
             </section>
+
+            {/* 5. Launch Hygiene */}
+            <section className="space-y-3 rounded-2xl border border-danger/35 bg-danger/5 p-5 lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-danger">
+                    Launch Hygiene · Clear Test Orders
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Wipe all demo/test orders before going live so Owner revenue
+                    and Kitchen counters start cleanly at ₹0. Menu items,
+                    categories, screens, and settings stay intact.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetPassword("");
+                    setResetOpen(true);
+                  }}
+                  className="min-h-[44px] shrink-0 rounded-full border border-danger/50 bg-danger/10 px-5 text-xs font-bold text-danger transition-colors hover:bg-danger/20 active:scale-[0.97] cursor-pointer"
+                >
+                  Clear test orders
+                </button>
+              </div>
+            </section>
           </div>
         )}
       </form>
+
+      <Dialog.Root
+        open={resetOpen}
+        onOpenChange={(open) => {
+          if (!open && !resetting) setResetOpen(false);
+        }}
+      >
+        <AnimatePresence>
+          {resetOpen && (
+            <Dialog.Portal forceMount>
+              <Dialog.Overlay asChild>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
+                />
+              </Dialog.Overlay>
+              <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none">
+                <Dialog.Content asChild>
+                  <motion.form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!resetPassword || resetting) return;
+                      setResetting(true);
+                      try {
+                        const res = await fetch("/api/admin/reset-orders", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ password: resetPassword }),
+                        });
+                        if (res.ok) {
+                          const data = (await res.json()) as {
+                            deletedOrders?: number;
+                          };
+                          toast.success(
+                            `Cleared ${data.deletedOrders ?? 0} orders`
+                          );
+                          setResetOpen(false);
+                        } else {
+                          const err = (await res
+                            .json()
+                            .catch(() => ({}))) as { error?: string };
+                          toast.error(err.error ?? "Could not clear orders");
+                        }
+                      } catch {
+                        toast.error("Network error while clearing orders");
+                      } finally {
+                        setResetting(false);
+                      }
+                    }}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
+                    }
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, scale: 0.97, y: 28 }
+                    }
+                    transition={{ type: "spring", bounce: 0, duration: 0.24 }}
+                    className="glass-chrome pointer-events-auto w-full max-w-md space-y-3 rounded-t-[24px] rounded-b-none border border-danger/35 p-5 shadow-2xl outline-none sm:rounded-[22px]"
+                  >
+                    <Dialog.Title className="font-display text-xl font-bold text-danger">
+                      Confirm Clear All Orders
+                    </Dialog.Title>
+                    <p className="text-xs leading-relaxed text-muted">
+                      This permanently deletes all existing orders and line
+                      items. Enter your admin password to continue.
+                    </p>
+                    <label className="block text-xs font-semibold text-muted">
+                      Admin password
+                      <input
+                        type="password"
+                        required
+                        autoFocus
+                        value={resetPassword}
+                        onChange={(e) => setResetPassword(e.target.value)}
+                        placeholder="Enter admin password"
+                        className="mt-1 h-11 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink outline-none focus:border-danger"
+                      />
+                    </label>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Dialog.Close asChild>
+                        <button
+                          type="button"
+                          disabled={resetting}
+                          className="min-h-[44px] rounded-full border border-line px-4 text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </Dialog.Close>
+                      <button
+                        type="submit"
+                        disabled={resetting || !resetPassword}
+                        className="min-h-[44px] rounded-full bg-danger px-5 text-xs font-bold text-ink disabled:opacity-60 cursor-pointer"
+                      >
+                        {resetting ? "Clearing..." : "Clear all orders"}
+                      </button>
+                    </div>
+                  </motion.form>
+                </Dialog.Content>
+              </div>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
     </AdminShell>
   );
 }
