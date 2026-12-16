@@ -11,9 +11,11 @@ import {
   RiCheckDoubleLine,
   RiCoinsFill,
   RiMovie2Line,
+  RiPauseCircleFill,
   RiRefund2Fill,
   RiSearchLine,
   RiShoppingBasket2Fill,
+  RiTimeLine,
 } from "@remixicon/react";
 import {
   flexRender,
@@ -78,6 +80,9 @@ export default function AdminDashboardPage() {
   const [lastSynced, setLastSynced] = React.useState<string>("");
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [alertFilter, setAlertFilter] = React.useState<
+    "all" | "refunds" | "stock" | "ops"
+  >("all");
   const inFlightRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -224,12 +229,85 @@ export default function AdminDashboardPage() {
   const lowStockItems = items.filter(
     (m) => !m.inStock || m.stockQty <= lowStockThreshold
   );
+  const soldOutItems = lowStockItems.filter(
+    (m) => !m.inStock || m.stockQty === 0
+  );
+  const lowOnlyItems = lowStockItems.filter(
+    (m) => m.inStock && m.stockQty > 0
+  );
   const refundAlerts = orders.filter(
     (o) =>
       o.refundRequested === true &&
       o.status !== "refunded" &&
       o.status !== "collected"
   );
+  const delayedOrders = React.useMemo(() => {
+    if (!mounted) return [];
+    const now = Date.now();
+    return orders.filter((o) => {
+      if (o.status !== "paid" && o.status !== "accepted" && o.status !== "preparing") {
+        return false;
+      }
+      const createdMs = Date.parse(o.createdAt);
+      return Number.isFinite(createdMs) && now - createdMs >= 15 * 60 * 1000;
+    });
+  }, [orders, mounted]);
+
+  const uncollectedReadyOrders = React.useMemo(() => {
+    if (!mounted) return [];
+    const now = Date.now();
+    return orders.filter((o) => {
+      if (o.status !== "ready" || o.refundRequested) return false;
+      const readyMs = Date.parse(o.updatedAt || o.createdAt);
+      return Number.isFinite(readyMs) && now - readyMs >= 15 * 60 * 1000;
+    });
+  }, [orders, mounted]);
+
+  const orderingPaused = settings?.pauseAllOrdering === true;
+  const screenAlerts = React.useMemo(
+    () =>
+      screens.filter(
+        (s) =>
+          s.showStatus === "none" ||
+          (!orderingPaused && s.showStatus === "running" && !s.orderingOpen)
+      ),
+    [screens, orderingPaused]
+  );
+
+  const opsAlertsCount =
+    (orderingPaused ? 1 : 0) +
+    delayedOrders.length +
+    uncollectedReadyOrders.length +
+    screenAlerts.length;
+  const totalAlertsCount =
+    lowStockItems.length + refundAlerts.length + opsAlertsCount;
+
+  const manageHref =
+    alertFilter === "refunds"
+      ? "/admin/uncollected"
+      : alertFilter === "stock"
+        ? "/admin/menu"
+        : alertFilter === "ops"
+          ? orderingPaused
+            ? "/admin/settings"
+            : delayedOrders.length > 0
+              ? "/kitchen"
+              : uncollectedReadyOrders.length > 0
+                ? "/admin/uncollected"
+                : "/admin/screens"
+          : orderingPaused
+            ? "/admin/settings"
+            : soldOutItems.length > 0
+              ? "/admin/menu"
+              : refundAlerts.length > 0
+                ? "/admin/uncollected"
+                : delayedOrders.length > 0
+                  ? "/kitchen"
+                  : uncollectedReadyOrders.length > 0
+                    ? "/admin/uncollected"
+                    : screenAlerts.length > 0
+                      ? "/admin/screens"
+                      : "/admin/menu";
   const alertsFade = useScrollFade();
 
   const filteredOrders = React.useMemo(() => {
@@ -582,30 +660,70 @@ export default function AdminDashboardPage() {
           </section>
 
           <section className="flex flex-col rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
-            <div className="flex items-center justify-between gap-2 pb-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5">
               <div className="flex items-center gap-2">
                 <h2 className="text-headline-medium text-text-primary">
                   Important alerts
                 </h2>
                 <Chip
                   variant="bold"
-                  color={
-                    lowStockItems.length + refundAlerts.length > 0
-                      ? "rose"
-                      : "lime"
-                  }
+                  color={totalAlertsCount > 0 ? "rose" : "lime"}
                 >
-                  {lowStockItems.length + refundAlerts.length}
+                  {totalAlertsCount}
                 </Chip>
               </div>
               <Link
-                href="/admin/menu"
+                href={manageHref}
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-4 text-xs font-bold text-gold transition-all hover:border-gold/60 hover:bg-gold/20 active:scale-[0.96]"
               >
                 <span>Manage</span>
                 <span aria-hidden="true">›</span>
               </Link>
             </div>
+
+            {totalAlertsCount > 0 && (
+              <div
+                role="tablist"
+                aria-label="Filter alerts by category"
+                className="mb-3 flex flex-wrap items-center gap-1.5"
+              >
+                {(
+                  [
+                    { id: "all", label: "All", count: totalAlertsCount },
+                    { id: "refunds", label: "Refunds", count: refundAlerts.length },
+                    { id: "stock", label: "Stock", count: lowStockItems.length },
+                    { id: "ops", label: "Ops", count: opsAlertsCount },
+                  ] as const
+                ).map((tab) => {
+                  const active = alertFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setAlertFilter(tab.id)}
+                      className={[
+                        "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                        active
+                          ? "border-gold/60 bg-gold/15 text-gold"
+                          : "border-separator-border bg-background-primary-default text-text-secondary hover:border-white/20 hover:text-text-primary",
+                      ].join(" ")}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={[
+                          "tabular-nums text-[11px]",
+                          active ? "text-gold" : "text-text-tertiary",
+                        ].join(" ")}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {loading && items.length === 0 && orders.length === 0 ? (
               <div className="space-y-2.5" aria-busy="true">
@@ -622,12 +740,21 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
-            ) : lowStockItems.length === 0 && refundAlerts.length === 0 ? (
+            ) : totalAlertsCount === 0 ? (
               <div className="flex items-center gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3.5 text-sm text-text-secondary">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ok/20 text-ok">
                   <RiCheckDoubleLine className="size-4" aria-hidden />
                 </span>
-                <span>All menu items are stocked and no refunds pending.</span>
+                <span>All menu items stocked, operations normal, and no refunds pending.</span>
+              </div>
+            ) : (alertFilter === "refunds" && refundAlerts.length === 0) ||
+              (alertFilter === "stock" && lowStockItems.length === 0) ||
+              (alertFilter === "ops" && opsAlertsCount === 0) ? (
+              <div className="flex items-center gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3.5 text-sm text-text-secondary">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ok/20 text-ok">
+                  <RiCheckDoubleLine className="size-4" aria-hidden />
+                </span>
+                <span>No active alerts in this category.</span>
               </div>
             ) : (
               <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -639,48 +766,39 @@ export default function AdminDashboardPage() {
                   onScroll={alertsFade.onScroll}
                   className="h-full max-h-[420px] space-y-2.5 overflow-y-auto pr-1"
                 >
-                  {refundAlerts.map((order) => (
-                    <Link
-                      key={order.id}
-                      href="/admin/uncollected"
-                      className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
-                    >
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger/20 text-danger">
-                        <RiRefund2Fill className="size-4" aria-hidden />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-sm font-semibold text-text-primary">
-                            Refund requested · {order.token}
+                  {(alertFilter === "all" || alertFilter === "ops") &&
+                    orderingPaused && (
+                      <Link
+                        href="/admin/settings"
+                        className="flex items-start gap-3 rounded-xl border border-danger/35 bg-danger/10 p-3 transition-colors hover:border-danger/60"
+                      >
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger/20 text-danger">
+                          <RiPauseCircleFill className="size-4" aria-hidden />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-semibold text-text-primary">
+                              All ordering paused
+                            </p>
+                            <Chip variant="subtle" color="rose">
+                              Critical
+                            </Chip>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-text-tertiary">
+                            Emergency switch is active across every screen
                           </p>
-                          <Chip variant="subtle" color="rose">
-                            {formatRupees(order.totalPaise)}
-                          </Chip>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-text-tertiary">
-                          {order.customerName} · Screen {order.screenNumber} ·{" "}
-                          {order.phone}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
+                      </Link>
+                    )}
 
-                  {lowStockItems.map((item) => {
-                    const out = !item.inStock || item.stockQty === 0;
-                    return (
+                  {(alertFilter === "all" || alertFilter === "stock") &&
+                    soldOutItems.map((item) => (
                       <Link
                         key={item.id}
                         href="/admin/menu"
                         className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
                       >
-                        <span
-                          className={[
-                            "grid size-8 shrink-0 place-items-center rounded-full",
-                            out
-                              ? "bg-danger/20 text-danger"
-                              : "bg-gold/20 text-gold",
-                          ].join(" ")}
-                        >
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger/20 text-danger">
                           <RiAlertFill className="size-4" aria-hidden />
                         </span>
                         <div className="min-w-0 flex-1">
@@ -688,11 +806,8 @@ export default function AdminDashboardPage() {
                             <p className="truncate text-sm font-semibold text-text-primary">
                               {item.name}
                             </p>
-                            <Chip
-                              variant="subtle"
-                              color={out ? "rose" : "yellow"}
-                            >
-                              {out ? "Sold out" : `${item.stockQty} left`}
+                            <Chip variant="subtle" color="rose">
+                              Sold out
                             </Chip>
                           </div>
                           <p className="mt-0.5 text-xs text-text-tertiary capitalize">
@@ -700,8 +815,193 @@ export default function AdminDashboardPage() {
                           </p>
                         </div>
                       </Link>
-                    );
-                  })}
+                    ))}
+
+                  {(alertFilter === "all" || alertFilter === "refunds") && (
+                    <>
+                      {(alertFilter === "all"
+                        ? refundAlerts.slice(0, 3)
+                        : refundAlerts
+                      ).map((order) => (
+                        <Link
+                          key={order.id}
+                          href="/admin/uncollected"
+                          className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger/20 text-danger">
+                            <RiRefund2Fill className="size-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-sm font-semibold text-text-primary">
+                                Refund requested · {order.token}
+                              </p>
+                              <Chip variant="subtle" color="rose">
+                                {formatRupees(order.totalPaise)}
+                              </Chip>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-text-tertiary">
+                              {order.customerName} · Screen {order.screenNumber} ·{" "}
+                              {order.phone}
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                      {alertFilter === "all" && refundAlerts.length > 3 && (
+                        <Link
+                          href="/admin/uncollected"
+                          className="flex items-center justify-between rounded-xl border border-separator-border bg-background-primary-default px-3 py-2.5 text-xs font-semibold text-gold transition-colors hover:border-gold/50"
+                        >
+                          <span>
+                            View all {refundAlerts.length} refund requests
+                          </span>
+                          <span aria-hidden="true">›</span>
+                        </Link>
+                      )}
+                    </>
+                  )}
+
+                  {(alertFilter === "all" || alertFilter === "ops") &&
+                    delayedOrders.map((order) => {
+                      const mins = Math.max(
+                        15,
+                        Math.floor(
+                          (Date.now() - Date.parse(order.createdAt)) / 60000
+                        )
+                      );
+                      return (
+                        <Link
+                          key={`delayed-${order.id}`}
+                          href="/kitchen"
+                          className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gold/20 text-gold">
+                            <RiTimeLine className="size-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-sm font-semibold text-text-primary">
+                                Delayed order · {order.token}
+                              </p>
+                              <Chip variant="subtle" color="yellow">
+                                {mins}m waiting
+                              </Chip>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-text-tertiary">
+                              Screen {order.screenNumber} · {order.customerName} ·{" "}
+                              {order.status}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+
+                  {(alertFilter === "all" || alertFilter === "ops") &&
+                    uncollectedReadyOrders.map((order) => {
+                      const mins = Math.max(
+                        15,
+                        Math.floor(
+                          (Date.now() -
+                            Date.parse(order.updatedAt || order.createdAt)) /
+                            60000
+                        )
+                      );
+                      return (
+                        <Link
+                          key={`uncollected-${order.id}`}
+                          href="/admin/uncollected"
+                          className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gold/20 text-gold">
+                            <RiShoppingBasket2Fill className="size-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-sm font-semibold text-text-primary">
+                                Uncollected · {order.token}
+                              </p>
+                              <Chip variant="subtle" color="yellow">
+                                {mins}m ready
+                              </Chip>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-text-tertiary">
+                              {order.customerName} · Screen {order.screenNumber} ·{" "}
+                              {order.phone}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+
+                  {(alertFilter === "all" || alertFilter === "ops") &&
+                    screenAlerts.map((screen) => {
+                      const closedRunning =
+                        screen.showStatus === "running" && !screen.orderingOpen;
+                      return (
+                        <Link
+                          key={`screen-alert-${screen.screenNumber}`}
+                          href="/admin/screens"
+                          className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                        >
+                          <span
+                            className={[
+                              "grid size-8 shrink-0 place-items-center rounded-full",
+                              closedRunning
+                                ? "bg-danger/20 text-danger"
+                                : "bg-gold/20 text-gold",
+                            ].join(" ")}
+                          >
+                            <RiMovie2Line className="size-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-sm font-semibold text-text-primary">
+                                {closedRunning
+                                  ? `Screen ${screen.screenNumber} closed during show`
+                                  : `Screen ${screen.screenNumber} · No shows today`}
+                              </p>
+                              <Chip
+                                variant="subtle"
+                                color={closedRunning ? "rose" : "yellow"}
+                              >
+                                {closedRunning ? "Closed" : "No schedule"}
+                              </Chip>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-text-tertiary">
+                              {closedRunning
+                                ? `${screen.movieName} · Check screen toggle`
+                                : "Add a show slot so guests can order"}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+
+                  {(alertFilter === "all" || alertFilter === "stock") &&
+                    lowOnlyItems.map((item) => (
+                      <Link
+                        key={item.id}
+                        href="/admin/menu"
+                        className="flex items-start gap-3 rounded-xl border border-separator-border bg-background-primary-default p-3 transition-colors hover:border-gold/50"
+                      >
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gold/20 text-gold">
+                          <RiAlertFill className="size-4" aria-hidden />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-semibold text-text-primary">
+                              {item.name}
+                            </p>
+                            <Chip variant="subtle" color="yellow">
+                              {item.stockQty} left
+                            </Chip>
+                          </div>
+                          <p className="mt-0.5 text-xs text-text-tertiary capitalize">
+                            {item.category} · {formatRupees(item.pricePaise)}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
                 </div>
               </div>
             )}
