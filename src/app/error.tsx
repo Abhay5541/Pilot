@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 import {
   RiErrorWarningLine,
   RiHome4Line,
@@ -20,6 +21,7 @@ export default function GlobalError({
 
   React.useEffect(() => {
     console.error("Unhandled app error:", error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (
