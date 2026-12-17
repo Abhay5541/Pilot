@@ -61,6 +61,13 @@ export function OrderingCountdown({
         ? "border-gold/55 bg-gold/12 text-gold"
         : "border-ok/35 bg-ok/10 text-ok";
 
+  const pillToneClasses =
+    urgency === "urgent"
+      ? "border-danger/70 bg-bg/85 text-danger backdrop-blur-md shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
+      : urgency === "warning"
+        ? "border-gold/65 bg-bg/85 text-gold backdrop-blur-md shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
+        : "border-ok/45 bg-bg/85 text-ok backdrop-blur-md shadow-[0_4px_14px_rgba(0,0,0,0.65)]";
+
   const badgeClasses =
     urgency === "urgent"
       ? "bg-danger text-ink"
@@ -84,7 +91,7 @@ export function OrderingCountdown({
         aria-live="off"
         className={[
           "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-colors duration-300",
-          toneClasses,
+          pillToneClasses,
         ].join(" ")}
       >
         <span

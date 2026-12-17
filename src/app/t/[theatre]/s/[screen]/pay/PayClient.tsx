@@ -222,6 +222,13 @@ export function PayClient({ order }: { order: Order }) {
           data.status === "ready" ||
           data.status === "collected"
         ) {
+          try {
+            window.localStorage.setItem("theatre_snacks_last_order_v1", order.id);
+            window.localStorage.removeItem("theatre_snacks_pending_clear_v1");
+          } catch {
+            // Ignore storage write errors
+          }
+          clearCart();
           router.replace(`/order/${encodeURIComponent(order.id)}`);
           return;
         }

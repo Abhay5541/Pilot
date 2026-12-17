@@ -1122,17 +1122,6 @@ export default function StaffBoardPage() {
                                 </div>
 
                                 <div className="flex shrink-0 items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      hapticTap();
-                                      void handleStatusChange(order.id, "ready");
-                                    }}
-                                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface-elevated px-3.5 text-xs font-semibold text-muted transition-colors hover:border-gold/50 hover:text-gold cursor-pointer"
-                                  >
-                                    <RiArrowGoBackLine className="size-3.5" aria-hidden="true" />
-                                    <span>Undo</span>
-                                  </button>
                                   <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-ok/35 bg-ok/10 px-3 text-xs font-bold text-ok">
                                     <RiCheckDoubleLine
                                       className="h-3.5 w-3.5 shrink-0"
@@ -1358,29 +1347,44 @@ export default function StaffBoardPage() {
                         {confirmHandoverOrder.customerName}
                       </p>
 
-                      <div className="mt-3 space-y-1.5 border-t border-line/70 pt-3 text-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                          Verify items in bag
-                        </p>
-                        {confirmHandoverOrder.items.map((item, idx) => (
-                          <p
-                            key={`${item.itemId}-${idx}`}
-                            className="flex items-center justify-between gap-2 text-ink"
-                          >
-                            <span>
-                              <strong
-                                className={
+                      <div className="mt-3 space-y-2 border-t border-line/70 pt-3 text-sm">
+                        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted">
+                          <span>Verify items in bag</span>
+                          <span className="tabular-nums text-ink">
+                            {confirmHandoverOrder.items.reduce(
+                              (sum, i) => sum + i.quantity,
+                              0
+                            )}{" "}
+                            {confirmHandoverOrder.items.reduce(
+                              (sum, i) => sum + i.quantity,
+                              0
+                            ) === 1
+                              ? "item"
+                              : "items"}
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          {confirmHandoverOrder.items.map((item, idx) => (
+                            <div
+                              key={`${item.itemId}-${idx}`}
+                              className="flex items-center gap-2 text-sm"
+                            >
+                              <span
+                                className={[
+                                  "inline-flex min-w-[2rem] shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 text-xs tabular-nums",
                                   item.quantity >= 2
-                                    ? "text-gold"
-                                    : "text-ink"
-                                }
+                                    ? "bg-gold/15 font-bold text-gold"
+                                    : "bg-surface-elevated font-semibold text-ink",
+                                ].join(" ")}
                               >
                                 {item.quantity}×
-                              </strong>{" "}
-                              {item.name}
-                            </span>
-                          </p>
-                        ))}
+                              </span>
+                              <span className="min-w-0 flex-1 font-medium text-ink">
+                                {item.name}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
 

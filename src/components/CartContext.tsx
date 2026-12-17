@@ -260,13 +260,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearCart = React.useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      items: {},
-      comboNotes: {},
-      idempotencyKey: makeIdempotencyKey(),
-      customerDetails: prev.customerDetails,
-    }));
+    setState((prev) => {
+      const next: CartState = {
+        ...prev,
+        items: {},
+        comboNotes: {},
+        idempotencyKey: makeIdempotencyKey(),
+        customerDetails: prev.customerDetails,
+      };
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
   }, []);
 
   const totalCount = React.useMemo(

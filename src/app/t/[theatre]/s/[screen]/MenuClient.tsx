@@ -358,30 +358,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               </h1>
               <p className="truncate text-[12px] leading-[15px] text-muted">
                 <span className="font-semibold text-gold/90">{PRODUCT_NAME}</span>
-                {" · Express interval ordering"}
               </p>
             </div>
           </div>
-
-          <Link
-            href="/find"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-gold/35 bg-gold/10 px-3 text-[11px] font-semibold text-gold transition-transform hover:bg-gold/20 active:scale-[0.96]"
-          >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              aria-hidden="true"
-            >
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M12 7v5l3 2" strokeLinecap="round" />
-            </svg>
-            <span>Track order</span>
-          </Link>
         </header>
 
         <main className="relative z-10 flex-1 px-3.5 pb-5 pt-2">
@@ -791,14 +770,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
         title={screen.theatreName}
         rightSlot={
           <div className="flex items-center gap-2">
-            {hasRecentOrder && (
-              <Link
-                href="/find"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink transition-transform hover:border-gold/50 active:scale-[0.97]"
-              >
-                Track
-              </Link>
-            )}
             <motion.button
               type="button"
               whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
