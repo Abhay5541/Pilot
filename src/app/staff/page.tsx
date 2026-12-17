@@ -654,12 +654,38 @@ export default function StaffBoardPage() {
           </button>
         </div>
 
-        <div className="my-3 space-y-0.5 border-y border-line py-2 text-sm text-muted">
-          {order.items.map((item) => (
-            <p key={item.itemId}>
-              {item.quantity}× {item.name}
-            </p>
-          ))}
+        <div className="my-3 space-y-1.5 border-y border-line py-2.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
+            <span>Items to pack</span>
+            <span className="tabular-nums text-ink">
+              {order.items.reduce((sum, i) => sum + i.quantity, 0)}{" "}
+              {order.items.reduce((sum, i) => sum + i.quantity, 0) === 1
+                ? "item"
+                : "items"}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {order.items.map((item, idx) => (
+              <div
+                key={`${item.itemId}-${idx}`}
+                className="flex items-center gap-2 text-sm"
+              >
+                <span
+                  className={[
+                    "inline-flex min-w-[2rem] shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 text-xs tabular-nums",
+                    item.quantity >= 2
+                      ? "bg-gold/15 font-bold text-gold"
+                      : "bg-surface-elevated font-semibold text-ink",
+                  ].join(" ")}
+                >
+                  {item.quantity}×
+                </span>
+                <span className="min-w-0 flex-1 font-medium text-ink">
+                  {item.name}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
