@@ -564,39 +564,7 @@ export async function getMenu(
   const db = getDb();
   await expireStalePendingOrders(db);
 
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const [cfg, [screenRow], showRows, itemRows, topSoldRows] = await Promise.all([
-    loadSettingsRow(db),
-    db.select().from(screens).where(eq(screens.screenNumber, screenNumber)),
-    db.select().from(shows).where(eq(shows.screenNumber, screenNumber)),
-    db
-      .select()
-      .from(menuItems)
-      .where(eq(menuItems.archived, false))
-      .orderBy(asc(menuItems.name)),
-    db
-      .select({
-        itemId: orderItems.itemId,
-        qty: sql<number>`COALESCE(SUM(${orderItems.quantity}), 0)::int`,
-      })
-      .from(orderItems)
-      .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .where(
-        and(
-          inArray(orders.status, [
-            "paid",
-            "accepted",
-            "preparing",
-            "packing",
-            "ready",
-            "collected",
-          ]),
-          gte(orders.createdAt, sevenDaysAgo)
-        )
-      )
-      .groupBy(orderItems.itemId),
-  ]);
-
+  const cfg = await loadSettingsRow(db);
   if (theatreSlug !== cfg.slug) {
     return {
       ok: false,
@@ -605,17 +573,24 @@ export async function getMenu(
     };
   }
 
-  const screen = screenRow
-    ? resolveScreenState(screenRow, showRows.map(toShowSlot), cfg)
-    : undefined;
-
-  if (!screen) {
+  const [screenRow] = await db
+    .select()
+    .from(screens)
+    .where(eq(screens.screenNumber, screenNumber));
+  if (!screenRow) {
     return {
       ok: false,
       error: "INVALID_QR",
       message: "This QR code does not match an active screen.",
     };
   }
+
+  const showRows = await db
+    .select()
+    .from(shows)
+    .where(eq(shows.screenNumber, screenNumber));
+
+  const screen = resolveScreenState(screenRow, showRows.map(toShowSlot), cfg);
 
   if (!screen.orderingOpen) {
     return {
@@ -624,6 +599,39 @@ export async function getMenu(
       message: "Snack ordering is closed for this show.",
     };
   }
+
+  const itemRows = await db
+    .select()
+    .from(menuItems)
+    .where(eq(menuItems.archived, false))
+    .orderBy(asc(menuItems.name));
+
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const topSoldRows = await db
+    .select({
+      itemId: orderItems.itemId,
+      qty: sql<number>`COALESCE(SUM(${orderItems.quantity}), 0)::int`,
+    })
+    .from(orderItems)
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
+    .where(
+      and(
+        inArray(orders.status, [
+          "paid",
+          "accepted",
+          "preparing",
+          "packing",
+          "ready",
+          "collected",
+        ]),
+        gte(orders.createdAt, sevenDaysAgo)
+      )
+    )
+    .groupBy(orderItems.itemId)
+    .catch((err) => {
+      console.warn("[getMenu] topSoldRows fallback:", err);
+      return [] as Array<{ itemId: string; qty: number }>;
+    });
 
   const items = itemRows.map(toMenuItem);
   const featuredCombo = items.find((i) => i.isCombo && i.inStock) ?? null;

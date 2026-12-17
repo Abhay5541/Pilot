@@ -24,8 +24,10 @@ export function getDb(): PostgresJsDatabase<typeof schema> {
     globalForDb.__pgClient = postgres(url, {
       prepare: false,
       max: 5,
-      idle_timeout: 20,
+      idle_timeout: 10,
       connect_timeout: 10,
+      max_lifetime: 60 * 5,
+      keep_alive: 30,
     });
   }
 

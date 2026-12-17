@@ -24,11 +24,11 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-gold text-bg font-bold shadow-[0_6px_20px_-6px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] hover:brightness-105 disabled:opacity-50",
+    "bg-gold text-bg font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_22px_-8px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] hover:brightness-105 disabled:opacity-50",
   secondary:
-    "bg-surface text-ink border border-line font-semibold hover:bg-surface-elevated disabled:opacity-50",
+    "bg-surface text-ink border border-line border-t-white/14 font-semibold shadow-[0_8px_20px_-12px_rgba(0,0,0,0.75)] hover:bg-surface-elevated disabled:opacity-50",
   danger:
-    "bg-danger text-bg font-bold hover:brightness-105 disabled:opacity-50",
+    "bg-danger text-bg font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:brightness-105 disabled:opacity-50",
   ghost:
     "bg-transparent text-ink border border-line font-semibold hover:bg-surface disabled:opacity-50",
 };
