@@ -1,35 +1,28 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 
-// Placeholder product name — replace with your final brand name.
-export const PRODUCT_NAME = "Product Name";
+export const PRODUCT_NAME = "CUEPOP";
 
-// Placeholder logo mark — replace the SVG inside with your final logo.
 export function BrandLogo({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={[
-        "grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold text-bg shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--color-gold)_55%,transparent)]",
-        className,
-      ]
+      className={["relative block h-10 w-10 shrink-0", className]
         .filter(Boolean)
         .join(" ")}
     >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M3 8a2 2 0 0 0 0 8v2h18v-2a2 2 0 0 1 0-8V6H3z" />
-      </svg>
+      <Image
+        src="/images/cp-logo.webp"
+        alt=""
+        width={40}
+        height={40}
+        sizes="40px"
+        priority
+        className="h-full w-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+      />
     </span>
   );
 }

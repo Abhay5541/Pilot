@@ -541,7 +541,7 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         }}
                         onBlur={() => validateField("name")}
                         aria-invalid={Boolean(fieldErrors.name)}
-                        placeholder="Kishore"
+                        placeholder="Jaggan"
                         className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-3.5 text-[16px] text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
                       />
                     </div>
