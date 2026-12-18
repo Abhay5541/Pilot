@@ -102,7 +102,7 @@ export default function FindOrderPage() {
               value={phone}
               onChange={setPhone}
               onSubmit={() => void search(phone)}
-              placeholder="+91 98765 43210"
+              placeholder="+91 XXXXX XXXXX"
             />
             <div className="mt-3">
               <Button

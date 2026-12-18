@@ -307,7 +307,7 @@ export function HowItWorksShowcase() {
                           Phone number
                         </span>
                         <div className="mt-1 flex h-9 w-full items-center rounded-lg border border-white/15 bg-surface px-2.5 text-xs text-ink">
-                          +91 98765 43210
+                          +91 XXXXX XXXXX
                         </div>
                       </div>
                       <button

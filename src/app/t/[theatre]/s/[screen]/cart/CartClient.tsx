@@ -614,7 +614,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                   }}
                   onBlur={() => validateField("phone")}
                   aria-invalid={Boolean(fieldErrors.phone)}
-                  placeholder="+91 98765 43210"
+                  placeholder="+91 XXXXX XXXXX"
                   className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
                 />
               </div>
