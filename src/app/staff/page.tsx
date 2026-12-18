@@ -8,6 +8,7 @@ import {
   RiArrowGoBackLine,
   RiCheckDoubleLine,
   RiEditLine,
+  RiPrinterLine,
   RiRestaurantLine,
   RiShoppingBag3Line,
   RiVolumeMuteLine,
@@ -25,7 +26,9 @@ import {
   type Order,
   type OrderStatus,
   type ScreenInfo,
+  type TheatreSettings,
 } from "@/lib/types";
+import { PrintableBill } from "@/components/PrintableBill";
 import { StaffHeader } from "@/components/StaffHeader";
 import { StatusDot } from "@/components/base/badges/status-dot";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -61,6 +64,10 @@ export default function StaffBoardPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [isOffline, setIsOffline] = React.useState(false);
   const [soundEnabled, setSoundEnabled] = React.useState(false);
+  const [autoPrintOnReady, setAutoPrintOnReady] = React.useState(false);
+  const [theatreSettings, setTheatreSettings] =
+    React.useState<TheatreSettings | null>(null);
+  const [printOrder, setPrintOrder] = React.useState<Order | null>(null);
   const [lastSynced, setLastSynced] = React.useState<string>("");
   const lastOrderUpdateRef = React.useRef<number>(0);
   const seenPaidIdsRef = React.useRef<Set<string> | null>(null);
@@ -79,10 +86,50 @@ export default function StaffBoardPage() {
       setIsOffline(!navigator.onLine);
       const saved = window.localStorage.getItem("cuepop_staff_sound_v1");
       if (saved === "1") setSoundEnabled(true);
+      const savedPrint = window.localStorage.getItem(
+        "cuepop_staff_autoprint_v1"
+      );
+      if (savedPrint === "1") setAutoPrintOnReady(true);
     } catch {
       // Ignore storage/navigator errors
     }
+    void fetch("/api/settings", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { settings?: TheatreSettings } | null) => {
+        if (data?.settings) setTheatreSettings(data.settings);
+      })
+      .catch(() => undefined);
   }, []);
+
+  const triggerPrintBill = React.useCallback((order: Order) => {
+    setPrintOrder(order);
+    const cleanup = () => {
+      document.body.classList.remove("printing-thermal-bill");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.setTimeout(() => {
+      document.body.classList.add("printing-thermal-bill");
+      window.print();
+      window.setTimeout(cleanup, 1500);
+    }, 90);
+  }, []);
+
+  const toggleAutoPrint = () => {
+    hapticTap();
+    setAutoPrintOnReady((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(
+          "cuepop_staff_autoprint_v1",
+          next ? "1" : "0"
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const getOrUnlockAudioContext = React.useCallback(async () => {
     const AudioCtx =
@@ -689,6 +736,18 @@ export default function StaffBoardPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              hapticTap();
+              triggerPrintBill(order);
+            }}
+            aria-label={`Print bag tag for ${order.token}`}
+            title="Print bill / bag tag"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line bg-surface-elevated text-muted transition-all hover:border-gold/50 hover:text-gold active:scale-[0.96] cursor-pointer"
+          >
+            <RiPrinterLine className="size-4" aria-hidden="true" />
+          </button>
           {prevStatus && (
             <button
               type="button"
@@ -711,6 +770,9 @@ export default function StaffBoardPage() {
                 hapticTap();
                 setConfirmHandoverOrder(order);
               } else {
+                if (nextAction.status === "ready" && autoPrintOnReady) {
+                  triggerPrintBill(order);
+                }
                 void handleStatusChange(order.id, nextAction.status);
               }
             }}
@@ -912,6 +974,22 @@ export default function StaffBoardPage() {
           <span className="rounded-full bg-bg/70 px-2 py-0.5 text-[11px] tabular-nums">
             {uncollectedOrders.length}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleAutoPrint}
+          aria-pressed={autoPrintOnReady}
+          title="Automatically print bag tag when clicking Mark packed / ready"
+          className={[
+            "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold cursor-pointer transition-colors",
+            autoPrintOnReady
+              ? "border-gold/55 bg-gold/15 text-gold"
+              : "border-line bg-surface text-muted hover:text-ink",
+          ].join(" ")}
+        >
+          <RiPrinterLine className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{autoPrintOnReady ? "Auto-print on" : "Auto-print off"}</span>
         </button>
       </div>
 
@@ -1519,6 +1597,13 @@ export default function StaffBoardPage() {
           )}
         </AnimatePresence>
       </Dialog.Root>
+
+      {/* Hidden 80mm thermal bill print root */}
+      <div className="thermal-bill-print-root hidden print:block">
+        {printOrder && theatreSettings && (
+          <PrintableBill order={printOrder} settings={theatreSettings} />
+        )}
+      </div>
     </div>
   );
 }

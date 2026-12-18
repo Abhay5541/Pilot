@@ -3,12 +3,50 @@
 import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import type { TheatreSettings } from "@/lib/types";
+import type { Order, TheatreSettings } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
+import { PrintableBill } from "@/components/PrintableBill";
 import { toast } from "@/components/base/toast/toast";
 import { Switch } from "@/components/base/switch/switch";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/Button";
+
+const SAMPLE_PREVIEW_ORDER: Order = {
+  id: "ord_sample_01",
+  token: "A-042",
+  theatreSlug: "grand-cinema",
+  theatreName: "GRAND CINEMA",
+  pickupTiming: "during_interval",
+  screenNumber: 2,
+  movieName: "Kalki 2898 AD",
+  seatNumber: "J-12",
+  customerName: "Jaggan",
+  phone: "+91 XXXXX XXXXX",
+  items: [
+    {
+      itemId: "sample-1",
+      name: "Caramel Popcorn (L)",
+      quantity: 1,
+      unitPricePaise: 24000,
+      lineTotalPaise: 24000,
+    },
+    {
+      itemId: "sample-2",
+      name: "Masala Soda",
+      quantity: 2,
+      unitPricePaise: 9000,
+      lineTotalPaise: 18000,
+    },
+  ],
+  subtotalPaise: 42000,
+  taxPaise: 2100,
+  platformFeePaise: 840,
+  totalPaise: 44940,
+  status: "ready",
+  upiRef: "435281902341",
+  createdAt: "2026-12-18T08:00:00.000Z",
+  updatedAt: "2026-12-18T08:05:00.000Z",
+};
 
 export default function AdminSettingsPage() {
   const prefersReducedMotion = useReducedMotion();
@@ -68,8 +106,11 @@ export default function AdminSettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: settings.name,
+          ownerName: settings.ownerName,
+          theatreAddress: settings.theatreAddress,
           tagline: settings.tagline,
           gstNumber: settings.gstNumber,
+          fssaiNumber: settings.fssaiNumber,
           taxRate: Number.parseFloat(taxPct || "5") / 100,
           platformFeeRate: Math.max(
             0,
@@ -194,6 +235,28 @@ export default function AdminSettingsPage() {
                   className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                 />
               </label>
+              <label className="block text-sm">
+                Owner / legal entity name
+                <input
+                  value={settings.ownerName}
+                  onChange={(e) =>
+                    setSettings({ ...settings, ownerName: e.target.value })
+                  }
+                  placeholder="e.g. Grand Multiplex Pvt. Ltd."
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
+                />
+              </label>
+              <label className="block text-sm">
+                Theatre address (printed on bill)
+                <input
+                  value={settings.theatreAddress}
+                  onChange={(e) =>
+                    setSettings({ ...settings, theatreAddress: e.target.value })
+                  }
+                  placeholder="e.g. #42 MG Road, Bengaluru - 560001"
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
+                />
+              </label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
                   Tax rate (%)
@@ -240,16 +303,73 @@ export default function AdminSettingsPage() {
                   />
                 </label>
                 <label className="block text-sm">
-                  Support phone
+                  FSSAI license (optional)
                   <input
-                    type="tel"
-                    value={settings.supportPhone}
+                    value={settings.fssaiNumber}
                     onChange={(e) =>
-                      setSettings({ ...settings, supportPhone: e.target.value })
+                      setSettings({ ...settings, fssaiNumber: e.target.value })
                     }
+                    placeholder="e.g. 11223344000123"
                     className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
                   />
                 </label>
+              </div>
+              <label className="block text-sm">
+                Support phone
+                <input
+                  type="tel"
+                  value={settings.supportPhone}
+                  onChange={(e) =>
+                    setSettings({ ...settings, supportPhone: e.target.value })
+                  }
+                  className="mt-1.5 h-11 w-full rounded-lg border border-line bg-bg px-3 text-base text-ink outline-none focus:border-gold sm:text-sm"
+                />
+              </label>
+            </section>
+
+            {/* Live Thermal Bill Preview */}
+            <section className="space-y-3 rounded-2xl border border-white/[0.07] bg-surface p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-gold">
+                    Live Thermal Bill Preview
+                  </h2>
+                  <p className="text-xs text-muted">
+                    80mm bag-tag &amp; GST receipt — updates as you edit.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl bg-bg/70 p-4">
+                <PrintableBill
+                  preview
+                  order={{
+                    ...SAMPLE_PREVIEW_ORDER,
+                    taxPaise: Math.round(
+                      SAMPLE_PREVIEW_ORDER.subtotalPaise *
+                        ((Number.parseFloat(taxPct || "0") || 0) / 100)
+                    ),
+                    platformFeePaise: Math.round(
+                      SAMPLE_PREVIEW_ORDER.subtotalPaise *
+                        ((Number.parseFloat(platformFeePct || "0") || 0) / 100)
+                    ),
+                    totalPaise:
+                      SAMPLE_PREVIEW_ORDER.subtotalPaise +
+                      Math.round(
+                        SAMPLE_PREVIEW_ORDER.subtotalPaise *
+                          ((Number.parseFloat(taxPct || "0") || 0) / 100)
+                      ) +
+                      Math.round(
+                        SAMPLE_PREVIEW_ORDER.subtotalPaise *
+                          ((Number.parseFloat(platformFeePct || "0") || 0) / 100)
+                      ),
+                  }}
+                  settings={{
+                    ...settings,
+                    taxRate: (Number.parseFloat(taxPct || "0") || 0) / 100,
+                    platformFeeRate:
+                      (Number.parseFloat(platformFeePct || "0") || 0) / 100,
+                  }}
+                />
               </div>
             </section>
 

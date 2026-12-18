@@ -118,8 +118,11 @@ export const THEATRE_CONFIG: TheatreConfig = {
 export interface TheatreSettings {
   slug: string;
   name: string;
+  ownerName: string;
+  theatreAddress: string;
   tagline: string;
   gstNumber: string;
+  fssaiNumber: string;
   taxRate: number;
   platformFeeRate: number;
   supportPhone: string;

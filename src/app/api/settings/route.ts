@@ -5,8 +5,11 @@ import { getSettings, updateSettings } from "@/lib/data";
 
 const UpdateSettingsSchema = z.object({
   name: z.string().min(1).optional(),
+  ownerName: z.string().max(120).optional(),
+  theatreAddress: z.string().max(240).optional(),
   tagline: z.string().optional(),
   gstNumber: z.string().optional(),
+  fssaiNumber: z.string().max(32).optional(),
   taxRate: z.number().min(0).max(0.5).optional(),
   platformFeeRate: z.number().min(0).max(0.5).optional(),
   supportPhone: z.string().optional(),

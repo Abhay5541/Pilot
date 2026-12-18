@@ -196,8 +196,11 @@ function toTheatreSettings(
   return {
     slug: row.slug,
     name: row.name,
+    ownerName: row.ownerName ?? "",
+    theatreAddress: row.theatreAddress ?? "",
     tagline: row.tagline,
     gstNumber: row.gstNumber,
+    fssaiNumber: row.fssaiNumber ?? "",
     taxRate,
     platformFeeRate: (row.platformFeeBps ?? 0) / 10000,
     supportPhone: row.supportPhone,
@@ -1959,12 +1962,24 @@ export async function updateSettings(
         typeof patch.name === "string" && patch.name.trim()
           ? patch.name.trim()
           : cfg.name,
+      ownerName:
+        typeof patch.ownerName === "string"
+          ? patch.ownerName.trim()
+          : cfg.ownerName,
+      theatreAddress:
+        typeof patch.theatreAddress === "string"
+          ? patch.theatreAddress.trim()
+          : cfg.theatreAddress,
       tagline:
         typeof patch.tagline === "string" ? patch.tagline.trim() : cfg.tagline,
       gstNumber:
         typeof patch.gstNumber === "string"
           ? patch.gstNumber.trim().toUpperCase()
           : cfg.gstNumber,
+      fssaiNumber:
+        typeof patch.fssaiNumber === "string"
+          ? patch.fssaiNumber.trim()
+          : cfg.fssaiNumber,
       taxRateBps:
         typeof patch.taxRate === "number" && patch.taxRate >= 0
           ? Math.round(patch.taxRate * 10000)

@@ -16,8 +16,11 @@ export const settings = pgTable("settings", {
   id: integer("id").primaryKey().default(1),
   slug: text("slug").notNull().default("grand-cinema"),
   name: text("name").notNull().default("GRAND CINEMA"),
+  ownerName: text("owner_name").notNull().default(""),
+  theatreAddress: text("theatre_address").notNull().default(""),
   tagline: text("tagline").notNull().default("Interval Snacks, Delivered Hot"),
   gstNumber: text("gst_number").notNull().default("29ABCDE1234F1Z5"),
+  fssaiNumber: text("fssai_number").notNull().default(""),
   // Basis points (500 = 5.00%) so tax & fee math stays 100% integer.
   taxRateBps: integer("tax_rate_bps").notNull().default(500),
   platformFeePaise: integer("platform_fee_paise").notNull().default(500),
