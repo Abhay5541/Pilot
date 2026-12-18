@@ -93,7 +93,7 @@ export function LobbyScreenPicker({
                 />
               </Dialog.Overlay>
 
-              <Dialog.Content asChild>
+              <Dialog.Content aria-describedby={undefined} asChild>
                 <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-lg sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:px-4">
                   <motion.div
                     initial={
@@ -120,15 +120,10 @@ export function LobbyScreenPicker({
                       className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20 sm:hidden"
                     />
 
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <Dialog.Title className="font-display text-2xl font-bold tracking-tight text-ink">
-                          Select your screen
-                        </Dialog.Title>
-                        <Dialog.Description className="mt-0.5 text-xs text-muted">
-                          Choose your auditorium to view snacks and order.
-                        </Dialog.Description>
-                      </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <Dialog.Title className="font-display text-2xl font-bold tracking-tight text-ink">
+                        Select your screen
+                      </Dialog.Title>
 
                       <Dialog.Close asChild>
                         <button
