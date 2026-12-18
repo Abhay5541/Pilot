@@ -77,7 +77,6 @@ export default function AdminDashboardPage() {
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const inFlightRef = React.useRef(false);
-  const liveOrdersRef = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
     if (!search.trim()) {
@@ -234,30 +233,6 @@ export default function AdminDashboardPage() {
       ),
     [orders]
   );
-  const delayedOrders = React.useMemo(() => {
-    if (!mounted) return [];
-    const now = Date.now();
-    return orders.filter((o) => {
-      if (
-        o.status !== "paid" &&
-        o.status !== "accepted" &&
-        o.status !== "preparing"
-      ) {
-        return false;
-      }
-      const createdMs = Date.parse(o.createdAt);
-      return Number.isFinite(createdMs) && now - createdMs >= 15 * 60 * 1000;
-    });
-  }, [orders, mounted]);
-  const uncollectedReadyOrders = React.useMemo(() => {
-    if (!mounted) return [];
-    const now = Date.now();
-    return orders.filter((o) => {
-      if (o.status !== "ready" || o.refundRequested) return false;
-      const readyMs = Date.parse(o.updatedAt || o.createdAt);
-      return Number.isFinite(readyMs) && now - readyMs >= 15 * 60 * 1000;
-    });
-  }, [orders, mounted]);
 
   const filteredOrders = React.useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
@@ -373,18 +348,7 @@ export default function AdminDashboardPage() {
           orderingPaused={orderingPaused}
           refundAlerts={refundAlerts}
           soldOutItems={soldOutItems}
-          delayedOrders={delayedOrders}
-          uncollectedReadyOrders={uncollectedReadyOrders}
           loading={loading && orders.length === 0 && items.length === 0}
-          onFocusToken={(token) => {
-            setSearch(token);
-            setDebouncedSearch(token);
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-            liveOrdersRef.current?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            });
-          }}
         />
 
         {/* BoardUI KPI StatCards (footer variant for executive clarity) */}
@@ -512,7 +476,6 @@ export default function AdminDashboardPage() {
 
         {/* Live Orders DataTable (full-width) */}
         <section
-          ref={liveOrdersRef}
           className="rounded-3xl border border-border-button-default bg-background-secondary-default p-4"
         >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

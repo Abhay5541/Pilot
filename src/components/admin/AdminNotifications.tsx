@@ -10,18 +10,12 @@ import {
   RiMovie2Line,
   RiNotification3Fill,
   RiNotification3Line,
-  RiPauseCircleFill,
-  RiRefund2Fill,
-  RiShoppingBasket2Fill,
-  RiTimeLine,
   RiVolumeMuteLine,
   RiVolumeUpLine,
 } from "@remixicon/react";
 import { subscribeToTables } from "@/lib/realtime";
 import {
-  formatRupees,
   type MenuItem,
-  type Order,
   type ScreenInfo,
   type TheatreSettings,
 } from "@/lib/types";
@@ -39,7 +33,7 @@ interface AlertGroup {
   href: string;
   dismissible: boolean;
   fingerprint: string;
-  icon: "paused" | "refunds" | "stock" | "delayed" | "uncollected" | "screens";
+  icon: "stock" | "screens";
 }
 
 function playNotificationChime() {
@@ -83,18 +77,7 @@ function renderAlertIcon(icon: AlertGroup["icon"], severity: AlertGroup["severit
       ? "bg-danger/20 text-danger"
       : "bg-gold/20 text-gold";
 
-  const IconComp =
-    icon === "paused"
-      ? RiPauseCircleFill
-      : icon === "refunds"
-      ? RiRefund2Fill
-      : icon === "stock"
-      ? RiAlertFill
-      : icon === "delayed"
-      ? RiTimeLine
-      : icon === "uncollected"
-      ? RiShoppingBasket2Fill
-      : RiMovie2Line;
+  const IconComp = icon === "stock" ? RiAlertFill : RiMovie2Line;
 
   return (
     <span className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}>
@@ -107,7 +90,6 @@ export function AdminNotifications() {
   const prefersReducedMotion = useReducedMotion();
   const [open, setOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
-  const [orders, setOrders] = React.useState<Order[]>([]);
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [items, setItems] = React.useState<MenuItem[]>([]);
   const [settings, setSettings] = React.useState<TheatreSettings | null>(null);
@@ -138,16 +120,11 @@ export function AdminNotifications() {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     try {
-      const [ordersRes, stockRes, screensRes, settingsRes] = await Promise.all([
-        fetch("/api/orders", { cache: "no-store" }),
+      const [stockRes, screensRes, settingsRes] = await Promise.all([
         fetch("/api/menu/stock", { cache: "no-store" }),
         fetch("/api/screens", { cache: "no-store" }),
         fetch("/api/settings", { cache: "no-store" }),
       ]);
-      if (ordersRes.ok) {
-        const d = (await ordersRes.json()) as { orders?: Order[] };
-        setOrders(d.orders ?? []);
-      }
       if (stockRes.ok) {
         const d = (await stockRes.json()) as { items?: MenuItem[] };
         setItems(d.items ?? []);
@@ -169,12 +146,9 @@ export function AdminNotifications() {
 
   React.useEffect(() => {
     void fetchAlertsData();
-    const unsub = subscribeToTables(
-      ["orders", "menu_items", "screens"],
-      () => {
-        if (!document.hidden) void fetchAlertsData();
-      }
-    );
+    const unsub = subscribeToTables(["menu_items", "screens"], () => {
+      if (!document.hidden) void fetchAlertsData();
+    });
     const timer = window.setInterval(() => {
       if (!document.hidden) void fetchAlertsData();
     }, 15000);
@@ -207,83 +181,12 @@ export function AdminNotifications() {
 
   const allGroups = React.useMemo<AlertGroup[]>(() => {
     if (!mounted) return [];
-    const now = Date.now();
     const groups: AlertGroup[] = [];
 
-    if (settings?.pauseAllOrdering) {
-      groups.push({
-        id: "paused",
-        title: "All ordering paused",
-        subtitle: "Emergency pause is active on all screens",
-        badge: "Critical",
-        severity: "critical",
-        href: "/admin/settings",
-        dismissible: false,
-        fingerprint: "paused:1",
-        icon: "paused",
-      });
-    }
-
-    const refundAlerts = orders.filter(
-      (o) =>
-        o.refundRequested === true &&
-        o.status !== "refunded" &&
-        o.status !== "collected"
-    );
-    if (refundAlerts.length > 0) {
-      const totalPaise = refundAlerts.reduce((s, o) => s + o.totalPaise, 0);
-      const tokens = refundAlerts
-        .slice(0, 3)
-        .map((o) => o.token)
-        .join(", ");
-      groups.push({
-        id: "refunds",
-        title:
-          refundAlerts.length === 1
-            ? `Refund requested · ${refundAlerts[0].token}`
-            : `${refundAlerts.length} refund requests`,
-        subtitle:
-          refundAlerts.length === 1
-            ? `${refundAlerts[0].customerName} · Screen ${refundAlerts[0].screenNumber}`
-            : `${tokens}${refundAlerts.length > 3 ? ` +${refundAlerts.length - 3} more` : ""} · Awaiting approval`,
-        badge: formatRupees(totalPaise),
-        severity: "critical",
-        href: "/admin/uncollected",
-        dismissible: false,
-        fingerprint: `refunds:${refundAlerts.map((o) => o.id).join(",")}`,
-        icon: "refunds",
-      });
-    }
-
     const lowThreshold = settings?.lowStockThreshold ?? 5;
-    const soldOut = items.filter((m) => !m.inStock || m.stockQty === 0);
     const lowStock = items.filter(
       (m) => m.inStock && m.stockQty > 0 && m.stockQty <= lowThreshold
     );
-
-    if (soldOut.length > 0) {
-      const names = soldOut
-        .slice(0, 2)
-        .map((i) => i.name)
-        .join(", ");
-      groups.push({
-        id: "soldout",
-        title:
-          soldOut.length === 1
-            ? `${soldOut[0].name} is sold out`
-            : `${soldOut.length} items sold out`,
-        subtitle:
-          soldOut.length === 1
-            ? "Unavailable to guests · Restock in Menu"
-            : `${names}${soldOut.length > 2 ? ` +${soldOut.length - 2} more` : ""}`,
-        badge: `${soldOut.length} out`,
-        severity: "critical",
-        href: "/admin/menu",
-        dismissible: true,
-        fingerprint: `soldout:${soldOut.map((i) => i.id).join(",")}`,
-        icon: "stock",
-      });
-    }
 
     if (lowStock.length > 0) {
       const names = lowStock
@@ -303,64 +206,6 @@ export function AdminNotifications() {
         dismissible: true,
         fingerprint: `lowstock:${lowStock.map((i) => `${i.id}:${i.stockQty}`).join(",")}`,
         icon: "stock",
-      });
-    }
-
-    const delayed = orders.filter((o) => {
-      if (
-        o.status !== "paid" &&
-        o.status !== "accepted" &&
-        o.status !== "preparing"
-      ) {
-        return false;
-      }
-      const createdMs = Date.parse(o.createdAt);
-      return Number.isFinite(createdMs) && now - createdMs >= 15 * 60 * 1000;
-    });
-    if (delayed.length > 0) {
-      const tokens = delayed
-        .slice(0, 3)
-        .map((o) => o.token)
-        .join(", ");
-      groups.push({
-        id: "delayed",
-        title:
-          delayed.length === 1
-            ? `Order delayed (15m+) · ${delayed[0].token}`
-            : `${delayed.length} orders delayed (15m+)`,
-        subtitle: `${tokens}${delayed.length > 3 ? ` +${delayed.length - 3} more` : ""} · Check live orders`,
-        badge: `${delayed.length}`,
-        severity: "warning",
-        href: "/admin/dashboard",
-        dismissible: true,
-        fingerprint: `delayed:${delayed.map((o) => o.id).join(",")}`,
-        icon: "delayed",
-      });
-    }
-
-    const uncollectedReady = orders.filter((o) => {
-      if (o.status !== "ready" || o.refundRequested) return false;
-      const readyMs = Date.parse(o.updatedAt || o.createdAt);
-      return Number.isFinite(readyMs) && now - readyMs >= 15 * 60 * 1000;
-    });
-    if (uncollectedReady.length > 0) {
-      const tokens = uncollectedReady
-        .slice(0, 3)
-        .map((o) => o.token)
-        .join(", ");
-      groups.push({
-        id: "uncollected",
-        title:
-          uncollectedReady.length === 1
-            ? `Order waiting at pickup · ${uncollectedReady[0].token}`
-            : `${uncollectedReady.length} orders waiting at pickup`,
-        subtitle: `${tokens}${uncollectedReady.length > 3 ? ` +${uncollectedReady.length - 3} more` : ""} · Ready 15m+`,
-        badge: `${uncollectedReady.length}`,
-        severity: "warning",
-        href: "/admin/dashboard",
-        dismissible: true,
-        fingerprint: `uncollected:${uncollectedReady.map((o) => o.id).join(",")}`,
-        icon: "uncollected",
       });
     }
 
@@ -404,7 +249,7 @@ export function AdminNotifications() {
     }
 
     return groups;
-  }, [mounted, orders, items, screens, settings]);
+  }, [mounted, items, screens, settings]);
 
   const visibleGroups = React.useMemo(
     () =>
@@ -414,11 +259,11 @@ export function AdminNotifications() {
     [allGroups, dismissed]
   );
 
-  // Play soft chime only when a new critical alert (or new fingerprint) arrives after initial load
+  // Play soft chime only when a new reminder arrives after initial load
   React.useEffect(() => {
     if (!mounted) return;
     if (!initializedRef.current) {
-      if (orders.length > 0 || items.length > 0 || screens.length > 0 || settings) {
+      if (items.length > 0 || screens.length > 0 || settings) {
         const initial: Record<string, string> = {};
         for (const g of allGroups) initial[g.id] = g.fingerprint;
         seenFingerprintsRef.current = initial;
@@ -427,21 +272,21 @@ export function AdminNotifications() {
       return;
     }
 
-    let hasNewUrgent = false;
+    let hasNewReminder = false;
     const nextSeen: Record<string, string> = {};
     for (const g of allGroups) {
       nextSeen[g.id] = g.fingerprint;
       const prev = seenFingerprintsRef.current[g.id];
-      if (prev !== g.fingerprint && g.severity === "critical") {
-        hasNewUrgent = true;
+      if (prev !== g.fingerprint) {
+        hasNewReminder = true;
       }
     }
     seenFingerprintsRef.current = nextSeen;
 
-    if (hasNewUrgent && !muted) {
+    if (hasNewReminder && !muted) {
       playNotificationChime();
     }
-  }, [mounted, allGroups, orders.length, items.length, screens.length, settings, muted]);
+  }, [mounted, allGroups, items.length, screens.length, settings, muted]);
 
   const toggleMute = () => {
     setMuted((prev) => {

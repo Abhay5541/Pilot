@@ -9,8 +9,6 @@ import {
   RiArrowUpSLine,
   RiPauseCircleFill,
   RiRefund2Fill,
-  RiShoppingBasket2Fill,
-  RiTimeLine,
 } from "@remixicon/react";
 import { formatRupees, type MenuItem, type Order } from "@/lib/types";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
@@ -19,10 +17,7 @@ export interface DashboardStatusStripProps {
   orderingPaused: boolean;
   refundAlerts: Order[];
   soldOutItems: MenuItem[];
-  delayedOrders: Order[];
-  uncollectedReadyOrders: Order[];
   loading?: boolean;
-  onFocusToken?: (token: string) => void;
 }
 
 interface StripRow {
@@ -31,9 +26,8 @@ interface StripRow {
   subtitle: string;
   actionLabel: string;
   severity: "critical" | "warning";
-  href?: string;
-  onClick?: () => void;
-  icon: "paused" | "refunds" | "soldout" | "delayed" | "uncollected";
+  href: string;
+  icon: "paused" | "refunds" | "soldout";
 }
 
 function renderRowIcon(icon: StripRow["icon"], severity: StripRow["severity"]) {
@@ -47,11 +41,7 @@ function renderRowIcon(icon: StripRow["icon"], severity: StripRow["severity"]) {
       ? RiPauseCircleFill
       : icon === "refunds"
       ? RiRefund2Fill
-      : icon === "soldout"
-      ? RiAlertFill
-      : icon === "delayed"
-      ? RiTimeLine
-      : RiShoppingBasket2Fill;
+      : RiAlertFill;
 
   return (
     <span className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}>
@@ -64,10 +54,7 @@ export function DashboardStatusStrip({
   orderingPaused,
   refundAlerts,
   soldOutItems,
-  delayedOrders,
-  uncollectedReadyOrders,
   loading = false,
-  onFocusToken,
 }: DashboardStatusStripProps) {
   const prefersReducedMotion = useReducedMotion();
   const [expanded, setExpanded] = React.useState(false);
@@ -135,65 +122,8 @@ export function DashboardStatusStrip({
       });
     }
 
-    if (delayedOrders.length > 0) {
-      const firstToken = delayedOrders[0].token;
-      const tokens = delayedOrders
-        .slice(0, 3)
-        .map((o) => o.token)
-        .join(", ");
-      list.push({
-        id: "delayed",
-        title:
-          delayedOrders.length === 1
-            ? `1 order delayed (15m+) · ${firstToken}`
-            : `${delayedOrders.length} orders delayed (15m+)`,
-        subtitle: `${tokens}${delayedOrders.length > 3 ? ` +${delayedOrders.length - 3} more` : ""} · Tap to locate in table`,
-        actionLabel: "Locate ›",
-        severity: "warning",
-        onClick: onFocusToken
-          ? () => {
-              setExpanded(false);
-              onFocusToken(firstToken);
-            }
-          : undefined,
-        icon: "delayed",
-      });
-    }
-
-    if (uncollectedReadyOrders.length > 0) {
-      const firstToken = uncollectedReadyOrders[0].token;
-      const tokens = uncollectedReadyOrders
-        .slice(0, 3)
-        .map((o) => o.token)
-        .join(", ");
-      list.push({
-        id: "uncollected",
-        title:
-          uncollectedReadyOrders.length === 1
-            ? `1 order waiting at pickup · ${firstToken}`
-            : `${uncollectedReadyOrders.length} orders waiting at pickup`,
-        subtitle: `${tokens}${uncollectedReadyOrders.length > 3 ? ` +${uncollectedReadyOrders.length - 3} more` : ""} · Ready 15m+`,
-        actionLabel: "Locate ›",
-        severity: "warning",
-        onClick: onFocusToken
-          ? () => {
-              setExpanded(false);
-              onFocusToken(firstToken);
-            }
-          : undefined,
-        icon: "uncollected",
-      });
-    }
-
     return list;
-  }, [
-    orderingPaused,
-    refundAlerts,
-    soldOutItems,
-    delayedOrders,
-    uncollectedReadyOrders,
-    onFocusToken,
-  ]);
+  }, [orderingPaused, refundAlerts, soldOutItems]);
 
   const urgentSig = `${orderingPaused ? 1 : 0}:${refundAlerts.map((o) => o.id).join(",")}:${soldOutItems.map((i) => i.id).join(",")}`;
 
@@ -269,16 +199,6 @@ export function DashboardStatusStrip({
                   {soldOutItems.length} Sold out
                 </span>
               )}
-              {delayedOrders.length > 0 && (
-                <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-bold text-gold">
-                  {delayedOrders.length} Delayed
-                </span>
-              )}
-              {uncollectedReadyOrders.length > 0 && (
-                <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-bold text-gold">
-                  {uncollectedReadyOrders.length} At pickup
-                </span>
-              )}
             </div>
 
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-ink">
@@ -340,54 +260,33 @@ export function DashboardStatusStrip({
                 onScroll={fade.onScroll}
                 className="max-h-[280px] divide-y divide-white/[0.06] overflow-y-auto"
               >
-                {rows.map((row) => {
-                  const content = (
-                    <>
-                      {renderRowIcon(row.icon, row.severity)}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">
-                          {row.title}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-muted">
-                          {row.subtitle}
-                        </p>
-                      </div>
-                      <span
-                        className={[
-                          "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold",
-                          row.severity === "critical"
-                            ? "bg-danger/15 text-danger"
-                            : "bg-gold/15 text-gold",
-                        ].join(" ")}
-                      >
-                        {row.actionLabel}
-                      </span>
-                    </>
-                  );
-
-                  if (row.href) {
-                    return (
-                      <Link
-                        key={row.id}
-                        href={row.href}
-                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04]"
-                      >
-                        {content}
-                      </Link>
-                    );
-                  }
-
-                  return (
-                    <button
-                      key={row.id}
-                      type="button"
-                      onClick={row.onClick}
-                      className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]"
+                {rows.map((row) => (
+                  <Link
+                    key={row.id}
+                    href={row.href}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04]"
+                  >
+                    {renderRowIcon(row.icon, row.severity)}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {row.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted">
+                        {row.subtitle}
+                      </p>
+                    </div>
+                    <span
+                      className={[
+                        "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold",
+                        row.severity === "critical"
+                          ? "bg-danger/15 text-danger"
+                          : "bg-gold/15 text-gold",
+                      ].join(" ")}
                     >
-                      {content}
-                    </button>
-                  );
-                })}
+                      {row.actionLabel}
+                    </span>
+                  </Link>
+                ))}
               </div>
             </div>
           </motion.div>
