@@ -16,7 +16,7 @@ export default function AdminQrPage() {
     THEATRE_CONFIG.slug
   );
   const [screens, setScreens] = React.useState<number[]>([1, 2, 3]);
-  const [screenNumber, setScreenNumber] = React.useState("1");
+  const [screenNumber, setScreenNumber] = React.useState("lobby");
   const [headline, setHeadline] = React.useState(
     "Scan. Order. Skip the queue."
   );
@@ -259,11 +259,6 @@ export default function AdminQrPage() {
               className="mt-4 h-44 w-44 rounded-2xl border-2 border-gold/40 bg-ink p-2.5 shadow-inner [&>svg]:h-full [&>svg]:w-full"
               dangerouslySetInnerHTML={{ __html: svgMarkup }}
             />
-            <p className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-gold/80">
-              {isLobby
-                ? "Lobby & Entrance Standee Plaque"
-                : "Seat-back & Lobby Standee Plaque"}
-            </p>
           </div>
           <p className="mt-3 text-sm font-medium text-muted">
             Collect at the QR pickup counter
