@@ -26,6 +26,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { THEATRE_CONFIG } from "@/lib/types";
 import { useTheatreName } from "@/components/CartContext";
 import { BrandMark } from "@/components/BrandMark";
+import { AdminNotifications } from "@/components/admin/AdminNotifications";
 import {
   CommandPalette,
   CommandPaletteItem,
@@ -142,7 +143,7 @@ function AdminShellView({
   return (
     <div className="min-h-dvh bg-bg text-ink">
       {/* Top Navbar matching Owner & Staff */}
-      <header className="w-full px-4 pt-3">
+      <header className="relative z-40 w-full px-4 pt-3">
         <div className="glass-chrome mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/10 p-3">
           <BrandMark
             theatreName={theatreName}
@@ -154,6 +155,8 @@ function AdminShellView({
           />
 
           <div className="flex items-center gap-2">
+            <AdminNotifications />
+
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
