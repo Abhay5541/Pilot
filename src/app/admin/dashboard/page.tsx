@@ -226,6 +226,21 @@ export default function AdminDashboardPage() {
       ),
     [orders]
   );
+  const activeOrdersByScreen = React.useMemo(() => {
+    const map = new Map<number, number>();
+    for (const o of orders) {
+      if (
+        o.status === "paid" ||
+        o.status === "accepted" ||
+        o.status === "preparing" ||
+        o.status === "packing" ||
+        o.status === "ready"
+      ) {
+        map.set(o.screenNumber, (map.get(o.screenNumber) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [orders]);
 
   const filteredOrders = React.useMemo(() => {
     const paidOrders = orders.filter(
@@ -401,7 +416,9 @@ export default function AdminDashboardPage() {
         {/* Live Screens */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold">Live screens</h2>
+            <h2 className="text-headline-medium text-text-primary">
+              Live screens
+            </h2>
             <Link
               href="/admin/screens"
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-4 text-xs font-bold text-gold transition-all hover:border-gold/60 hover:bg-gold/20 active:scale-[0.96]"
@@ -418,55 +435,106 @@ export default function AdminDashboardPage() {
               Array.from({ length: 3 }).map((_, idx) => (
                 <div
                   key={`screen-skel-${idx}`}
-                  className="rounded-xl border border-line bg-surface p-4"
+                  className="rounded-3xl border border-border-button-default bg-background-secondary-default p-4"
                 >
                   <div className="flex items-center justify-between">
-                    <Skeleton shape="text" className="h-5 w-24" />
+                    <Skeleton shape="text" className="h-4 w-24" />
                     <Skeleton shape="rect" className="h-5 w-14 rounded-full" />
                   </div>
-                  <Skeleton shape="text" className="mt-2.5 h-4 w-40" />
-                  <Skeleton shape="text" className="mt-1.5 h-3 w-32" />
-                </div>
-              ))
-            ) : (
-              screens.map((s) => (
-                <div
-                  key={s.screenNumber}
-                  className="rounded-xl border border-line bg-surface p-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-display text-lg font-bold text-gold">
-                      Screen {s.screenNumber}
-                    </span>
-                    <span
-                      className={[
-                        "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
-                        s.orderingOpen
-                          ? "bg-ok/20 text-ok"
-                          : "bg-danger/20 text-danger",
-                      ].join(" ")}
-                    >
-                      {s.orderingOpen ? "Open" : "Closed"}
-                    </span>
+                  <Skeleton shape="text" className="mt-3 h-6 w-44" />
+                  <div className="mt-3 flex items-center justify-between border-t border-separator-border pt-2.5">
+                    <Skeleton shape="text" className="h-3 w-28" />
+                    <Skeleton shape="text" className="h-3 w-16" />
                   </div>
-                  <p className="mt-1.5 truncate text-sm font-semibold text-ink">
-                    {s.movieName}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {!s.showTime || s.showStatus === "none"
-                      ? "No show scheduled"
-                      : s.showStatus === "upcoming"
-                        ? `Starts ${s.showTime} · Upcoming`
-                        : s.showStatus === "ended"
-                          ? `Show ${s.showTime} · Ended`
-                          : `Show ${s.showTime} · ${
-                              s.intervalInMinutes > 0
-                                ? `${s.intervalInMinutes}m to interval`
-                                : "Interval passed"
-                            }`}
-                  </p>
                 </div>
               ))
+            ) : screens.length === 0 ? (
+              <div className="col-span-full flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-4 text-sm text-text-secondary">
+                <span>No screens loaded right now.</span>
+                <Button
+                  type="button"
+                  color="secondary"
+                  onClick={() => void fetchAll()}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              screens.map((s) => {
+                const activeCount = activeOrdersByScreen.get(s.screenNumber) ?? 0;
+                const scheduleLabel =
+                  !s.showTime || s.showStatus === "none"
+                    ? "No show scheduled"
+                    : s.showStatus === "upcoming"
+                      ? `Starts ${s.showTime}`
+                      : s.showStatus === "ended"
+                        ? "Show ended"
+                        : s.intervalInMinutes > 0
+                          ? `${s.intervalInMinutes}m to interval`
+                          : "Interval passed";
+
+                return (
+                  <Link
+                    key={s.screenNumber}
+                    href="/admin/screens"
+                    className="group flex flex-col justify-between rounded-3xl border border-border-button-default bg-background-secondary-default p-4 transition-colors hover:border-gold/45 active:scale-[0.99]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                          <span className="font-bold uppercase tracking-wider text-gold">
+                            Screen {s.screenNumber}
+                          </span>
+                          {s.showTime && s.showStatus !== "none" && (
+                            <span className="truncate text-text-tertiary">
+                              · {s.showTime}
+                            </span>
+                          )}
+                        </div>
+                        <Chip
+                          variant="subtle"
+                          color={s.orderingOpen ? "lime" : "rose"}
+                        >
+                          {s.orderingOpen ? (
+                            <StatusDot
+                              color="green"
+                              halo={false}
+                              className="animate-pulse"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="size-1.5 rounded-full bg-danger"
+                            />
+                          )}
+                          {s.orderingOpen ? "Open" : "Closed"}
+                        </Chip>
+                      </div>
+
+                      <p className="mt-2 truncate font-display text-xl font-bold tracking-tight text-text-primary">
+                        {s.movieName || "No movie scheduled"}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-separator-border pt-2.5 text-xs">
+                      <span className="truncate text-text-tertiary">
+                        {scheduleLabel}
+                      </span>
+                      <span
+                        className={
+                          activeCount > 0
+                            ? "shrink-0 font-semibold text-text-primary tabular-nums"
+                            : "shrink-0 text-text-tertiary"
+                        }
+                      >
+                        {activeCount > 0
+                          ? `${activeCount} active`
+                          : "No active orders"}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })
             )}
           </div>
         </section>
