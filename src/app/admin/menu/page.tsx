@@ -899,6 +899,7 @@ export default function AdminMenuPage() {
             <div className="col-span-full">
               <ProductImagePicker
                 instanceId="add-item"
+                itemName={name}
                 icon={newIcon}
                 imageUrl={newImageUrl}
                 onChangeIcon={setNewIcon}
@@ -1303,6 +1304,7 @@ export default function AdminMenuPage() {
 
                       <ProductImagePicker
                         instanceId={`edit-${editingItem.id}`}
+                        itemName={editName}
                         icon={editIcon}
                         imageUrl={editImageUrl}
                         onChangeIcon={setEditIcon}

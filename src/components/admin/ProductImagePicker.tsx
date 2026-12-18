@@ -6,11 +6,18 @@ import {
   RiCheckLine,
   RiCloseLine,
   RiImage2Line,
+  RiSparkling2Line,
   RiUploadCloud2Line,
 } from "@remixicon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MENU_ITEM_ICONS, type MenuItemIcon } from "@/lib/types";
 import { FoodArt, STUDIO_FOOD_IMAGES } from "@/components/FoodArt";
+import { toast } from "@/components/base/toast/toast";
+
+function buildMenuPhotoPrompt(itemName?: string): string {
+  const subject = itemName?.trim() || "[ITEM]";
+  return `Commercial studio food photography of ${subject}, centered as a single hero subject on a matte dark charcoal slate tabletop against a clean deep charcoal-black studio background. Eye-level slight 15-degree front angle, generous framing with breathing room around the edges, 1:1 square composition. Dramatic warm key lighting from the upper left with a subtle crisp rim light separating the item from the dark background, rich appetizing textures, natural soft contact shadow, minimal realistic garnish or crumbs on the table. Ultra-sharp, photorealistic cinema concession menu style, no text, no logos, no watermarks, no hands or people.`;
+}
 
 const ICON_LABELS: Record<MenuItemIcon, string> = {
   popcorn: "Salted Popcorn",
@@ -73,6 +80,7 @@ export function ProductImagePicker({
   imageUrl,
   onChangeIcon,
   onChangeImageUrl,
+  itemName,
   compact = false,
   instanceId = "picker",
 }: {
@@ -80,11 +88,13 @@ export function ProductImagePicker({
   imageUrl: string | null;
   onChangeIcon: (next: MenuItemIcon) => void;
   onChangeImageUrl: (next: string | null) => void;
+  itemName?: string;
   compact?: boolean;
   instanceId?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mode, setMode] = React.useState<"studio" | "upload">(
     imageUrl ? "upload" : "studio"
   );
@@ -92,6 +102,31 @@ export function ProductImagePicker({
   const [compressing, setCompressing] = React.useState(false);
   const [uploadMeta, setUploadMeta] = React.useState<string | null>(null);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [promptCopied, setPromptCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyPrompt = async () => {
+    const prompt = buildMenuPhotoPrompt(itemName);
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setPromptCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setPromptCopied(false), 2000);
+      const trimmed = itemName?.trim();
+      toast.success(
+        trimmed
+          ? `AI photo prompt copied for "${trimmed}"`
+          : "AI photo prompt copied — replace [ITEM] and generate"
+      );
+    } catch {
+      toast.error("Could not access clipboard. Please allow clipboard permission.");
+    }
+  };
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -311,6 +346,53 @@ export function ProductImagePicker({
                 placeholder="Or paste https:// image URL"
                 className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-xs text-ink outline-none focus:border-gold"
               />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <motion.button
+                  type="button"
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+                  onClick={() => void handleCopyPrompt()}
+                  className={[
+                    "inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                    promptCopied
+                      ? "border-gold/55 bg-gold/12 text-gold"
+                      : "border-line bg-surface text-ink/90 hover:border-gold/45 hover:bg-surface-elevated",
+                  ].join(" ")}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {promptCopied ? (
+                      <motion.span
+                        key="copied"
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.85 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.85 }}
+                        transition={{ duration: 0.14 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <RiCheckLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Prompt copied</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="copy"
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.85 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.85 }}
+                        transition={{ duration: 0.14 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <RiSparkling2Line className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
+                        <span>Copy AI photo prompt</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+                <span className="text-[11px] text-muted">
+                  {itemName?.trim()
+                    ? `Pre-filled for “${itemName.trim()}”`
+                    : "Uses [ITEM] placeholder"}
+                </span>
+              </div>
 
               {uploadError && (
                 <p role="alert" className="text-[11px] font-medium text-danger">
