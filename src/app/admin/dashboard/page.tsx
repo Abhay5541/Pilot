@@ -48,21 +48,14 @@ import {
 } from "@/components/base/table/table";
 import { StatCards, type Stat } from "@/components/application/dashboard/stat-cards";
 
-function statusChipColor(status: Order["status"]) {
+function adminStatusDisplay(status: Order["status"]) {
   switch (status) {
-    case "ready":
     case "collected":
-      return "lime" as const;
+      return { label: "Collected", color: "lime" as const };
     case "refunded":
-    case "cancelled":
-      return "rose" as const;
-    case "preparing":
-    case "packing":
-    case "accepted":
-    case "paid":
-      return "cyan" as const;
+      return { label: "Refunded", color: "rose" as const };
     default:
-      return "yellow" as const;
+      return { label: "Paid", color: "cyan" as const };
   }
 }
 
@@ -235,9 +228,12 @@ export default function AdminDashboardPage() {
   );
 
   const filteredOrders = React.useMemo(() => {
+    const paidOrders = orders.filter(
+      (o) => o.status !== "pending_payment" && o.status !== "cancelled"
+    );
     const q = debouncedSearch.trim().toLowerCase();
-    if (!q) return orders;
-    return orders.filter(
+    if (!q) return paidOrders;
+    return paidOrders.filter(
       (o) =>
         o.token.toLowerCase().includes(q) ||
         o.customerName.toLowerCase().includes(q) ||
@@ -281,13 +277,14 @@ export default function AdminDashboardPage() {
       {
         accessorKey: "status",
         header: "Status",
-        cell: ({ row }) => (
-          <Chip variant="subtle" color={statusChipColor(row.original.status)}>
-            <span className="capitalize">
-              {row.original.status.replace("_", " ")}
-            </span>
-          </Chip>
-        ),
+        cell: ({ row }) => {
+          const badge = adminStatusDisplay(row.original.status);
+          return (
+            <Chip variant="subtle" color={badge.color}>
+              {badge.label}
+            </Chip>
+          );
+        },
       },
       {
         accessorKey: "totalPaise",
