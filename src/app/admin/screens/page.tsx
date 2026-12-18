@@ -64,7 +64,6 @@ export default function AdminScreensPage() {
   const [screens, setScreens] = React.useState<ScreenInfo[]>([]);
   const [shows, setShows] = React.useState<ShowSlot[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [openBeforeMin, setOpenBeforeMin] = React.useState(10);
   const [cutoffMin, setCutoffMin] = React.useState(15);
   const [screenFilter, setScreenFilter] = React.useState<"all" | number>("all");
 
@@ -110,11 +109,6 @@ export default function AdminScreensPage() {
             cutoffBeforeIntervalMinutes?: number;
           };
         };
-        if (
-          typeof settingsData.settings?.openBeforeShowMinutes === "number"
-        ) {
-          setOpenBeforeMin(settingsData.settings.openBeforeShowMinutes);
-        }
         if (
           typeof settingsData.settings?.cutoffBeforeIntervalMinutes === "number"
         ) {
@@ -599,38 +593,6 @@ export default function AdminScreensPage() {
                   >
                     {switchLabel}
                   </Switch>
-                </div>
-
-                {/* Show summary */}
-                <div className="rounded-xl bg-bg/60 px-3.5 py-2.5 text-xs">
-                  <p className="font-semibold text-ink">
-                    {!hasScheduledShow
-                      ? "No show scheduled"
-                      : `${
-                          screen.showStatus === "running"
-                            ? "Now showing"
-                            : screen.showStatus === "pre_open"
-                              ? "Opening soon"
-                              : screen.showStatus === "ended"
-                                ? "Last show"
-                                : "Next show"
-                        }: ${screen.movieName}`}
-                    {hasScheduledShow && screen.showTime ? (
-                      <span className="font-normal text-muted">
-                        {" "}
-                        ({screen.showTime})
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-0.5 text-muted">
-                    {!hasScheduledShow
-                      ? "No show scheduled — ordering is closed automatically."
-                      : !autoScheduleEnabled
-                        ? `Ordering paused manually for Screen ${screen.screenNumber}.`
-                        : isAccepting
-                          ? `Interval in ${screen.intervalInMinutes} min · Auto-closes ${cutoffMin} min before ${screen.intervalTime || "interval"}.`
-                          : `Closed (opens ${openBeforeMin} min before ${screen.showTime}, or within ${cutoffMin} min of ${screen.intervalTime || "interval"} / show ended).`}
-                  </p>
                 </div>
 
                 {/* Day's scheduled shows */}

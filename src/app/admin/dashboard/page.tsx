@@ -462,16 +462,16 @@ export default function AdminDashboardPage() {
             ) : (
               screens.map((s) => {
                 const activeCount = activeOrdersByScreen.get(s.screenNumber) ?? 0;
-                const scheduleLabel =
-                  !s.showTime || s.showStatus === "none"
-                    ? "No show scheduled"
-                    : s.showStatus === "upcoming"
-                      ? `Starts ${s.showTime}`
-                      : s.showStatus === "ended"
-                        ? "Show ended"
-                        : s.intervalInMinutes > 0
-                          ? `${s.intervalInMinutes}m to interval`
-                          : "Interval passed";
+                const noShow = !s.showTime || s.showStatus === "none";
+                const scheduleLabel = noShow
+                  ? "Add showtimes to open"
+                  : s.showStatus === "upcoming"
+                    ? `Starts ${s.showTime}`
+                    : s.showStatus === "ended"
+                      ? "Show ended"
+                      : s.intervalInMinutes > 0
+                        ? `${s.intervalInMinutes}m to interval`
+                        : "Interval passed";
 
                 return (
                   <Link
@@ -486,7 +486,7 @@ export default function AdminDashboardPage() {
                             Screen {s.screenNumber}
                           </span>
                           {s.showTime && s.showStatus !== "none" && (
-                            <span className="truncate text-text-tertiary">
+                            <span className="truncate font-semibold text-text-primary">
                               · {s.showTime}
                             </span>
                           )}
@@ -495,16 +495,11 @@ export default function AdminDashboardPage() {
                           variant="subtle"
                           color={s.orderingOpen ? "lime" : "rose"}
                         >
-                          {s.orderingOpen ? (
+                          {s.orderingOpen && (
                             <StatusDot
                               color="green"
                               halo={false}
                               className="animate-pulse"
-                            />
-                          ) : (
-                            <span
-                              aria-hidden="true"
-                              className="size-1.5 rounded-full bg-danger"
                             />
                           )}
                           {s.orderingOpen ? "Open" : "Closed"}
@@ -512,7 +507,7 @@ export default function AdminDashboardPage() {
                       </div>
 
                       <p className="mt-2 truncate font-display text-xl font-bold tracking-tight text-text-primary">
-                        {s.movieName || "No movie scheduled"}
+                        {noShow ? "No show scheduled" : s.movieName}
                       </p>
                     </div>
 
@@ -524,12 +519,12 @@ export default function AdminDashboardPage() {
                         className={
                           activeCount > 0
                             ? "shrink-0 font-semibold text-text-primary tabular-nums"
-                            : "shrink-0 text-text-tertiary"
+                            : "shrink-0 text-text-tertiary tabular-nums"
                         }
                       >
-                        {activeCount > 0
-                          ? `${activeCount} active`
-                          : "No active orders"}
+                        {activeCount === 1
+                          ? "1 order"
+                          : `${activeCount} orders`}
                       </span>
                     </div>
                   </Link>
