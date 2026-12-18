@@ -464,14 +464,16 @@ export default function AdminDashboardPage() {
                 const activeCount = activeOrdersByScreen.get(s.screenNumber) ?? 0;
                 const noShow = !s.showTime || s.showStatus === "none";
                 const scheduleLabel = noShow
-                  ? "Add showtimes to open"
-                  : s.showStatus === "upcoming"
-                    ? `Starts ${s.showTime}`
-                    : s.showStatus === "ended"
-                      ? "Show ended"
-                      : s.intervalInMinutes > 0
-                        ? `${s.intervalInMinutes}m to interval`
-                        : "Interval passed";
+                  ? "Tap to add showtimes"
+                  : s.showStatus === "pre_open"
+                    ? `Opening soon · ${s.showTime}`
+                    : s.showStatus === "upcoming"
+                      ? `Upcoming · ${s.showTime}`
+                      : s.showStatus === "ended"
+                        ? "Show ended"
+                        : s.intervalInMinutes > 0
+                          ? `Now showing · ${s.intervalInMinutes}m to interval`
+                          : "Now showing · Interval passed";
 
                 return (
                   <Link
@@ -502,7 +504,7 @@ export default function AdminDashboardPage() {
                               className="animate-pulse"
                             />
                           )}
-                          {s.orderingOpen ? "Open" : "Closed"}
+                          {s.orderingOpen ? "Ordering open" : "Ordering closed"}
                         </Chip>
                       </div>
 
