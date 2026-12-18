@@ -4,36 +4,41 @@ import { connection } from "next/server";
 import { Header, TokenTicket } from "@/components";
 import { TheatreNameText } from "@/components/CartContext";
 import { HowItWorksShowcase } from "@/components/HowItWorksShowcase";
+import { LobbyScreenPicker } from "@/components/LobbyScreenPicker";
 import { SpotlightShader } from "@/components/SpotlightShader";
 import { getSettings, listScreens, THEATRE_CONFIG } from "@/lib/data";
 
-function OrderNowButton({ href }: { href: string }) {
+function ScreenPickerSkeleton() {
   return (
-    <Link
-      href={href}
-      className="group relative inline-flex min-h-[52px] items-center justify-center overflow-hidden rounded-[14px] bg-gold px-6 text-base font-bold text-bg shadow-[0_6px_24px_-6px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] transition-transform active:scale-[0.98]"
-    >
-      <span className="relative z-10">Order now ›</span>
-    </Link>
+    <div className="mt-7 space-y-3">
+      <div className="h-[116px] animate-pulse rounded-[20px] border border-line bg-surface/80" />
+      <div className="h-[48px] w-40 animate-pulse rounded-[14px] border border-line bg-surface/80" />
+    </div>
   );
 }
 
-async function DynamicOrderNowButton() {
+async function DynamicLobbyPicker() {
   await connection();
   try {
     const [allScreens, settings] = await Promise.all([
       listScreens(),
       getSettings(),
     ]);
-    const openScreen = !settings.pauseAllOrdering
-      ? allScreens.find((s) => s.orderingOpen)
-      : undefined;
-    const href = openScreen
-      ? `/t/${settings.slug}/s/${openScreen.screenNumber}`
-      : "/closed";
-    return <OrderNowButton href={href} />;
+    return (
+      <LobbyScreenPicker
+        theatreSlug={settings.slug}
+        screens={allScreens}
+        pauseAllOrdering={settings.pauseAllOrdering}
+      />
+    );
   } catch {
-    return <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/1`} />;
+    return (
+      <LobbyScreenPicker
+        theatreSlug={THEATRE_CONFIG.slug}
+        screens={[]}
+        pauseAllOrdering={false}
+      />
+    );
   }
 }
 
@@ -59,21 +64,9 @@ export default function HomePage() {
               pre-packed orders when their live token turns ready.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Suspense
-                fallback={
-                  <OrderNowButton href={`/t/${THEATRE_CONFIG.slug}/s/1`} />
-                }
-              >
-                <DynamicOrderNowButton />
-              </Suspense>
-              <Link
-                href="/find"
-                className="inline-flex min-h-[52px] items-center justify-center rounded-[14px] border border-line bg-surface px-6 text-base font-semibold text-ink transition-transform hover:border-gold/50 hover:bg-surface-elevated active:scale-[0.98]"
-              >
-                Find my order
-              </Link>
-            </div>
+            <Suspense fallback={<ScreenPickerSkeleton />}>
+              <DynamicLobbyPicker />
+            </Suspense>
           </div>
 
           <div className="mx-auto w-full max-w-xs">

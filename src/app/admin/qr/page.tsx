@@ -51,7 +51,8 @@ export default function AdminQrPage() {
     })();
   }, []);
 
-  const targetPath = `/t/${theatreSlug}/s/${screenNumber}`;
+  const isLobby = screenNumber === "lobby";
+  const targetPath = isLobby ? "/" : `/t/${theatreSlug}/s/${screenNumber}`;
   const fullUrl = `${origin}${targetPath}`;
 
   React.useEffect(() => {
@@ -77,7 +78,7 @@ export default function AdminQrPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `screen-${screenNumber}-qr.svg`;
+    a.download = isLobby ? "lobby-qr.svg" : `screen-${screenNumber}-qr.svg`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -102,7 +103,7 @@ export default function AdminQrPage() {
               htmlFor="qr-screen-select"
               className="block text-sm font-medium text-ink"
             >
-              Screen number
+              QR destination
             </label>
             <Select.Root value={screenNumber} onValueChange={setScreenNumber}>
               <Select.Trigger
@@ -139,6 +140,15 @@ export default function AdminQrPage() {
                     className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
                   >
                     <Select.Viewport className="space-y-1">
+                      <Select.Item
+                        value="lobby"
+                        className="flex min-h-[42px] cursor-pointer items-center justify-between rounded-[8px] px-3 text-sm font-semibold text-ink outline-none data-[highlighted]:bg-surface-elevated data-[state=checked]:text-gold"
+                      >
+                        <Select.ItemText>Lobby / Entrance (All Screens)</Select.ItemText>
+                        <Select.ItemIndicator className="text-gold">
+                          ✓
+                        </Select.ItemIndicator>
+                      </Select.Item>
                       {screens.map((num) => (
                         <Select.Item
                           key={num}
@@ -228,21 +238,31 @@ export default function AdminQrPage() {
         <section className="flex flex-col items-center rounded-3xl border border-gold/30 bg-surface p-6 text-center text-ink shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)] print:border-0 print:bg-ink print:text-bg print:shadow-none">
           <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-white/10 bg-bg/70 p-6 print:border-0 print:bg-transparent">
             <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
-              {theatreName} · Screen {screenNumber}
+              {isLobby
+                ? `${theatreName} · Lobby & Entrance`
+                : `${theatreName} · Screen ${screenNumber}`}
             </span>
             <h2 className="mt-3 font-display text-3xl font-bold uppercase leading-none">
               {headline}
             </h2>
             <p className="mt-1.5 text-[11px] font-medium text-muted">
-              Scan from your seat · Collect at interval
+              {isLobby
+                ? "Scan in the lobby · Pick your screen & skip the queue"
+                : "Scan from your seat · Collect at interval"}
             </p>
             <div
-              aria-label={`Scannable QR code for Screen ${screenNumber}`}
+              aria-label={
+                isLobby
+                  ? "Scannable QR code for Lobby and Entrance"
+                  : `Scannable QR code for Screen ${screenNumber}`
+              }
               className="mt-4 h-44 w-44 rounded-2xl border-2 border-gold/40 bg-ink p-2.5 shadow-inner [&>svg]:h-full [&>svg]:w-full"
               dangerouslySetInnerHTML={{ __html: svgMarkup }}
             />
             <p className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-gold/80">
-              Seat-back &amp; Lobby Standee Plaque
+              {isLobby
+                ? "Lobby & Entrance Standee Plaque"
+                : "Seat-back & Lobby Standee Plaque"}
             </p>
           </div>
           <p className="mt-3 text-sm font-medium text-muted">
