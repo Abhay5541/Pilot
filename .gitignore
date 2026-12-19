@@ -40,14 +40,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# AI & design reference docs (kept locally, excluded from GitHub)
+# AI & local reference docs (kept locally, excluded from GitHub)
+_local/
 .agents/
 .claude/
 .cursor/
-design/
 GEMINI.md
 AGENTS.md
-frontend-audit-report.md
-backend-architecture.md
-backend-performance-checklist.md
 src/components/application/medical/
