@@ -17,6 +17,7 @@ function PaymentPendingContent() {
 
   const [order, setOrder] = React.useState<Order | null>(null);
   const [checking, setChecking] = React.useState(false);
+  const lastUpdatedMsRef = React.useRef<number>(0);
 
   const checkStatus = React.useCallback(async () => {
     if (!orderId) return;
@@ -24,10 +25,17 @@ function PaymentPendingContent() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+      const url =
+        lastUpdatedMsRef.current > 0
+          ? `/api/orders/${encodeURIComponent(orderId)}?since=${lastUpdatedMsRef.current}`
+          : `/api/orders/${encodeURIComponent(orderId)}`;
+      const res = await fetch(url, {
         cache: "no-store",
         signal: controller.signal,
       });
+      if (res.status === 304) {
+        return;
+      }
       if (res.status === 404) {
         router.replace("/find");
         return;
@@ -35,6 +43,10 @@ function PaymentPendingContent() {
       if (res.ok) {
         const data = (await res.json()) as { order?: Order };
         if (data.order) {
+          const ts = Date.parse(data.order.updatedAt);
+          if (Number.isFinite(ts) && ts > lastUpdatedMsRef.current) {
+            lastUpdatedMsRef.current = ts;
+          }
           setOrder(data.order);
           if (
             data.order.status === "paid" ||

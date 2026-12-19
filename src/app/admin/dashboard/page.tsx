@@ -120,18 +120,33 @@ export default function AdminDashboardPage() {
         }
         lastOrderUpdateRef.current = maxTs;
       }
+      let nextScreens: ScreenInfo[] | undefined;
+      let nextItems: MenuItem[] | undefined;
+      let nextSettings: TheatreSettings | undefined;
       if (screensRes.ok) {
         const d = (await screensRes.json()) as { screens: ScreenInfo[] };
-        setScreens(d.screens ?? []);
+        nextScreens = d.screens ?? [];
+        setScreens(nextScreens);
       }
       if (stockRes.ok) {
         const d = (await stockRes.json()) as { items: MenuItem[] };
-        setItems(d.items ?? []);
+        nextItems = d.items ?? [];
+        setItems(nextItems);
       }
       if (settingsRes.ok) {
         const d = (await settingsRes.json()) as { settings: TheatreSettings };
-        setSettings(d.settings);
+        nextSettings = d.settings;
+        setSettings(nextSettings);
       }
+      window.dispatchEvent(
+        new CustomEvent("cuepop-admin-sync", {
+          detail: {
+            items: nextItems,
+            screens: nextScreens,
+            settings: nextSettings,
+          },
+        })
+      );
       setLastSynced(
         new Date().toLocaleTimeString([], {
           hour: "2-digit",

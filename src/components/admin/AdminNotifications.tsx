@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   RiAlertFill,
@@ -87,6 +88,8 @@ function renderAlertIcon(icon: AlertGroup["icon"], severity: AlertGroup["severit
 }
 
 export function AdminNotifications() {
+  const pathname = usePathname();
+  const isDashboard = pathname === "/admin/dashboard";
   const prefersReducedMotion = useReducedMotion();
   const [open, setOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
@@ -145,6 +148,23 @@ export function AdminNotifications() {
   }, []);
 
   React.useEffect(() => {
+    const onSync = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          items?: MenuItem[];
+          screens?: ScreenInfo[];
+          settings?: TheatreSettings;
+        }>
+      ).detail;
+      if (detail?.items) setItems(detail.items);
+      if (detail?.screens) setScreens(detail.screens);
+      if (detail?.settings) setSettings(detail.settings);
+    };
+    window.addEventListener("cuepop-admin-sync", onSync);
+    if (isDashboard) {
+      return () => window.removeEventListener("cuepop-admin-sync", onSync);
+    }
+
     void fetchAlertsData();
     const unsub = subscribeToTables(["menu_items", "screens"], () => {
       if (!document.hidden) void fetchAlertsData();
@@ -153,10 +173,11 @@ export function AdminNotifications() {
       if (!document.hidden) void fetchAlertsData();
     }, 15000);
     return () => {
+      window.removeEventListener("cuepop-admin-sync", onSync);
       unsub();
       window.clearInterval(timer);
     };
-  }, [fetchAlertsData]);
+  }, [fetchAlertsData, isDashboard]);
 
   React.useEffect(() => {
     if (!open) return;
