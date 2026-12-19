@@ -195,7 +195,7 @@ export default function AdminSettingsPage() {
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5"
+                className="space-y-3.5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5"
               >
                 <Skeleton shape="text" className="h-6 w-40" />
                 <Skeleton shape="rect" className="h-11 w-full" />
@@ -207,7 +207,7 @@ export default function AdminSettingsPage() {
             ))}
           </div>
         ) : !settings ? (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-white/[0.07] bg-surface p-5 text-sm text-muted">
+          <div className="flex flex-col items-start gap-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-5 text-sm text-muted">
             <p>Unable to load theatre settings right now.</p>
             <button
               type="button"
@@ -220,7 +220,7 @@ export default function AdminSettingsPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             {/* 1. Theatre & Billing */}
-            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
+            <section className="space-y-3.5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5">
               <h2 className="font-display text-xl font-bold text-gold">
                 Theatre &amp; Billing
               </h2>
@@ -328,7 +328,7 @@ export default function AdminSettingsPage() {
             </section>
 
             {/* Live Thermal Bill Preview */}
-            <section className="space-y-3 rounded-2xl border border-white/[0.07] bg-surface p-5">
+            <section className="space-y-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-5">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl font-bold text-gold">
@@ -374,7 +374,7 @@ export default function AdminSettingsPage() {
             </section>
 
             {/* 2. Ordering Cutoff & Checkout */}
-            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
+            <section className="space-y-3.5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5">
               <h2 className="font-display text-xl font-bold text-gold">
                 Ordering Cutoff &amp; Checkout
               </h2>
@@ -458,7 +458,7 @@ export default function AdminSettingsPage() {
             </section>
 
             {/* 3. Screens & Token Prefixes */}
-            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
+            <section className="space-y-3.5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl font-bold text-gold">
@@ -553,7 +553,7 @@ export default function AdminSettingsPage() {
             </section>
 
             {/* 4. Staff & Security */}
-            <section className="space-y-3.5 rounded-2xl border border-white/[0.07] bg-surface p-5">
+            <section className="space-y-3.5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5">
               <h2 className="font-display text-xl font-bold text-gold">
                 Staff Access
               </h2>

@@ -555,7 +555,7 @@ export function OwnerClient({
           </div>
         ) : !summary ? (
           error ? null : (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface p-6 text-center text-sm text-muted">
+            <div className="flex flex-col items-center gap-3 rounded-3xl border border-border-button-default bg-background-secondary-default p-6 text-center text-sm text-muted">
               <span>Unable to load summary data right now.</span>
               <button
                 type="button"
@@ -623,7 +623,7 @@ export function OwnerClient({
               </div>
 
               {summary.byScreen.length === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-surface px-4 py-4 text-sm text-muted">
+                <div className="flex items-center gap-2.5 rounded-3xl border border-border-button-default bg-background-secondary-default px-4 py-4 text-sm text-muted">
                   <RiMovie2Line
                     className="size-4 shrink-0 text-muted"
                     aria-hidden="true"
@@ -651,7 +651,7 @@ export function OwnerClient({
                           duration: 0.3,
                           delay: prefersReducedMotion ? 0 : idx * 0.04,
                         }}
-                        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-white/[0.07] bg-surface p-4 sm:p-5"
+                        className="flex min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-secondary-default p-4 sm:p-5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="text-base font-bold text-ink">

@@ -117,3 +117,35 @@ body::-webkit-scrollbar,
     background: #ffffff !important;
   }
 }
+
+/* In-hall cinema dim mode: OLED white-point & glare reduction without breaking fixed bars or print */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+html[data-dim="true"] {
+  --color-ink: #c9c9c6;
+  --color-gold: #b8cc14;
+}
+
+html[data-dim="true"] body::after {
+  opacity: 1;
+}
+
+html[data-dim="true"] img {
+  opacity: 0.82;
+  transition: opacity 200ms ease-out;
+}
+
+@media print {
+  body::after {
+    display: none;
+  }
+}

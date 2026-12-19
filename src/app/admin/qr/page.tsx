@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as Select from "@radix-ui/react-select";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
 import QRCode from "qrcode";
 import { AdminShell } from "@/components/AdminShell";
@@ -11,6 +11,7 @@ import { THEATRE_CONFIG } from "@/lib/types";
 import type { ScreenInfo } from "@/lib/types";
 
 export default function AdminQrPage() {
+  const prefersReducedMotion = useReducedMotion();
   const theatreName = useTheatreName();
   const [theatreSlug, setTheatreSlug] = React.useState<string>(
     THEATRE_CONFIG.slug
@@ -97,7 +98,7 @@ export default function AdminQrPage() {
     <AdminShell active="qr">
       <h1 className="font-display text-3xl font-bold print:hidden">QR codes</h1>
       <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start print:mt-0 print:block">
-        <section className="rounded-2xl border border-white/[0.07] bg-surface p-5 print:hidden">
+        <section className="rounded-3xl border border-border-button-default bg-background-secondary-default p-5 print:hidden">
           <div>
             <label
               htmlFor="qr-screen-select"
@@ -134,9 +135,13 @@ export default function AdminQrPage() {
               <Select.Portal>
                 <Select.Content position="popper" sideOffset={6} asChild>
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.95, y: -4 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { duration: 0.16, ease: "easeOut" }
+                    }
                     className="glass-chrome z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-line p-1.5 shadow-2xl"
                   >
                     <Select.Viewport className="space-y-1">
@@ -201,10 +206,14 @@ export default function AdminQrPage() {
                 {copied ? (
                   <motion.span
                     key="copied"
-                    initial={{ scale: 0.7, opacity: 0 }}
+                    initial={prefersReducedMotion ? false : { scale: 0.7, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.7, opacity: 0 }}
-                    transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+                    exit={prefersReducedMotion ? undefined : { scale: 0.7, opacity: 0 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { type: "spring", bounce: 0, duration: 0.2 }
+                    }
                     className="inline-flex items-center gap-1.5 text-ok"
                   >
                     <RiCheckLine className="size-4" aria-hidden="true" />
@@ -213,10 +222,14 @@ export default function AdminQrPage() {
                 ) : (
                   <motion.span
                     key="copy"
-                    initial={{ scale: 0.7, opacity: 0 }}
+                    initial={prefersReducedMotion ? false : { scale: 0.7, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.7, opacity: 0 }}
-                    transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+                    exit={prefersReducedMotion ? undefined : { scale: 0.7, opacity: 0 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { type: "spring", bounce: 0, duration: 0.2 }
+                    }
                     className="inline-flex items-center gap-1.5"
                   >
                     <RiFileCopyLine className="size-4" aria-hidden="true" />

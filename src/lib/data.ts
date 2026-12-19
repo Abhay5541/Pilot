@@ -872,7 +872,7 @@ export async function createOrder(
                 screenNumber: resolvedScreen.screenNumber,
                 movieName: resolvedScreen.movieName,
                 showId: resolvedScreen.activeShowId ?? null,
-                customerName: input.customerName,
+                customerName: input.customerName?.trim() || "Guest",
                 seatNumber: input.seatNumber.toUpperCase(),
                 phone: input.phone,
                 pickupTiming: input.pickupTiming,

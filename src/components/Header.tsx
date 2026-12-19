@@ -3,8 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { RiMoonClearFill, RiMoonClearLine } from "@remixicon/react";
 import { useTheatreName } from "./CartContext";
 import { BrandLogo, PRODUCT_NAME } from "./BrandMark";
+
+const DIM_STORAGE_KEY = "cuepop_dim_mode_v1";
 
 export interface HeaderProps {
   title: string;
@@ -26,9 +30,34 @@ export function Header({
   maxWidthClass = "max-w-5xl",
 }: HeaderProps) {
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const liveTheatreName = useTheatreName();
   const displayTitle =
     brandIcon && title === "GRAND CINEMA" ? liveTheatreName : title;
+  const [dimMode, setDimMode] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(DIM_STORAGE_KEY) === "1";
+      setDimMode(saved);
+      document.documentElement.toggleAttribute("data-dim", saved);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleDimMode = () => {
+    setDimMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DIM_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      document.documentElement.toggleAttribute("data-dim", next);
+      return next;
+    });
+  };
 
   const handleBack = () => {
     if (backHref) {
@@ -74,7 +103,52 @@ export function Header({
           </p>
         </div>
 
-        {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+        <div className="flex shrink-0 items-center gap-2">
+          <motion.button
+            type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+            onClick={toggleDimMode}
+            aria-pressed={dimMode}
+            aria-label={dimMode ? "Turn off in-hall dim mode" : "Turn on in-hall dim mode"}
+            title={dimMode ? "Dim mode on (cinema hall)" : "Dim mode (for dark hall)"}
+            className={[
+              "inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+              dimMode
+                ? "border-gold/50 bg-gold/15 text-gold"
+                : "border-line bg-surface text-muted hover:text-ink",
+            ].join(" ")}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {dimMode ? (
+                <motion.span
+                  key="dim-on"
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.14 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <RiMoonClearFill className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Dim on</span>
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="dim-off"
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.14 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <RiMoonClearLine className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Dim</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+
+          {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+        </div>
       </div>
     </header>
   );

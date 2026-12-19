@@ -526,7 +526,7 @@ export default function AdminScreensPage() {
             Array.from({ length: 3 }).map((_, idx) => (
               <div
                 key={`admin-screen-skel-${idx}`}
-                className="space-y-4 rounded-2xl border border-white/[0.07] bg-surface p-5"
+                className="space-y-4 rounded-3xl border border-border-button-default bg-background-secondary-default p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-2">
@@ -561,7 +561,7 @@ export default function AdminScreensPage() {
             return (
               <section
                 key={screen.screenNumber}
-                className="flex flex-col gap-5 rounded-2xl border border-white/[0.07] bg-surface p-5"
+                className="flex flex-col gap-5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">

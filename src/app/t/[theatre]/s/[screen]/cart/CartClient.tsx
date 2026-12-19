@@ -71,7 +71,10 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     setFieldErrors((prev) => {
       const next = { ...prev };
       if (field === "name") {
-        next.name = customerName.trim().length < 2 ? "Enter at least 2 characters." : undefined;
+        next.name =
+          customerName.trim().length > 100
+            ? "Name is too long (max 100 characters)."
+            : undefined;
       } else if (field === "seat") {
         next.seat = seatNumber.trim().length < 1 ? "Enter your seat (e.g. J-12)." : undefined;
       } else if (field === "phone") {
@@ -219,7 +222,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
         body: JSON.stringify({
           theatreSlug: screen.theatreSlug,
           screenNumber: screen.screenNumber,
-          customerName,
+          customerName: customerName.trim() || "Guest",
           seatNumber,
           phone,
           pickupTiming: "during_interval",
@@ -511,7 +514,7 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                   htmlFor="customer-name"
                   className="block text-sm font-semibold text-ink"
                 >
-                  Name
+                  Name <span className="text-xs font-normal text-muted">(optional)</span>
                 </label>
                 <div className="group relative mt-1.5">
                   <span

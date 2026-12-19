@@ -254,7 +254,7 @@ export const CreateOrderItemSchema = z.object({
 export const CreateOrderSchema = z.object({
   theatreSlug: z.string().min(1),
   screenNumber: z.number().int().min(1),
-  customerName: z.string().trim().min(2, "Enter your name").max(100, "Name is too long"),
+  customerName: z.string().trim().max(100, "Name is too long").optional().default(""),
   seatNumber: z.string().trim().min(1, "Enter your seat number").max(20, "Seat number is too long"),
   phone: z
     .string()

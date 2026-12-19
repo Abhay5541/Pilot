@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { RiRepeatLine } from "@remixicon/react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { Button, Header, useCart } from "@/components";
@@ -9,8 +11,9 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { ShakeOnError } from "@/components/ShakeOnError";
 
 export default function FindOrderPage() {
+  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
-  const { customerDetails } = useCart();
+  const { customerDetails, loadReorderItems } = useCart();
   const [phone, setPhone] = React.useState(customerDetails.phone || "");
   const [lastOrderId, setLastOrderId] = React.useState<string | null>(null);
   const [orders, setOrders] = React.useState<Order[]>([]);
@@ -163,11 +166,12 @@ export default function FindOrderPage() {
                   key={order.id}
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                   transition={{ type: "spring", bounce: 0, duration: 0.2 }}
+                  className="flex flex-col"
                 >
                   <Link
                     href={`/order/${encodeURIComponent(order.id)}`}
                     className={[
-                      "group flex h-full flex-col rounded-[18px] border bg-surface p-3.5 text-left transition-colors hover:border-gold/50 hover:bg-surface-elevated",
+                      "group flex flex-1 flex-col rounded-[18px] border bg-surface p-3.5 text-left transition-colors hover:border-gold/50 hover:bg-surface-elevated",
                       isReady ? "border-ok/45" : "border-line",
                     ].join(" ")}
                   >
@@ -210,6 +214,32 @@ export default function FindOrderPage() {
                       <span className="text-gold">Open e-bill ›</span>
                     </div>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loadReorderItems(
+                        order.items.map((i) => ({
+                          itemId: i.itemId,
+                          quantity: i.quantity,
+                        })),
+                        {
+                          name:
+                            order.customerName === "Guest"
+                              ? ""
+                              : order.customerName,
+                          phone: order.phone,
+                          seatNumber: order.seatNumber,
+                        }
+                      );
+                      router.push(
+                        `/t/${encodeURIComponent(order.theatreSlug)}/s/${order.screenNumber}/cart`
+                      );
+                    }}
+                    className="mt-1.5 inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-elevated px-3 text-xs font-semibold text-ink transition-colors hover:border-gold/50 hover:text-gold active:scale-[0.98]"
+                  >
+                    <RiRepeatLine className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Reorder items</span>
+                  </button>
                 </motion.div>
               );
             })}

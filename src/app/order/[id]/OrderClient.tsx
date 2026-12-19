@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { RiWhatsappLine } from "@remixicon/react";
+import { useRouter } from "next/navigation";
+import { RiRepeatLine, RiWhatsappLine } from "@remixicon/react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { subscribeToSingleOrder } from "@/lib/realtime";
@@ -16,12 +17,27 @@ import { ProgressBar } from "@/components/base/progress/progress";
 import { useCart, useSupportPhone } from "@/components/CartContext";
 
 export function OrderClient({ initialOrder }: { initialOrder: Order }) {
+  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const [order, setOrder] = React.useState<Order>(initialOrder);
   const [retrying, setRetrying] = React.useState(false);
   const [ebillUrl, setEbillUrl] = React.useState(`/order/${initialOrder.id}`);
   const supportPhone = useSupportPhone();
-  const { clearCart, hydrated } = useCart();
+  const { clearCart, loadReorderItems, hydrated } = useCart();
+
+  const handleReorder = () => {
+    loadReorderItems(
+      order.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity })),
+      {
+        name: order.customerName === "Guest" ? "" : order.customerName,
+        phone: order.phone,
+        seatNumber: order.seatNumber,
+      }
+    );
+    router.push(
+      `/t/${encodeURIComponent(order.theatreSlug)}/s/${order.screenNumber}/cart`
+    );
+  };
 
   React.useEffect(() => {
     setEbillUrl(window.location.href);
@@ -366,12 +382,22 @@ export function OrderClient({ initialOrder }: { initialOrder: Order }) {
       <footer className="mt-auto w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="glass-chrome mx-auto w-full max-w-5xl rounded-[20px] border border-white/10 px-5 py-4 text-center shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]">
           {isCollected ? (
-            <Link
-              href={menuHref}
-              className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-gold font-bold text-bg"
-            >
-              Order again
-            </Link>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={handleReorder}
+                className="inline-flex min-h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-gold px-4 font-bold text-bg transition-transform active:scale-[0.98]"
+              >
+                <RiRepeatLine className="size-4 shrink-0" aria-hidden="true" />
+                <span>Reorder items</span>
+              </button>
+              <Link
+                href={menuHref}
+                className="flex min-h-[52px] items-center justify-center rounded-[14px] border border-line bg-surface px-4 text-sm font-semibold text-ink transition-transform active:scale-[0.98]"
+              >
+                Menu
+              </Link>
+            </div>
           ) : (
             <p className="text-sm font-semibold text-ink">
               {isReady

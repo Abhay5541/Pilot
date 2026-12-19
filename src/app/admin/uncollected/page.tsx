@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatRupees, type Order } from "@/lib/types";
 import { AdminShell } from "@/components/AdminShell";
 import { HoldConfirmButton } from "@/components/HoldConfirmButton";
@@ -11,6 +11,7 @@ import { toast } from "@/components/base/toast/toast";
 import { subscribeToTables } from "@/lib/realtime";
 
 export default function AdminUncollectedPage() {
+  const prefersReducedMotion = useReducedMotion();
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [refundTarget, setRefundTarget] = React.useState<Order | null>(null);
@@ -200,28 +201,45 @@ export default function AdminUncollectedPage() {
                   initial={{ opacity: 0 }}
                   animate={{
                     opacity: 1,
-                    transition: { duration: 0.18, ease: "easeOut" },
+                    transition: {
+                      duration: prefersReducedMotion ? 0.01 : 0.18,
+                      ease: "easeOut",
+                    },
                   }}
                   exit={{
                     opacity: 0,
-                    transition: { duration: 0.14, ease: "easeIn" },
+                    transition: {
+                      duration: prefersReducedMotion ? 0.01 : 0.14,
+                      ease: "easeIn",
+                    },
                   }}
                   className="fixed inset-0 z-40 bg-bg/85 backdrop-blur-sm"
                 />
               </AlertDialog.Overlay>
               <AlertDialog.Content asChild>
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.95 }
+                  }
                   animate={{
                     opacity: 1,
                     scale: 1,
-                    transition: { duration: 0.18, ease: "easeOut" },
+                    transition: {
+                      duration: prefersReducedMotion ? 0.01 : 0.18,
+                      ease: "easeOut",
+                    },
                   }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.95,
-                    transition: { duration: 0.14, ease: "easeIn" },
-                  }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : {
+                          opacity: 0,
+                          scale: 0.95,
+                          transition: { duration: 0.14, ease: "easeIn" },
+                        }
+                  }
                   className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-surface p-6 shadow-2xl outline-none"
                 >
                   <AlertDialog.Title className="font-display text-2xl font-bold text-ink">

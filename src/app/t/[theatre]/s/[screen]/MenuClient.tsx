@@ -188,11 +188,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
     } else if (field === "name") {
       const cleanName = (rawValue ?? nameInput).trim();
       next.name =
-        cleanName.length < 2
-          ? "Enter at least 2 characters."
-          : cleanName.length > 100
-            ? "Name is too long (max 100 characters)."
-            : undefined;
+        cleanName.length > 100
+          ? "Name is too long (max 100 characters)."
+          : undefined;
     } else if (field === "phone") {
       const cleanPhone = (rawValue ?? phoneInput).trim();
       const digits = cleanPhone.replace(/\D/g, "");
@@ -273,11 +271,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
           ? "Seat number is too long (max 20 characters)."
           : undefined;
     const nameErr =
-      cleanName.length < 2
-        ? "Enter at least 2 characters."
-        : cleanName.length > 100
-          ? "Name is too long (max 100 characters)."
-          : undefined;
+      cleanName.length > 100
+        ? "Name is too long (max 100 characters)."
+        : undefined;
     const phoneErr =
       !/^[+]?[0-9\s-]{10,15}$/.test(cleanPhone) || phoneDigits.length < 10
         ? "Enter a valid 10-digit phone number."
@@ -514,7 +510,9 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[1.1px] text-muted"
                     >
                       <span>Your name</span>
-                      <span className="h-1 w-1 rounded-full bg-gold" aria-hidden="true" />
+                      <span className="text-[9px] font-medium normal-case tracking-normal text-muted/80">
+                        (optional)
+                      </span>
                     </label>
                     <div className="group relative mt-1">
                       <span
@@ -529,9 +527,6 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                       <input
                         id="cust-name"
                         type="text"
-                        required
-                        minLength={2}
-                        aria-required="true"
                         autoComplete="name"
                         value={nameInput}
                         onChange={(e) => {

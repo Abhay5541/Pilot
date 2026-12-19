@@ -38,9 +38,53 @@ interface CartContextValue {
   decrement: (itemId: string) => void;
   removeItem: (itemId: string) => void;
   clearCart: () => void;
+  loadReorderItems: (
+    orderItems: Array<{ itemId: string; quantity: number }>,
+    customer?: Partial<CustomerDetails>
+  ) => void;
 }
 
 const STORAGE_KEY = "theatre_snacks_cart_v2";
+const PROFILE_STORAGE_KEY = "cuepop_guest_profile_v1";
+
+interface GuestProfile {
+  name: string;
+  phone: string;
+  seatNumber: string;
+}
+
+function readGuestProfile(): GuestProfile | null {
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GuestProfile>;
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      name: typeof parsed.name === "string" ? parsed.name : "",
+      phone: typeof parsed.phone === "string" ? parsed.phone : "",
+      seatNumber: typeof parsed.seatNumber === "string" ? parsed.seatNumber : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveGuestProfile(details: Partial<CustomerDetails>) {
+  try {
+    const existing = readGuestProfile() ?? { name: "", phone: "", seatNumber: "" };
+    const next: GuestProfile = {
+      name: typeof details.name === "string" ? details.name : existing.name,
+      phone: typeof details.phone === "string" ? details.phone : existing.phone,
+      seatNumber:
+        typeof details.seatNumber === "string"
+          ? details.seatNumber
+          : existing.seatNumber,
+    };
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage write errors
+  }
+}
 
 const DEFAULT_CUSTOMER: CustomerDetails = {
   name: "",
@@ -148,9 +192,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage read errors in restricted environments
     }
+    const profile = readGuestProfile();
     setState((prev) => ({
       ...prev,
       idempotencyKey: prev.idempotencyKey || makeIdempotencyKey(),
+      customerDetails: profile
+        ? {
+            ...DEFAULT_CUSTOMER,
+            name: profile.name,
+            phone: profile.phone,
+            seatNumber: profile.seatNumber,
+          }
+        : prev.customerDetails,
     }));
     setHydrated(true);
   }, []);
@@ -166,6 +219,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const setCustomerDetails = React.useCallback(
     (details: Partial<CustomerDetails>) => {
+      saveGuestProfile(details);
       setState((prev) => ({
         ...prev,
         customerDetails: { ...prev.customerDetails, ...details },
@@ -183,11 +237,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           typeof prev.expiresAtMs === "number" && Date.now() > prev.expiresAtMs;
         const isDifferentShow = Boolean(prev.showKey && prev.showKey !== showKey);
         if (isExpired || isDifferentShow) {
+          const profile = readGuestProfile();
           return {
             items: {},
             comboNotes: {},
             idempotencyKey: makeIdempotencyKey(),
-            customerDetails: DEFAULT_CUSTOMER,
+            customerDetails: profile
+              ? {
+                  ...DEFAULT_CUSTOMER,
+                  name: profile.name,
+                  phone: profile.phone,
+                  seatNumber: profile.seatNumber,
+                }
+              : DEFAULT_CUSTOMER,
             showKey,
             expiresAtMs,
           };
@@ -277,6 +339,44 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const loadReorderItems = React.useCallback(
+    (
+      orderItems: Array<{ itemId: string; quantity: number }>,
+      customer?: Partial<CustomerDetails>
+    ) => {
+      hapticTap();
+      if (customer) saveGuestProfile(customer);
+      setState((prev) => {
+        const nextItems: Record<string, number> = {};
+        for (const line of orderItems) {
+          if (line.itemId && line.quantity > 0) {
+            nextItems[line.itemId] = Math.min(20, (nextItems[line.itemId] ?? 0) + line.quantity);
+          }
+        }
+        const next: CartState = {
+          ...prev,
+          items: nextItems,
+          comboNotes: {},
+          idempotencyKey: makeIdempotencyKey(),
+          customerDetails: customer
+            ? {
+                ...prev.customerDetails,
+                ...customer,
+                confirmed: true,
+              }
+            : prev.customerDetails,
+        };
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage write errors
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const totalCount = React.useMemo(
     () => Object.values(state.items).reduce((sum, q) => sum + q, 0),
     [state.items]
@@ -300,6 +400,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       decrement,
       removeItem,
       clearCart,
+      loadReorderItems,
     }),
     [
       state,
@@ -315,6 +416,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       decrement,
       removeItem,
       clearCart,
+      loadReorderItems,
     ]
   );
 
