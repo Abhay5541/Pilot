@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { RiCheckLine } from "@remixicon/react";
 import {
   formatRupees,
   getErrorRoute,
@@ -66,6 +67,14 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
     seat?: string;
     phone?: string;
   }>({});
+
+  const isCartNameValid =
+    customerName.trim().length >= 2 && customerName.trim().length <= 100;
+  const isCartSeatValid =
+    seatNumber.trim().length >= 1 && seatNumber.trim().length <= 20;
+  const isCartPhoneValid =
+    /^[+]?[0-9\s-]{10,15}$/.test(phone.trim()) &&
+    phone.replace(/\D/g, "").length >= 10;
 
   const validateField = (field: "name" | "seat" | "phone") => {
     setFieldErrors((prev) => {
@@ -538,8 +547,23 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                     onBlur={() => validateField("name")}
                     aria-invalid={Boolean(fieldErrors.name)}
                     placeholder="Rahul Sharma"
-                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
+                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-10 text-base text-ink outline-none focus:border-gold"
                   />
+                  <AnimatePresence>
+                    {isCartNameValid && (
+                      <motion.span
+                        key="cart-name-tick"
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.7 }}
+                        transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ok"
+                      >
+                        <RiCheckLine className="size-4" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </div>
                 {fieldErrors.name && (
                   <p className="mt-1 text-xs font-medium text-danger">
@@ -578,8 +602,23 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                     onBlur={() => validateField("seat")}
                     aria-invalid={Boolean(fieldErrors.seat)}
                     placeholder="J-12"
-                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base uppercase text-ink outline-none focus:border-gold"
+                    className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-10 text-base uppercase text-ink outline-none focus:border-gold"
                   />
+                  <AnimatePresence>
+                    {isCartSeatValid && (
+                      <motion.span
+                        key="cart-seat-tick"
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.7 }}
+                        transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ok"
+                      >
+                        <RiCheckLine className="size-4" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </div>
                 {fieldErrors.seat && (
                   <p className="mt-1 text-xs font-medium text-danger">
@@ -618,8 +657,23 @@ export function CartClient({ menu }: { menu: MenuResponse }) {
                   onBlur={() => validateField("phone")}
                   aria-invalid={Boolean(fieldErrors.phone)}
                   placeholder="+91 XXXXX XXXXX"
-                  className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-3.5 text-base text-ink outline-none focus:border-gold"
+                  className="h-[50px] w-full rounded-[12px] border border-line bg-surface pl-10 pr-10 text-base text-ink outline-none focus:border-gold"
                 />
+                <AnimatePresence>
+                  {isCartPhoneValid && (
+                    <motion.span
+                      key="cart-phone-tick"
+                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.7 }}
+                      transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ok"
+                    >
+                      <RiCheckLine className="size-4" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </div>
               {fieldErrors.phone && (
                 <p className="mt-1 text-xs font-medium text-danger">

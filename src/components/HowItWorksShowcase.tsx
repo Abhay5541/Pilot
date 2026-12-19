@@ -143,8 +143,16 @@ export function HowItWorksShowcase() {
     PREVIEW_SCREENS[1];
 
   return (
-    <section
+    <motion.section
       aria-labelledby="how-it-works-heading"
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.01 }
+          : { type: "spring", bounce: 0, duration: 0.36 }
+      }
       className="mt-14"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -647,6 +655,6 @@ export function HowItWorksShowcase() {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

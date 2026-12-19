@@ -701,7 +701,7 @@ export default function StaffBoardPage() {
           </button>
         </div>
 
-        <div className="my-3 space-y-1.5 border-y border-line py-2.5">
+        <div className="my-3 space-y-1.5 rounded-xl bg-bg/55 px-3 py-2.5">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
             <span>Items to pack</span>
             <span className="tabular-nums text-ink">

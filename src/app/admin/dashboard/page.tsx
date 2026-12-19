@@ -510,7 +510,13 @@ export default function AdminDashboardPage() {
                         </div>
                         <Chip
                           variant="subtle"
-                          color={s.orderingOpen ? "lime" : "rose"}
+                          color={
+                            s.orderingOpen
+                              ? "lime"
+                              : s.showStatus === "running"
+                                ? "rose"
+                                : "neutral"
+                          }
                         >
                           {s.orderingOpen && (
                             <StatusDot

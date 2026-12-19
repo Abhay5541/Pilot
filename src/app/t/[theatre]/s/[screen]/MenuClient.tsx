@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
+import { RiCheckLine } from "@remixicon/react";
 import { subscribeToTables } from "@/lib/realtime";
 import {
   AnimatePresence,
@@ -218,6 +219,11 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
   }, [totalCount, sheetOpen]);
 
   const showDetailsGate = !customerDetails.confirmed || editingDetails;
+  const isSeatValid = seatInput.trim().length >= 1 && seatInput.trim().length <= 20;
+  const isNameValid = nameInput.trim().length >= 2 && nameInput.trim().length <= 100;
+  const isPhoneValid =
+    /^[+]?[0-9\s-]{10,15}$/.test(phoneInput.trim()) &&
+    phoneInput.replace(/\D/g, "").length >= 10;
 
   const combos = React.useMemo(
     () => items.filter((item) => (item.isCombo || item.isFeatured) && item.inStock),
@@ -494,8 +500,23 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         onBlur={() => validateField("seat")}
                         aria-invalid={Boolean(fieldErrors.seat)}
                         placeholder="A-12"
-                        className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-3.5 text-[16px] uppercase text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
+                        className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-10 text-[16px] uppercase text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
                       />
+                      <AnimatePresence>
+                        {isSeatValid && (
+                          <motion.span
+                            key="seat-tick"
+                            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.7 }}
+                            transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ok"
+                          >
+                            <RiCheckLine className="size-4" />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </div>
                     {fieldErrors.seat && (
                       <p className="mt-1 text-xs font-medium text-danger">
@@ -537,8 +558,23 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         onBlur={() => validateField("name")}
                         aria-invalid={Boolean(fieldErrors.name)}
                         placeholder="Jaggan"
-                        className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-3.5 text-[16px] text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
+                        className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-10 text-[16px] text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
                       />
+                      <AnimatePresence>
+                        {isNameValid && (
+                          <motion.span
+                            key="name-tick"
+                            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.7 }}
+                            transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ok"
+                          >
+                            <RiCheckLine className="size-4" />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </div>
                     {fieldErrors.name && (
                       <p className="mt-1 text-xs font-medium text-danger">
@@ -580,8 +616,23 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
                         onBlur={() => validateField("phone")}
                         aria-invalid={Boolean(fieldErrors.phone)}
                         placeholder="+91 XXXXX XXXXX"
-                        className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-3.5 text-[16px] text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
+                        className="min-h-[44px] w-full rounded-[12px] border border-line bg-bg pl-10 pr-10 text-[16px] text-ink placeholder:text-muted/60 shadow-[inset_0_1px_3px_rgba(0,0,0,0.75)] outline-none transition-colors duration-150 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/25"
                       />
+                      <AnimatePresence>
+                        {isPhoneValid && (
+                          <motion.span
+                            key="phone-tick"
+                            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.7 }}
+                            transition={{ type: "spring", bounce: 0, duration: 0.16 }}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ok"
+                          >
+                            <RiCheckLine className="size-4" />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </div>
                     {fieldErrors.phone && (
                       <p className="mt-1 text-xs font-medium text-danger">
@@ -1020,8 +1071,16 @@ export function MenuClient({ menu }: { menu: MenuResponse }) {
               >
                 <span className="flex min-w-0 flex-col leading-tight sm:flex-row sm:items-baseline sm:gap-1.5">
                   <span className="truncate text-sm tabular-nums sm:text-base">
-                    {totalCount} {totalCount === 1 ? "item" : "items"} ·{" "}
-                    <RollingRupees paise={estimatedSubtotalPaise} />
+                    <motion.span
+                      key={totalCount}
+                      initial={prefersReducedMotion ? false : { scale: 1.16 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: "spring", bounce: 0, duration: 0.24 }}
+                      className="inline-block origin-left"
+                    >
+                      {totalCount} {totalCount === 1 ? "item" : "items"}
+                    </motion.span>{" "}
+                    · <RollingRupees paise={estimatedSubtotalPaise} />
                   </span>
                   <span className="text-[11px] font-semibold opacity-75 sm:text-xs">
                     + taxes
