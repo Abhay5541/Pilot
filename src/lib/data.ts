@@ -1077,16 +1077,16 @@ export async function listCurrentShowOrders(): Promise<Order[]> {
   ]);
 
   const allShows = showRows.map(toShowSlot);
-  const openScreenMap = new Map<number, ScreenInfo>();
+  const currentScreenMap = new Map<number, ScreenInfo>();
   for (const sr of screenRows) {
     const resolved = resolveScreenState(sr, allShows, cfg);
-    if (resolved.orderingOpen) {
-      openScreenMap.set(resolved.screenNumber, resolved);
+    if (resolved.showStatus !== "none") {
+      currentScreenMap.set(resolved.screenNumber, resolved);
     }
   }
 
   const matching = orderRows.filter((o) => {
-    const active = openScreenMap.get(o.screenNumber);
+    const active = currentScreenMap.get(o.screenNumber);
     if (!active) return false;
     if (o.showId && active.activeShowId) {
       return o.showId === active.activeShowId;
